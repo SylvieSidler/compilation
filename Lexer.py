@@ -41,6 +41,8 @@ class Lexer:
     # identificateur (nom de variables et de fonctions) : 35
     # EOF : 36
     
+    symbols = ['/', ':', '[', ']', '(', ')', ',', '+', '-', '*', '%', '<', '>', '=', '!']
+    
     lexique = {} # On y met les noms des variables, les noms des fonctions et les strings
     valeur_prochain_lexique = 0
     
@@ -55,15 +57,38 @@ class Lexer:
     def avance(self):
         self.cursor += 1
         # TODO : Gérer les cas où on arrive à la fin du code
+        self.automate_main()
     
     def automate_main(self):
-        pass
+        res = []
+        match self.code[self.cursor]:
+            case ' ':
+                res.append(self.avance())
+            case '"':
+                res.append(self.automate_string())
+            case _ if self.code[self.cursor].isalpha():
+                res.append(self.automate_ident())
+            case _ if self.code[self.cursor].isdigit():
+                res.append(self.automate_integer())
+            case _ if self.code[self.cursor] in self.symbols:
+                res.append(self.automate_op())
+            case '\n':
+                res.append(self.automate_indentation())
+            case '#':
+                res.append(self.automate_comment())
         
     def automate_string(self):
         pass
     
     def automate_ident(self):
-        pass
+        ident = ""
+        while self.code[self.cursor].isalpha() or self.code[self.cursor].isdigit() or self.code[self.cursor] == '_' :
+            ident += self.code[self.cursor]
+            self.avance()
+        if ident not in self.lexique.keys():
+            self.lexique[ident] = self.valeur_prochain_lexique
+            self.valeur_prochain_lexique += 1
+        return (35, self.lexique[ident])
     
     def automate_integer(self):
         if (self.code[self.cursor]==0):
