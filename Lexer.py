@@ -57,22 +57,25 @@ class Lexer:
     def avance(self):
         self.cursor += 1
         # TODO : Gérer les cas où on arrive à la fin du code
+        self.automate_main()
     
     def automate_main(self):
-        if self.code[self.cursor] == ' ':
-            self.avance()
-        elif self.code[self.cursor] == '"':
-            self.automate_string()
-        elif self.code[self.cursor].isalpha():
-            self.automate_ident()
-        elif self.code[self.cursor].isdigit():
-            self.automate_integer()
-        elif self.code[self.cursor] in self.symbols:
-            self.automate_op()
-        elif self.code[self.cursor] == '\n':
-            self.automate_indentation()
-        elif self.code[self.cursor] == '#':
-            self.automate_comment()
+        res = []
+        match self.code[self.cursor]:
+            case ' ':
+                res.append(self.avance())
+            case '"':
+                res.append(self.automate_string())
+            case _ if self.code[self.cursor].isalpha():
+                res.append(self.automate_ident())
+            case _ if self.code[self.cursor].isdigit():
+                res.append(self.automate_integer())
+            case _ if self.code[self.cursor] in self.symbols:
+                res.append(self.automate_op())
+            case '\n':
+                res.append(self.automate_indentation())
+            case '#':
+                res.append(self.automate_comment())
         
     def automate_string(self):
         pass
