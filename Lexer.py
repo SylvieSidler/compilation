@@ -66,7 +66,15 @@ class Lexer:
         pass
     
     def automate_integer(self):
-        pass
+        if (self.code[self.cursor]==0):
+            self.cursor+=1
+            return (33,0)
+        else :
+            token=""
+            while (self.code[self.cursor].isdigit):
+                token+=self.code[self.cursor]
+                self.cursor+=1
+            return (33,int(token))
     
     def automate_op(self):
         pass
