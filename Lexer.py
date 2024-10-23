@@ -43,17 +43,14 @@ class Lexer:
     
     symbols = ['/', ':', '[', ']', '(', ')', ',', '+', '-', '*', '%', '<', '>', '=', '!']
     
-    lexique = {} # On y met les noms des variables, les noms des fonctions et les strings
-    valeur_prochain_lexique = 0
-    
-    code = ""
-    cursor = 0
-    current_indentation = 0
-    
     # Constructor
     def Lexer(self, code):
         self.code = code
+        self.cursor = 0
         self.len_code = len(code)
+        self.lexique = {}
+        self.valeur_prochain_lexique = 0
+        self.current_indentation = 0
     
     # Methods
     def avance(self):
@@ -66,23 +63,23 @@ class Lexer:
     
     def automate_main(self):
         res = []
-        match self.code[self.cursor]:
-            case ' ':
-                res.append(self.avance())
-            case '"':
-                res.append(self.automate_string())
-            case _ if self.code[self.cursor].isalpha():
-                res.append(self.automate_ident())
-            case _ if self.code[self.cursor].isdigit():
-                res.append(self.automate_integer())
-            case _ if self.code[self.cursor] in self.symbols:
-                res.append(self.automate_op())
-            case '\n':
-                res.append(self.automate_indentation())
-            case '#':
-                self.automate_comment()
-            case '\0':
-                return res
+        while self.code[self.cursor] != '\0':
+            match self.code[self.cursor]:
+                case ' ':
+                    self.avance()
+                case '"':
+                    res.append(self.automate_string())
+                case _ if self.code[self.cursor].isalpha():
+                    res.append(self.automate_ident())
+                case _ if self.code[self.cursor].isdigit():
+                    res.append(self.automate_integer())
+                case _ if self.code[self.cursor] in self.symbols:
+                    res.append(self.automate_op())
+                case '\n':
+                    res.append(self.automate_indentation())
+                case '#':
+                    self.automate_comment()
+        return res
         
     def automate_string(self):
         string = ""
@@ -107,6 +104,8 @@ class Lexer:
         while self.code[self.cursor].isalpha() or self.code[self.cursor].isdigit() or self.code[self.cursor] == '_' :
             ident += self.code[self.cursor]
             self.avance()
+        if ident in self.table_tokens.keys():
+            return self.table_tokens[ident]
         if ident not in self.lexique.keys():
             self.lexique[ident] = self.valeur_prochain_lexique
             self.valeur_prochain_lexique += 1
@@ -173,7 +172,19 @@ if __name__ == "__main__":
     # Test de ident
     lexer = Lexer()
     lexer.Lexer("for")
-    print(f"\nOn attend 14.\nOn a : {lexer.automate_ident()}\n")
+    print(f"\nOn attend 14 pour for.\nOn a : {lexer.automate_ident()}.\n")
+    
+    lexer = Lexer()
+    lexer.Lexer("return")
+    print(f"\nOn attend 6 pour return.\nOn a : {lexer.automate_ident()}.\n")
+    
+    lexer = Lexer()
+    lexer.Lexer("x")
+    print(f"\nOn attend (35, 0) pour x.\nOn a : {lexer.automate_ident()}.\n")
+    
+    lexer2 = Lexer()
+    lexer2.Lexer("x y")
+    print(f"\nOn attend [(35, 0), (35, 1)] pour x y.\nOn a : {lexer2.automate_main()}.\n")
     
     # Test de integer
     
@@ -185,8 +196,11 @@ if __name__ == "__main__":
     lexer = Lexer()
     lexer.Lexer("# je suis un commentaire")
     lexer.automate_comment()
+    print("\nOn a testé les commentaires en fin de code, il n'y a pas de retour.\n")
+    
     lexer = Lexer()
     lexer.Lexer("# je suis un commentaire\n")
     lexer.automate_comment()
+    print("\nOn a testé les commentaires, il n'y a pas de retour.\n")
     
     # Test de main
