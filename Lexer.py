@@ -1,6 +1,48 @@
 class Lexer:
     
     # Variables
+    table_tokens = {
+        '\n': 0,
+        'def': 1,
+        '(': 2,
+        ')': 3,
+        ',': 4,
+        ':': 5,
+        'return': 6,
+        'print': 7,
+        'not': 8,
+        '[': 9,
+        ']': 10,
+        '=': 11,
+        'if': 12,
+        'else': 13,
+        'for': 14,
+        '+': 15,
+        '-': 16,
+        '*': 17,
+        '//': 18,
+        '%': 19,
+        '<': 20,
+        '>': 21,
+        '<=': 22,
+        '>=': 23,
+        '!=': 24,
+        '==': 25,
+        'and': 26,
+        'or': 27,
+        'True': 28,
+        'False': 29,
+        'None': 30
+    }
+    # BEGIN : 31
+    # END : 32
+    # integer : 33
+    # string : 34
+    # identificateur (nom de variables et de fonctions) : 35
+    # EOF : 36
+    
+    code = ""
+    cursor = 0
     
     # Constructor
     def Lexer():
