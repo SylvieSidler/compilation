@@ -41,6 +41,8 @@ class Lexer:
     # identificateur (nom de variables et de fonctions) : 35
     # EOF : 36
     
+    symbols = ['/', ':', '[', ']', '(', ')', ',', '+', '-', '*', '%', '<', '>', '=', '!']
+    
     lexique = {} # On y met les noms des variables, les noms des fonctions et les strings
     valeur_prochain_lexique = 0
     
@@ -59,6 +61,18 @@ class Lexer:
     def automate_main(self):
         if self.code[self.cursor] == ' ':
             self.avance()
+        elif self.code[self.cursor] == '"':
+            self.automate_string()
+        elif self.code[self.cursor].isalpha():
+            self.automate_ident()
+        elif self.code[self.cursor].isdigit():
+            self.automate_integer()
+        elif self.code[self.cursor] in self.symbols:
+            self.automate_op()
+        elif self.code[self.cursor] == '\n':
+            self.automate_indentation()
+        elif self.code[self.cursor] == '#':
+            self.automate_comment()
         
     def automate_string(self):
         pass
