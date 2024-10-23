@@ -191,15 +191,15 @@ if __name__ == "__main__":
     # Test de op
     lexer = Lexer()
     lexer.Lexer(">=")
-    print(lexer.automate_op())
+    print(f"\nOn attend 23 pour >=.\nOn a : {lexer.automate_op()}.\n")
     
     lexer = Lexer()
     lexer.Lexer("//")
-    print(lexer.automate_op())
+    print(f"\nOn attend 18 pour //.\nOn a : {lexer.automate_op()}.\n")
     
     lexer = Lexer()
     lexer.Lexer(":")
-    print(lexer.automate_op())
+    print(f"\nOn attend 5 pour :.\nOn a : {lexer.automate_op()}.\n")
     
     
     # Test de indentation
