@@ -41,7 +41,7 @@ class Lexer:
     # identificateur (nom de variables et de fonctions) : 35
     # EOF : 36
     
-    lexique = {}
+    lexique = {} # On y met les noms des variables, les noms des fonctions et les strings
     valeur_prochain_lexique = 0
     
     code = ""
