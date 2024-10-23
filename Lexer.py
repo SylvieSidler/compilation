@@ -76,7 +76,7 @@ class Lexer:
                 case _ if self.code[self.cursor] in self.symbols:
                     res.append(self.automate_op())
                 case '\n':
-                    res.append(self.automate_indentation())
+                    res+=self.automate_indentation()
                 case '#':
                     self.automate_comment()
         return res
@@ -147,13 +147,13 @@ class Lexer:
         if (compteur%4==0):
             compteur=compteur//4
             if (self.current_indentation==compteur) :
-                return 0
+                return [0]
             elif (self.current_indentation>compteur):
                 self.current_indentation-=1
-                return 0,32
+                return [0,32]
             else:
                 self.current_indentation+=1
-                return 0,31
+                return [0,31]
         #else :
             # gérer l'erreur (nombre d'espace impossible), gérer le cas où il y a plusieurs indentations
     
