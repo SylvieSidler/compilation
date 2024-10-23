@@ -113,12 +113,12 @@ class Lexer:
         return (35, self.lexique[ident])
     
     def automate_integer(self):
-        if (self.code[self.cursor]==0):
+        if (self.code[self.cursor]=='0'):
             self.avance()
             return (33,0)
         else :
             token=""
-            while (self.code[self.cursor].isdigit):
+            while (self.code[self.cursor].isdigit()):
                 token+=self.code[self.cursor]
                 self.avance()
             return (33,int(token))
@@ -176,11 +176,27 @@ if __name__ == "__main__":
     print(f"\nOn attend 14.\nOn a : {lexer.automate_ident()}\n")
     
     # Test de integer
+    lexer = Lexer()
+    lexer.Lexer("0")
+    print(f"\nOn attend (33,0).\nOn a : {lexer.automate_integer()}.\n")
+    lexer = Lexer()
+    lexer.Lexer("450")
+    print(f"\nOn attend (33,450).\nOn a : {lexer.automate_integer()}.\n")
+    lexer = Lexer()
+    lexer.Lexer("04")
+    print(f"\nOn attend (33,0).\nOn a : {lexer.automate_integer()}.\n")
 
     # Test de op
     
     # Test de indentation
-    
+    lexer = Lexer()
+    lexer.Lexer("\n")
+    print(f"\nOn attend 0.\nOn a : {lexer.automate_indentation()}.\n")
+    lexer = Lexer()
+    lexer.Lexer("\n    ")
+    print(f"\nOn attend 0,31.\nOn a : {lexer.automate_indentation()}.\n")
+    #reste à tester end et même niveau d'indentation
+
     # Test de comment
     lexer = Lexer()
     lexer.Lexer("# je suis un commentaire")
