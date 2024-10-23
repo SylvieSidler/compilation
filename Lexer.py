@@ -75,7 +75,7 @@ class Lexer:
             case '\n':
                 res.append(self.automate_indentation())
             case '#':
-                res.append(self.automate_comment())
+                self.automate_comment()
         
     def automate_string(self):
         pass
@@ -125,7 +125,10 @@ class Lexer:
             
     
     def automate_comment(self):
-        pass
+        while self.code[self.cursor] != '\n':
+            self.avance()
+        self.avance()
+        return
     
     
     
