@@ -189,6 +189,18 @@ if __name__ == "__main__":
     # Test de integer
     
     # Test de op
+    lexer = Lexer()
+    lexer.Lexer(">=")
+    print(lexer.automate_op())
+    
+    lexer = Lexer()
+    lexer.Lexer("//")
+    print(lexer.automate_op())
+    
+    lexer = Lexer()
+    lexer.Lexer(":")
+    print(lexer.automate_op())
+    
     
     # Test de indentation
     
