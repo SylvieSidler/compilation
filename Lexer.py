@@ -174,7 +174,7 @@ if __name__ == "__main__":
     # Test de ident
     
     # Test de integer
-    
+
     # Test de op
     
     # Test de indentation
