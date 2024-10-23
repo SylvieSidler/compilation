@@ -57,7 +57,8 @@ class Lexer:
         # TODO : Gérer les cas où on arrive à la fin du code
     
     def automate_main(self):
-        pass
+        if self.code[self.cursor] == ' ':
+            self.avance()
         
     def automate_string(self):
         pass
