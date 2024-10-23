@@ -86,20 +86,30 @@ class Lexer:
         
     def automate_string(self):
         string = ""
+        key = -1
+        string += self.code[self.cursor] # enregistre le 1er " de la chaine
+        self.avance()
         while self.code[self.cursor] != '"' : 
             if self.code[self.cursor] == '\n' : 
-                raise Exception("pas de retour à la ligne dans une chaine de caracteres")
+                print("ERREUR : pas de retour à la ligne dans une chaîne de caractères")
+                return
             elif self.code[self.cursor] == '\\' :
-                string += self.code[self.cursor]  
-                self.cursor += 1 
+                string += self.code[self.cursor] 
+                self.avance()
                 # permet que \ " ne marque pas la fin de la string
 
             string += self.code[self.cursor] 
-            self.cursor += 1
+            self.avance()
         
-        self.lexique[string] = self.valeur_prochain_lexique
-        self.valeur_prochain_lexique += 1
-        return (34, self.lexique[string])
+        string += self.code[self.cursor]
+        if string not in self.lexique.items() :
+            self.lexique[self.valeur_prochain_lexique] = string 
+            key = self.valeur_prochain_lexique
+            self.valeur_prochain_lexique += 1
+        if key == -1 : # retrouver la key correspondant à la string 
+            key = {i for i in self.lexique if self.lexique[i]==string}
+    
+        return (34, key) # value correspondant au token (34) , key correspondant à la string
                 
     
     def automate_ident(self):
@@ -169,11 +179,35 @@ class Lexer:
 if __name__ == "__main__":
         
     # Test de string
-    
-    # Test de ident
+
     lexer = Lexer()
-    lexer.Lexer("for")
-    print(f"\nOn attend 14.\nOn a : {lexer.automate_ident()}\n")
+    lexer.Lexer('"test"')
+    print(f"\nOn attend (34, ...)\n\n{lexer.automate_string()}")
+    lexer.cursor = 0 # pour revenir au début de la chaine
+    lexer.Lexer('""')
+    print(f"{lexer.automate_string()}")
+    lexer.cursor = 0 
+    lexer.Lexer('" "')
+    print(f"{lexer.automate_string()}")
+    lexer.cursor = 0 
+    lexer.Lexer('"\n"')
+    print(f"{lexer.automate_string()}")
+    lexer.cursor = 0 
+    lexer.Lexer('"\""')
+    print(f"{lexer.automate_string()}")
+    lexer.cursor = 0 
+    lexer.Lexer('''"
+                "''')
+    print(f"{lexer.automate_string()}")
+    print(lexer.lexique)
+
+
+
+    # Test de ident
+    # lexer = Lexer()
+    # lexer.Lexer("for")
+    # print(lexer)
+    # print(f"\nOn attend 14.\nOn a : {lexer.automate_ident()}\n")
     
     # Test de integer
     
