@@ -102,7 +102,20 @@ class Lexer:
             return (33,int(token))
     
     def automate_op(self):
-        pass
+        if self.code[self.cursor] not in ['=', '>', '<', '/'] :
+            return table_tokens[self.code[self.cursor]]
+        elif self.code[self.cursor] == '/' :
+            self.avance()
+            if self.code[self.cursor] == '/':
+                return 18
+        else
+            op = self.code[self.cursor]
+            self.avance()
+            if self.code[self.cursor] == '=' :
+                op += self.code[self.cursor]
+                return table_tokens[op]
+            else 
+                return table_tokens[op]
     
     def automate_indentation(self):
         compteur=0
