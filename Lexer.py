@@ -105,7 +105,11 @@ class Lexer:
         pass
     
     def automate_indentation(self):
-        pass
+        compteur=0
+        while (self.code[self.cursor]==' '):
+            compteur+=1
+            self.cursor+=1
+            
     
     def automate_comment(self):
         pass
