@@ -53,7 +53,8 @@ class Lexer:
     
     # Methods
     def avance(self):
-        pass
+        self.cursor += 1
+        # TODO : Gérer les cas où on arrive à la fin du code
     
     def automate_main(self):
         pass
