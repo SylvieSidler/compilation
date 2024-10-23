@@ -41,12 +41,15 @@ class Lexer:
     # identificateur (nom de variables et de fonctions) : 35
     # EOF : 36
     
+    lexique = {}
+    valeur_prochain_lexique = 0
+    
     code = ""
     cursor = 0
     
     # Constructor
-    def Lexer():
-        pass
+    def Lexer(self, code):
+        self.code = code
     
     # Methods
     def avance(self):
