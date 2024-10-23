@@ -163,7 +163,3 @@ class Lexer:
             self.avance()
         self.avance()
         return
-    
-    
-    
-    # test
