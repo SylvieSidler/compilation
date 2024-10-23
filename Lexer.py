@@ -52,10 +52,14 @@ class Lexer:
     # Constructor
     def Lexer(self, code):
         self.code = code
+        self.len_code = len(code)
     
     # Methods
     def avance(self):
-        self.cursor += 1
+        if self.cursor < self.len_code:
+            self.cursor += 1
+        else:
+            self.code += '\0'
         # TODO : Gérer les cas où on arrive à la fin du code
         self.automate_main()
     
@@ -76,6 +80,8 @@ class Lexer:
                 res.append(self.automate_indentation())
             case '#':
                 self.automate_comment()
+            case '\0':
+                return res
         
     def automate_string(self):
         string = ""
