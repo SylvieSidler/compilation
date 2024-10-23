@@ -48,6 +48,7 @@ class Lexer:
     
     code = ""
     cursor = 0
+    current_indentation = 0
     
     # Constructor
     def Lexer(self, code):
@@ -113,13 +114,13 @@ class Lexer:
     
     def automate_integer(self):
         if (self.code[self.cursor]==0):
-            self.cursor+=1
+            self.avance()
             return (33,0)
         else :
             token=""
             while (self.code[self.cursor].isdigit):
                 token+=self.code[self.cursor]
-                self.cursor+=1
+                self.avance()
             return (33,int(token))
     
     def automate_op(self):
@@ -140,10 +141,22 @@ class Lexer:
     
     def automate_indentation(self):
         compteur=0
+        self.avance()
         while (self.code[self.cursor]==' '):
             compteur+=1
-            self.cursor+=1
-            
+            self.avance()
+        if (compteur%4==0):
+            compteur=compteur//4
+            if (self.current_indentation==compteur) :
+                return 0
+            elif (self.current_indentation>compteur):
+                self.current_indentation-=1
+                return 0,32
+            else:
+                self.current_indentation+=1
+                return 0,31
+        #else :
+            # gérer l'erreur (nombre d'espace impossible)
     
     def automate_comment(self):
         while self.code[self.cursor] not in ['\n', '\0']:
