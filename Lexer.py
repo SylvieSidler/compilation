@@ -41,6 +41,8 @@ class Lexer:
     # identificateur (nom de variables et de fonctions) : 35
     # EOF : 36
     
+    symbols = ['/', ':', '[', ']', '(', ')', ',', '+', '-', '*', '%', '<', '>', '=', '!']
+    
     lexique = {} # On y met les noms des variables, les noms des fonctions et les strings
     valeur_prochain_lexique = 0
     
@@ -55,10 +57,25 @@ class Lexer:
     def avance(self):
         self.cursor += 1
         # TODO : Gérer les cas où on arrive à la fin du code
+        self.automate_main()
     
     def automate_main(self):
-        if self.code[self.cursor] == ' ':
-            self.avance()
+        res = []
+        match self.code[self.cursor]:
+            case ' ':
+                res.append(self.avance())
+            case '"':
+                res.append(self.automate_string())
+            case _ if self.code[self.cursor].isalpha():
+                res.append(self.automate_ident())
+            case _ if self.code[self.cursor].isdigit():
+                res.append(self.automate_integer())
+            case _ if self.code[self.cursor] in self.symbols:
+                res.append(self.automate_op())
+            case '\n':
+                res.append(self.automate_indentation())
+            case '#':
+                res.append(self.automate_comment())
         
     def automate_string(self):
         string = ""
@@ -79,16 +96,52 @@ class Lexer:
                 
     
     def automate_ident(self):
-        pass
+        ident = ""
+        while self.code[self.cursor].isalpha() or self.code[self.cursor].isdigit() or self.code[self.cursor] == '_' :
+            ident += self.code[self.cursor]
+            self.avance()
+        if ident not in self.lexique.keys():
+            self.lexique[ident] = self.valeur_prochain_lexique
+            self.valeur_prochain_lexique += 1
+        return (35, self.lexique[ident])
     
     def automate_integer(self):
-        pass
+        if (self.code[self.cursor]==0):
+            self.cursor+=1
+            return (33,0)
+        else :
+            token=""
+            while (self.code[self.cursor].isdigit):
+                token+=self.code[self.cursor]
+                self.cursor+=1
+            return (33,int(token))
     
     def automate_op(self):
-        pass
+        if self.code[self.cursor] not in ['=', '>', '<', '/'] :
+            return self.table_tokens[self.code[self.cursor]]
+        elif self.code[self.cursor] == '/' :
+            self.avance()
+            if self.code[self.cursor] == '/':
+                return 18
+        else :
+            op = self.code[self.cursor]
+            self.avance()
+            if self.code[self.cursor] == '=' :
+                op += self.code[self.cursor]
+                return self.table_tokens[op]
+            else :
+                return self.table_tokens[op]
     
     def automate_indentation(self):
-        pass
+        compteur=0
+        while (self.code[self.cursor]==' '):
+            compteur+=1
+            self.cursor+=1
+            
     
     def automate_comment(self):
         pass
+    
+    
+    
+    # test
