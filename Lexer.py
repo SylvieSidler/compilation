@@ -167,11 +167,13 @@ class Lexer:
     
     
 if __name__ == "__main__":
-    lexer = Lexer()
-    
+        
     # Test de string
     
     # Test de ident
+    lexer = Lexer()
+    lexer.Lexer("for")
+    print(f"\nOn attend 14.\nOn a : {lexer.automate_ident()}\n")
     
     # Test de integer
     
@@ -180,7 +182,11 @@ if __name__ == "__main__":
     # Test de indentation
     
     # Test de comment
+    lexer = Lexer()
     lexer.Lexer("# je suis un commentaire")
     lexer.automate_comment()
+    lexer = Lexer()
     lexer.Lexer("# je suis un commentaire\n")
     lexer.automate_comment()
+    
+    # Test de main
