@@ -56,12 +56,12 @@ class Lexer:
     
     # Methods
     def avance(self):
-        if self.cursor < self.len_code:
+        if self.cursor < self.len_code-1:
             self.cursor += 1
         else:
             self.code += '\0'
+            self.cursor += 1
         # TODO : Gérer les cas où on arrive à la fin du code
-        self.automate_main()
     
     def automate_main(self):
         res = []
@@ -146,7 +146,28 @@ class Lexer:
             
     
     def automate_comment(self):
-        while self.code[self.cursor] != '\n':
+        while self.code[self.cursor] not in ['\n', '\0']:
             self.avance()
         self.avance()
         return
+    
+    
+    
+if __name__ == "__main__":
+    lexer = Lexer()
+    
+    # Test de string
+    
+    # Test de ident
+    
+    # Test de integer
+    
+    # Test de op
+    
+    # Test de indentation
+    
+    # Test de comment
+    lexer.Lexer("# je suis un commentaire")
+    lexer.automate_comment()
+    lexer.Lexer("# je suis un commentaire\n")
+    lexer.automate_comment()
