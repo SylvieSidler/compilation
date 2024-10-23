@@ -53,10 +53,14 @@ class Lexer:
     # Constructor
     def Lexer(self, code):
         self.code = code
+        self.len_code = len(code)
     
     # Methods
     def avance(self):
-        self.cursor += 1
+        if self.cursor < self.len_code:
+            self.cursor += 1
+        else:
+            self.code += '\0'
         # TODO : Gérer les cas où on arrive à la fin du code
         self.automate_main()
     
@@ -76,10 +80,27 @@ class Lexer:
             case '\n':
                 res.append(self.automate_indentation())
             case '#':
-                res.append(self.automate_comment())
+                self.automate_comment()
+            case '\0':
+                return res
         
     def automate_string(self):
-        pass
+        string = ""
+        while self.code[self.cursor] != '"' : 
+            if self.code[self.cursor] == '\n' : 
+                raise Exception("pas de retour à la ligne dans une chaine de caracteres")
+            elif self.code[self.cursor] == '\\' :
+                string += self.code[self.cursor]  
+                self.cursor += 1 
+                # permet que \ " ne marque pas la fin de la string
+
+            string += self.code[self.cursor] 
+            self.cursor += 1
+        
+        self.lexique[string] = self.valeur_prochain_lexique
+        self.valeur_prochain_lexique += 1
+        return (34, self.lexique[string])
+                
     
     def automate_ident(self):
         ident = ""
@@ -103,7 +124,20 @@ class Lexer:
             return (33,int(token))
     
     def automate_op(self):
-        pass
+        if self.code[self.cursor] not in ['=', '>', '<', '/'] :
+            return self.table_tokens[self.code[self.cursor]]
+        elif self.code[self.cursor] == '/' :
+            self.avance()
+            if self.code[self.cursor] == '/':
+                return 18
+        else :
+            op = self.code[self.cursor]
+            self.avance()
+            if self.code[self.cursor] == '=' :
+                op += self.code[self.cursor]
+                return self.table_tokens[op]
+            else :
+                return self.table_tokens[op]
     
     def automate_indentation(self):
         compteur=0
@@ -125,4 +159,11 @@ class Lexer:
             # gérer l'erreur (nombre d'espace impossible)
     
     def automate_comment(self):
-        pass
+        while self.code[self.cursor] != '\n':
+            self.avance()
+        self.avance()
+        return
+    
+    
+    
+    # test
