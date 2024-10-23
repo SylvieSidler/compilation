@@ -78,7 +78,22 @@ class Lexer:
                 self.automate_comment()
         
     def automate_string(self):
-        pass
+        string = ""
+        while self.code[self.cursor] != '"' : 
+            if self.code[self.cursor] == '\n' : 
+                raise Exception("pas de retour à la ligne dans une chaine de caracteres")
+            elif self.code[self.cursor] == '\\' :
+                string += self.code[self.cursor]  
+                self.cursor += 1 
+                # permet que \ " ne marque pas la fin de la string
+
+            string += self.code[self.cursor] 
+            self.cursor += 1
+        
+        self.lexique[string] = self.valeur_prochain_lexique
+        self.valeur_prochain_lexique += 1
+        return (34, self.lexique[string])
+                
     
     def automate_ident(self):
         ident = ""
