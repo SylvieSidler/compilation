@@ -81,7 +81,14 @@ class Lexer:
         pass
     
     def automate_ident(self):
-        pass
+        ident = ""
+        while self.code[self.cursor].isalpha() or self.code[self.cursor].isdigit() or self.code[self.cursor] == '_' :
+            ident += self.code[self.cursor]
+            self.avance()
+        if ident not in self.lexique.keys():
+            self.lexique[ident] = self.valeur_prochain_lexique
+            self.valeur_prochain_lexique += 1
+        return (35, self.lexique[ident])
     
     def automate_integer(self):
         pass
