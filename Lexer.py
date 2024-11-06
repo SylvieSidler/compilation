@@ -378,3 +378,12 @@ kenobi"
     
     lexer.Lexer(programme6)
     print(f"\nOn attend [0, (35, 0), 11, (34, 1), 0, (35, 2), 11, (34, 3), 0, (35, 4), 11, None, 0, (35, 5), None, 0].\nOn a : {lexer.automate_main()}.\n")
+
+    lexer = Lexer()
+    programme7 = [c for c in """$ = 123
+def & ($)
+    return 0
+@ = &($)
+print(@)"""]
+    lexer.Lexer(programme7)
+    print(f"\nOn attend [None,11,(33,123),0,1,None,2,None,3,0,31,6,(33,0),0,32,None,11,None,2,None,3,0,7,2,None,3].\nOn a : {lexer.automate_main()}.\n")
