@@ -139,23 +139,31 @@ class Lexer:
             return (33,int(token))
     
     def automate_op(self):
-        if self.code[self.cursor] not in ['=', '>', '<', '/'] :
+        if self.code[self.cursor] not in ['=', '>', '<', '/', '!'] :
             token = self.table_tokens[self.code[self.cursor]]
             self.avance()
             return token
+        
+        elif self.code[self.cursor] == '!' :
+            self.avance()
+            if self.code[self.cursor] == '=' :
+                self.avance()
+                return 24
+            else :
+                print("ERREUR : il n'y a pas de = après le '!'")
+                self.nbErreurs += 1
+                return
+                
         elif self.code[self.cursor] == '/' :
             self.avance()
             if self.code[self.cursor] == '/':
                 self.avance()
                 return 18
+            
         else :
             op = self.code[self.cursor]
             self.avance()
             if self.code[self.cursor] == '=' :
-                op += self.code[self.cursor]
-                self.avance()
-                return self.table_tokens[op]
-            elif self.code[self.cursor] == '!' :
                 op += self.code[self.cursor]
                 self.avance()
                 return self.table_tokens[op]
