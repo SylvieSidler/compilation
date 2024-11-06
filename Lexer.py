@@ -67,7 +67,7 @@ class Lexer:
     def automate_main(self):
         res = []
         while self.code[self.cursor] != '\0':
-            print(self.code[self.cursor])
+            # print(self.code[self.cursor])
             match self.code[self.cursor]:
                 case ' ':
                     self.avance()
@@ -206,30 +206,32 @@ if __name__ == "__main__":
         
     # Test de string
 
+    print("=============== Test de String ===============")
     lexer = Lexer()
     lexer.Lexer('"test"')
-    print(f"\nOn attend (34, ...)\n\n{lexer.automate_string()}")
+    print(f"\nOn attend (34, 0).\nOn a : {lexer.automate_string()}.\n")
     lexer.cursor = 0 # pour revenir au début de la chaine
     lexer.Lexer('""')
-    print(f"{lexer.automate_string()}")
+    print(f"\nOn attend (34, 0).\nOn a : {lexer.automate_string()}.\n")
     lexer.cursor = 0 
     lexer.Lexer('" "')
-    print(f"{lexer.automate_string()}")
+    print(f"\nOn attend (34, 0).\nOn a : {lexer.automate_string()}.\n")
     lexer.cursor = 0 
     lexer.Lexer('"\n"')
-    print(f"{lexer.automate_string()}")
+    print(f"\nOn attend (34, 0).\nOn a : {lexer.automate_string()}.\n")
     lexer.cursor = 0 
     lexer.Lexer('"\""')
-    print(f"{lexer.automate_string()}")
+    print(f"\nOn attend (34, 0).\nOn a : {lexer.automate_string()}.\n")
     lexer.cursor = 0 
     lexer.Lexer('''"
                 "''')
-    print(f"{lexer.automate_string()}")
+    print(f"\nOn attend une erreur.\n")
+    lexer.automate_string()
     print(lexer.lexique)
 
 
-
     # Test de ident
+    print("=============== Test de Ident ===============")
     lexer = Lexer()
     lexer.Lexer("for")
     print(f"\nOn attend 14 pour for.\nOn a : {lexer.automate_ident()}.\n")
@@ -247,6 +249,7 @@ if __name__ == "__main__":
     print(f"\nOn attend [(35, 0), (35, 1)] pour x y.\nOn a : {lexer2.automate_main()}.\n")
     
     # Test de integer
+    print("=============== Test de Integer ===============")
     lexer = Lexer()
     lexer.Lexer("0")
     print(f"\nOn attend (33,0).\nOn a : {lexer.automate_integer()}.\n")
@@ -258,6 +261,7 @@ if __name__ == "__main__":
     print(f"\nOn attend (33,0).\nOn a : {lexer.automate_integer()}.\n")
 
     # Test de op
+    print("=============== Test de Op ===============")
     lexer = Lexer()
     lexer.Lexer(">=")
     print(f"\nOn attend 23 pour >=.\nOn a : {lexer.automate_op()}.\n")
@@ -271,15 +275,17 @@ if __name__ == "__main__":
     print(f"\nOn attend 5 pour :.\nOn a : {lexer.automate_op()}.\n")
     
     # Test de indentation
+    print("=============== Test de Indentation ===============")
     lexer = Lexer()
     lexer.Lexer("\n")
-    print(f"\nOn attend 0.\nOn a : {lexer.automate_indentation()}.\n")
+    print(f"\nOn attend [0].\nOn a : {lexer.automate_indentation()}.\n")
     lexer = Lexer()
     lexer.Lexer("\n    ")
-    print(f"\nOn attend 0,31.\nOn a : {lexer.automate_indentation()}.\n")
+    print(f"\nOn attend [0,31].\nOn a : {lexer.automate_indentation()}.\n")
     #reste à tester end et même niveau d'indentation seront testés avec main
 
     # Test de comment
+    print("=============== Test de Comment ===============")
     lexer = Lexer()
     lexer.Lexer("# je suis un commentaire")
     lexer.automate_comment()
@@ -290,7 +296,14 @@ if __name__ == "__main__":
     lexer.automate_comment()
     print("\nOn a testé les commentaires, il n'y a pas de retour.\n")
     
+    # Test de indentation
+    print("=============== Test de Indentation ===============")
+    lexer = Lexer()
+    lexer.Lexer("\n\n    \n        \n    \n")
+    print(f"\nOn attend [0,0,31,0,31,0,32,0,32].\nOn a : {lexer.automate_main()}.\n")
+    
     # Test de main
+    print("=============== Test de Main ===============")
     lexer = Lexer()
     programme1 = """def fonction (x,y) : 
     return x
@@ -309,7 +322,7 @@ for x in y :
     x--
 print(y)"""
     lexer.Lexer(programme2)
-    print(f"\nOn attend ?.\nOn a : {lexer.automate_main()}.\n")
+    print(f"\nOn attend [(35,0),11,9,(33,1),4,(33,2),4,(33,3),4,(33,4),10,0,14,(35,1),31,(35,0),5,0,32,(35,1),16,16,0,32,7,2,(35,0),3].\nOn a : {lexer.automate_main()}.\n")
 
     lexer = Lexer()
     programme3 = """y = [1, 2, 3, 4]
@@ -318,7 +331,6 @@ if y[0] != 0 :
 print(y)
 """
     lexer.Lexer(programme3)
-    # On gère pas !=
     # print(f"Main programme3 : {lexer.automate_main()}")
     
     lexer = Lexer()
@@ -328,8 +340,3 @@ print(y)
 print(y)"""
     lexer.Lexer(programme4)
     print(f"\nOn attend ?.\nOn a : {lexer.automate_main()}.\n")
-
-    # Test de main + indentation
-    lexer = Lexer()
-    lexer.Lexer("\n\n    \n        \n    \n")
-    print(f"\nOn attend 0,0,31,0,31,0,32,0,32.\nOn a : {lexer.automate_main()}.\n")
