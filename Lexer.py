@@ -425,3 +425,15 @@ else if :
     print(-1) # else if existe pas"""]
     lexer.Lexer(programme10)
     print(f"\nOn attend : [12,(33,5),20,(33,4),5,0,None,7,2,16,(33,1),3,0,13,5,0,31,7,2,(33,1),3,0,32,13,5,0,31,7,2,16,(33,1),3,0,32,0,12,(33,6),21,(33,5),5,0,None,7,2,16,(33,1),3,0,13,12,5,0,31,7,2,16,(33,1),3,32].\nOn a : {lexer.automate_main()}.\n")
+    
+    lexer = Lexer()
+    programme11 = [c for c in """def superfonction() : return - 3
+
+test = None
+bool = not True
+
+if bool == False and True : 
+    print(1) # 3 espaces"""]
+    lexer.Lexer(programme11)
+    print(f"\nOn attend [1,(35,0),2,3,5,6,16,(33,3),0,0,(35,1),11,30,0,(35,2),11,8,28,0,0,12,(35,2),25,29,26,28,5,0,31,7,2,(33,1),3,32].\nOn a : {lexer.automate_main()}.\n")
+    
