@@ -201,7 +201,6 @@ if __name__ == "__main__":
     lexer.Lexer(":")
     print(f"\nOn attend 5 pour :.\nOn a : {lexer.automate_op()}.\n")
     
-    
     # Test de indentation
     
     # Test de comment
