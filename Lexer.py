@@ -166,6 +166,8 @@ class Lexer:
             if self.code[self.cursor] == '/':
                 self.avance()
                 return 18
+            else :
+                print("ERREUR ligne{self.numLigne} : il n'y a pas de '/' après le '/'")
             
         else :
             op = self.code[self.cursor]
