@@ -67,8 +67,6 @@ class Lexer:
     def automate_main(self):
         res = []
         while self.code[self.cursor] != '\0':
-            print(self.lexique)
-            #print(self.code[self.cursor])
             match self.code[self.cursor]:
                 case ' ':
                     self.avance()
@@ -87,6 +85,7 @@ class Lexer:
                     self.automate_comment()
                 case _:
                     print(f"ERREUR ligne {self.numLigne} : caractère inconnu")
+                    res.append(None)
                     self.nbErreurs += 1
                     self.avance()
         return res
@@ -206,7 +205,6 @@ class Lexer:
     def automate_comment(self):
         while self.code[self.cursor] not in ['\n', '\0']:
             self.avance()
-        self.avance()
         return
     
     
@@ -368,3 +366,33 @@ print(y)"""]
     programme5 = [c for c in "\nx =!= 5"]
     lexer.Lexer(programme5)
     print(f"\nOn attend [0,(35,0),11,24,(33,5)].\nOn a : {lexer.automate_main()}.\n")
+    
+    lexer = Lexer()
+    programme6 = [c for c in """
+x = "hello"
+y = "there" 
+z = "general
+kenobi"
+"""]
+    
+    lexer.Lexer(programme6)
+    print(f"\nOn attend [0, (35, 0), 11, (34, 1), 0, (35, 2), 11, (34, 3), 0, (35, 4), 11, None, 0, (35, 5), None, 0].\nOn a : {lexer.automate_main()}.\n")
+
+    lexer = Lexer()
+    programme7 = [c for c in """$ = 123
+def & ($)
+    return 0
+@ = &($)
+print(@)"""]
+    lexer.Lexer(programme7)
+    print(f"\nOn attend [None,11,(33,123),0,1,None,2,None,3,0,31,6,(33,0),0,32,None,11,None,2,None,3,0,7,2,None,3].\nOn a : {lexer.automate_main()}.\n")
+    
+    lexer = Lexer()
+    programme8 = [c for c in """# hehehehehehe
+def bouh() #hehehehehe
+    x = 3
+    return x-1 # hehehe ?
+
+print(bouh())"""]
+    lexer.Lexer(programme8)
+    print(f"\nOn attend [0,1,(35,0),2,3,0,31,(35,1),11,(33,3),0,6,(35,1),16,(33,1),0,32,0,7,2,(35,0),2,3,3].\nOn a : {lexer.automate_main()}.\n")
