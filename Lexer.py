@@ -146,6 +146,7 @@ class Lexer:
             self.avance()
             if self.code[self.cursor] == '=' :
                 op += self.code[self.cursor]
+                self.avance()
                 return self.table_tokens[op]
             elif self.code[self.cursor] == '!' :
                 op += self.code[self.cursor]
