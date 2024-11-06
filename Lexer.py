@@ -67,7 +67,7 @@ class Lexer:
     def automate_main(self):
         res = []
         while self.code[self.cursor] != '\0':
-            # print(self.code[self.cursor])
+            print(self.code[self.cursor])
             match self.code[self.cursor]:
                 case ' ':
                     self.avance()
@@ -150,7 +150,7 @@ class Lexer:
                 self.avance()
                 return 24
             else :
-                print("ERREUR : il n'y a pas de = après le '!'")
+                print("ERREUR ligne{self.numLigne} : il n'y a pas de = après le '!'")
                 self.nbErreurs += 1
                 return
                 
@@ -268,6 +268,11 @@ if __name__ == "__main__":
     lexer = Lexer()
     lexer.Lexer(":")
     print(f"\nOn attend 5 pour :.\nOn a : {lexer.automate_op()}.\n")
+    
+    # Test de !=
+    lexer = Lexer()
+    lexer.Lexer("x !=")
+    print(f"\nOn attend ?. \nOn a : {lexer.automate_main()}.\n")
     
     # Test de indentation
     print("=============== Test de Indentation ===============")
