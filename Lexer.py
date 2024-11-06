@@ -396,3 +396,14 @@ def bouh() #hehehehehe
 print(bouh())"""]
     lexer.Lexer(programme8)
     print(f"\nOn attend [0,1,(35,0),2,3,0,31,(35,1),11,(33,3),0,6,(35,1),16,(33,1),0,32,0,7,2,(35,0),2,3,3].\nOn a : {lexer.automate_main()}.\n")
+    
+    lexer = Lexer()
+    programme9 = [c for c in """def fonction (x,y) : 
+    return x / y * 2
+x = 3 // 2
+y = 5 % 1
+z = fonction(x,y)
+
+print(x)"""]
+    lexer.Lexer(programme9)
+    print(f"\nOn attend : [1,(35,0),2,(35,1),4,(35,2),5,0,31,6,(35,1),None,(35,2),17,(33,2),0,32,(35,1),11,(33,3),18,(33,2),0,(35,2),11,(33,5),19,(33,1),0,(35,3),11,(35,0),2,(35,1),4,(35,2),3,0,0,7,2,(35,1),3].\nOn a : {lexer.automate_main()}.\n")
