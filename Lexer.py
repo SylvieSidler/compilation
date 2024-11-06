@@ -355,4 +355,4 @@ print(y)
 
 print(y)"""]
     lexer.Lexer(programme4)
-    print(f"\nOn attend ?.\nOn a : {lexer.automate_main()}.\n")
+    print(f"\nOn attend [(35,0),11,None,0,None,0,0,7,2,(35,1),3].\nOn a : {lexer.automate_main()}.\n")
