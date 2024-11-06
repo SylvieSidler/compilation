@@ -52,6 +52,8 @@ class Lexer:
         self.lexique = {}
         self.valeur_prochain_lexique = 0
         self.current_indentation = 0
+        self.nbErreurs = 0 
+        self.numLigne = 0
     
     # Methods
     def avance(self):
@@ -77,6 +79,7 @@ class Lexer:
                 case _ if self.code[self.cursor] in self.symbols:
                     res.append(self.automate_op())
                 case '\n':
+                    self.numLigne += 1
                     res+=self.automate_indentation()
                 case '#':
                     self.automate_comment()
@@ -89,7 +92,8 @@ class Lexer:
         self.avance()
         while self.code[self.cursor] != '"' : 
             if self.code[self.cursor] == '\n' : 
-                print("ERREUR : pas de retour à la ligne dans une chaîne de caractères")
+                print(f"ERREUR ligne{self.numLigne} : retour à la ligne dans une chaîne de caractères")
+                self.nbErreurs += 1
                 return
             elif self.code[self.cursor] == '\\' :
                 string += self.code[self.cursor] 
@@ -135,9 +139,7 @@ class Lexer:
     
     def automate_op(self):
         if self.code[self.cursor] not in ['=', '>', '<', '/'] :
-            token = self.table_tokens[self.code[self.cursor]]
-            self.avance()
-            return token
+            return self.table_tokens[self.code[self.cursor]]
         elif self.code[self.cursor] == '/' :
             self.avance()
             if self.code[self.cursor] == '/':
@@ -147,6 +149,10 @@ class Lexer:
             op = self.code[self.cursor]
             self.avance()
             if self.code[self.cursor] == '=' :
+                op += self.code[self.cursor]
+                self.avance()
+                return self.table_tokens[op]
+            elif self.code[self.cursor] == '!' :
                 op += self.code[self.cursor]
                 self.avance()
                 return self.table_tokens[op]
