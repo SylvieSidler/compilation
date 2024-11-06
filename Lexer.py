@@ -345,7 +345,7 @@ if y[0] != 0 :
 print(y)
 """]
     lexer.Lexer(programme3)
-    # print(f"Main programme3 : {lexer.automate_main()}")
+    print(f"On attend [(35,0),11,9,(33,1),4,(33,2),4,(33,3),4,(33,4),10,0,12,(35,0),9,(33,5),10,24,(33,5),0,31,(35,0),9,(33,5),10,11,(33,5),0,32,7,2,(35,0),3].\nOn a : {lexer.automate_main()}.")
     
     lexer = Lexer()
     programme4 = [c for c in """y = "test
