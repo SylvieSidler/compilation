@@ -67,6 +67,7 @@ class Lexer:
     def automate_main(self):
         res = []
         while self.code[self.cursor] != '\0':
+            print(self.code[self.cursor])
             match self.code[self.cursor]:
                 case ' ':
                     self.avance()
@@ -139,7 +140,9 @@ class Lexer:
     
     def automate_op(self):
         if self.code[self.cursor] not in ['=', '>', '<', '/'] :
-            return self.table_tokens[self.code[self.cursor]]
+            token = self.table_tokens[self.code[self.cursor]]
+            self.avance()
+            return token
         elif self.code[self.cursor] == '/' :
             self.avance()
             if self.code[self.cursor] == '/':
