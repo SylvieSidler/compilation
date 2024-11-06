@@ -66,7 +66,7 @@ class Lexer:
     
     def automate_main(self):
         res = []
-        while self.code[self.cursor] != '\0':
+        while True:
             match self.code[self.cursor]:
                 case ' ':
                     self.avance()
@@ -83,6 +83,9 @@ class Lexer:
                     res+=self.automate_indentation()
                 case '#':
                     self.automate_comment()
+                case '\0':
+                    res += [32]*self.current_indentation
+                    return res
                 case _:
                     print(f"ERREUR ligne {self.numLigne} : caractère inconnu")
                     res.append(None)
@@ -407,3 +410,19 @@ z = fonction(x,y)
 print(x)"""]
     lexer.Lexer(programme9)
     print(f"\nOn attend : [1,(35,0),2,(35,1),4,(35,2),5,0,31,6,(35,1),None,(35,2),17,(33,2),0,32,(35,1),11,(33,3),18,(33,2),0,(35,2),11,(33,5),19,(33,1),0,(35,3),11,(35,0),2,(35,1),4,(35,2),3,0,0,7,2,(35,1),3].\nOn a : {lexer.automate_main()}.\n")
+    
+    lexer = Lexer()
+    programme10 = [c for c in """if 5 < 4 : 
+     print(-1) # 5 espaces
+else : 
+    print(1) # correct
+else : 
+    print(-1) # y’a déjà un else
+
+if 6 > 5 : 
+   print(-1) # 4 espaces
+else if : 
+    print(-1) # else if existe pas
+"""]
+    lexer = Lexer()
+    print(f"\nOn attend : ?.\n")
