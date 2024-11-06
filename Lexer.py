@@ -285,7 +285,7 @@ if __name__ == "__main__":
     
     lexer = Lexer()
     lexer.Lexer("x !")
-    print(f"\nOn attend une erreur de '!' seul. \nOn a : {lexer.automate_main()}.\n")
+    print(f"\nOn attend une erreur de '!' seul : [(35,0), None]. \nOn a : {lexer.automate_main()}.\n")
     
     # Test de indentation
     print("=============== Test de Indentation ===============")
