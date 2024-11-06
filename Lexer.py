@@ -32,7 +32,8 @@ class Lexer:
         'or': 27,
         'True': 28,
         'False': 29,
-        'None': 30
+        'None': 30,
+        'in' : 31
     }
     # BEGIN : 31
     # END : 32
@@ -142,12 +143,18 @@ class Lexer:
         elif self.code[self.cursor] == '/' :
             self.avance()
             if self.code[self.cursor] == '/':
+                self.avance()
                 return 18
         else :
             op = self.code[self.cursor]
             self.avance()
             if self.code[self.cursor] == '=' :
                 op += self.code[self.cursor]
+                self.avance()
+                return self.table_tokens[op]
+            elif self.code[self.cursor] == '!' :
+                op += self.code[self.cursor]
+                self.avance()
                 return self.table_tokens[op]
             else :
                 return self.table_tokens[op]
@@ -268,6 +275,35 @@ if __name__ == "__main__":
     print("\nOn a testé les commentaires, il n'y a pas de retour.\n")
     
     # Test de main
+    lexer = Lexer()
+    programme1 = """def fonction (x,y) : 
+    return x
+
+x = 3
+y = 5
+z = fonction(x,y)
+
+print(z)"""
+    lexer.Lexer(programme1)
+    print(f"\nOn attend [1,(35,0),2,(35,1),4,(35,2),3,5,0,31,6,(35,1),0,32,(35,1),11,(33,3),0,(35,2),11,(33,5),0,(35,3),11,(35,0),2,(35,1),4,(35,2),3,0,0,7,2,(35,3),3].\nOn a : {lexer.automate_main()}.\n")
+    
+    lexer = Lexer()
+    programme2 = """y = [1, 2, 3, 4]
+for x in y :
+    x--
+print(y)"""
+    lexer.Lexer(programme2)
+    print(f"\nOn attend ?.\nOn a : {lexer.automate_main()}.\n")
+
+    lexer = Lexer()
+    programme3 = """y = [1, 2, 3, 4]
+if y[0] != 0 :
+    y[0] = 0
+print(y)
+"""
+    lexer.Lexer(programme3)
+    # On gère pas !=
+    # print(f"Main programme3 : {lexer.automate_main()}")
 
     # Test de main + indentation
     lexer = Lexer()
