@@ -93,19 +93,21 @@ class Lexer:
         self.avance()
         while self.code[self.cursor] != '"' : 
             if self.code[self.cursor] == '\n' : 
-                print(f"ERREUR ligne{self.numLigne} : retour à la ligne dans une chaîne de caractères")
+                print(f"ERREUR ligne {self.numLigne} : retour à la ligne dans une chaîne de caractères")
                 self.nbErreurs += 1
                 return
             elif self.code[self.cursor] == '\\' :
                 string += self.code[self.cursor] 
                 self.avance()
                 # permet que \ " ne marque pas la fin de la string
-
+            
+            #continue jusqu'au " 
             string += self.code[self.cursor] 
             self.avance()
         
-        string += self.code[self.cursor]
-        if string not in self.lexique.items() :
+        string += self.code[self.cursor] # enregistre le " fermant
+        self.avance()
+        if string not in self.lexique.items() : # mettre la nouvelle string dans le lexique
             self.lexique[self.valeur_prochain_lexique] = string 
             key = self.valeur_prochain_lexique
             self.valeur_prochain_lexique += 1
