@@ -67,6 +67,7 @@ class Lexer:
     def automate_main(self):
         res = []
         while self.code[self.cursor] != '\0':
+            print(self.lexique)
             #print(self.code[self.cursor])
             match self.code[self.cursor]:
                 case ' ':
@@ -84,6 +85,10 @@ class Lexer:
                     res+=self.automate_indentation()
                 case '#':
                     self.automate_comment()
+                case _:
+                    print(f"ERREUR ligne {self.numLigne} : caractère inconnu")
+                    self.nbErreurs += 1
+                    self.avance()
         return res
         
     def automate_string(self):
@@ -93,19 +98,21 @@ class Lexer:
         self.avance()
         while self.code[self.cursor] != '"' : 
             if self.code[self.cursor] == '\n' : 
-                print(f"ERREUR ligne{self.numLigne} : retour à la ligne dans une chaîne de caractères")
+                print(f"ERREUR ligne {self.numLigne} : retour à la ligne dans une chaîne de caractères")
                 self.nbErreurs += 1
                 return
             elif self.code[self.cursor] == '\\' :
                 string += self.code[self.cursor] 
                 self.avance()
                 # permet que \ " ne marque pas la fin de la string
-
+            
+            #continue jusqu'au " 
             string += self.code[self.cursor] 
             self.avance()
         
-        string += self.code[self.cursor]
-        if string not in self.lexique.items() :
+        string += self.code[self.cursor] # enregistre le " fermant
+        self.avance()
+        if string not in self.lexique.items() : # mettre la nouvelle string dans le lexique
             self.lexique[self.valeur_prochain_lexique] = string 
             key = self.valeur_prochain_lexique
             self.valeur_prochain_lexique += 1
@@ -159,6 +166,8 @@ class Lexer:
             if self.code[self.cursor] == '/':
                 self.avance()
                 return 18
+            else :
+                print("ERREUR ligne{self.numLigne} : il n'y a pas de '/' après le '/'")
             
         else :
             op = self.code[self.cursor]
@@ -280,7 +289,7 @@ if __name__ == "__main__":
     
     lexer = Lexer()
     lexer.Lexer("x !")
-    print(f"\nOn attend une erreur de '!' seul. \nOn a : {lexer.automate_main()}.\n")
+    print(f"\nOn attend une erreur de '!' seul : [(35,0), None]. \nOn a : {lexer.automate_main()}.\n")
     
     # Test de indentation
     print("=============== Test de Indentation ===============")
@@ -353,4 +362,9 @@ print(y)
 
 print(y)"""]
     lexer.Lexer(programme4)
-    print(f"\nOn attend ?.\nOn a : {lexer.automate_main()}.\n")
+    print(f"\nOn attend [(35,0),11,None,0,None,0,0,7,2,(35,0),3].\nOn a : {lexer.automate_main()}.\n")
+    
+    lexer = Lexer()
+    programme5 = [c for c in "\nx =!= 5"]
+    lexer.Lexer(programme5)
+    print(f"\nOn attend [0,(35,0),11,24,(33,5)].\nOn a : {lexer.automate_main()}.\n")
