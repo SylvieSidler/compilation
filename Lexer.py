@@ -85,6 +85,10 @@ class Lexer:
                     res+=self.automate_indentation()
                 case '#':
                     self.automate_comment()
+                case _:
+                    print(f"ERREUR ligne {self.numLigne} : caractère inconnu")
+                    self.nbErreurs += 1
+                    self.avance()
         return res
         
     def automate_string(self):
