@@ -180,14 +180,19 @@ class Lexer:
             compteur=compteur//4
             if (self.current_indentation==compteur) :
                 return [0]
-            elif (self.current_indentation>compteur):
+            elif (self.current_indentation-1==compteur):
                 self.current_indentation-=1
                 return [0,32]
-            else:
+            elif (self.current_indentation+1==compteur):
                 self.current_indentation+=1
                 return [0,31]
-        #else :
+            else :
+                print("ERREUR à la ligne "+str(self.numLigne)+" : Problème d'indentation")
+                return []
+        else :
             # gérer l'erreur (nombre d'espace impossible), gérer le cas où il y a plusieurs indentations
+            print(f"ERREUR à la ligne {self.numLigne} : nombre d'espaces interdit")
+            return []
     
     def automate_comment(self):
         while self.code[self.cursor] not in ['\n', '\0']:
@@ -303,6 +308,12 @@ if __name__ == "__main__":
     print("=============== Test de Indentation ===============")
     lexer = Lexer()
     lexer.Lexer("\n\n    \n        \n    \n")
+    print(f"\nOn attend [0,0,31,0,31,0,32,0,32].\nOn a : {lexer.automate_main()}.\n")
+    lexer = Lexer()
+    lexer.Lexer("\n\n    \n            \n    \n")
+    print(f"\nOn attend [0,0,31,0,0,32].\nOn a : {lexer.automate_main()}.\n")
+    lexer = Lexer()
+    lexer.Lexer("\n\n  \n    \n        \n    \n")
     print(f"\nOn attend [0,0,31,0,31,0,32,0,32].\nOn a : {lexer.automate_main()}.\n")
     
     # Test de main
