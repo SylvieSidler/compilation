@@ -172,14 +172,19 @@ class Lexer:
             compteur=compteur//4
             if (self.current_indentation==compteur) :
                 return [0]
-            elif (self.current_indentation>compteur):
+            elif (self.current_indentation-1==compteur):
                 self.current_indentation-=1
                 return [0,32]
-            else:
+            elif (self.current_indentation+1==compteur):
                 self.current_indentation+=1
                 return [0,31]
-        #else :
+            else :
+                print("ERREUR à la ligne "+self.numLigne+" : Problème d'indentation")
+                return
+        else :
             # gérer l'erreur (nombre d'espace impossible), gérer le cas où il y a plusieurs indentations
+            print("ERREUR à la ligne {self.numLigne} : nombre d'espaces interdit")
+            return
     
     def automate_comment(self):
         while self.code[self.cursor] not in ['\n', '\0']:
