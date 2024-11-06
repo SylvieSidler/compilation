@@ -67,7 +67,7 @@ class Lexer:
     def automate_main(self):
         res = []
         while self.code[self.cursor] != '\0':
-            # print(self.code[self.cursor])
+            #print(self.code[self.cursor])
             match self.code[self.cursor]:
                 case ' ':
                     self.avance()
@@ -152,7 +152,7 @@ class Lexer:
                 self.avance()
                 return 24
             else :
-                print("ERREUR : il n'y a pas de = après le '!'")
+                print("ERREUR ligne{self.numLigne} : il n'y a pas de '=' après le '!'")
                 self.nbErreurs += 1
                 return
                 
@@ -182,14 +182,19 @@ class Lexer:
             compteur=compteur//4
             if (self.current_indentation==compteur) :
                 return [0]
-            elif (self.current_indentation>compteur):
+            elif (self.current_indentation-1==compteur):
                 self.current_indentation-=1
                 return [0,32]
-            else:
+            elif (self.current_indentation+1==compteur):
                 self.current_indentation+=1
                 return [0,31]
-        #else :
+            else :
+                print("ERREUR à la ligne "+str(self.numLigne)+" : Problème d'indentation")
+                return [None]
+        else :
             # gérer l'erreur (nombre d'espace impossible), gérer le cas où il y a plusieurs indentations
+            print(f"ERREUR à la ligne {self.numLigne} : nombre d'espaces interdit")
+            return [None]
     
     def automate_comment(self):
         while self.code[self.cursor] not in ['\n', '\0']:
@@ -205,23 +210,23 @@ if __name__ == "__main__":
 
     print("=============== Test de String ===============")
     lexer = Lexer()
-    lexer.Lexer('"test"')
+    lexer.Lexer([c for c in '"test"'])
     print(f"\nOn attend (34, 0).\nOn a : {lexer.automate_string()}.\n")
     lexer.cursor = 0 # pour revenir au début de la chaine
-    lexer.Lexer('""')
+    lexer.Lexer([c for c in '"test"'])
     print(f"\nOn attend (34, 0).\nOn a : {lexer.automate_string()}.\n")
     lexer.cursor = 0 
-    lexer.Lexer('" "')
+    lexer.Lexer([c for c in '" "'])
     print(f"\nOn attend (34, 0).\nOn a : {lexer.automate_string()}.\n")
     lexer.cursor = 0 
-    lexer.Lexer('"\n"')
+    lexer.Lexer([c for c in '"\n"'])
     print(f"\nOn attend (34, 0).\nOn a : {lexer.automate_string()}.\n")
     lexer.cursor = 0 
-    lexer.Lexer('"\""')
+    lexer.Lexer([c for c in '"\""'])
     print(f"\nOn attend (34, 0).\nOn a : {lexer.automate_string()}.\n")
     lexer.cursor = 0 
-    lexer.Lexer('''"
-                "''')
+    lexer.Lexer([c for c in '''"
+                "'''])
     print(f"\nOn attend une erreur.\n")
     lexer.automate_string()
     print(lexer.lexique)
@@ -230,110 +235,124 @@ if __name__ == "__main__":
     # Test de ident
     print("=============== Test de Ident ===============")
     lexer = Lexer()
-    lexer.Lexer("for")
+    lexer.Lexer([c for c in "for"])
     print(f"\nOn attend 14 pour for.\nOn a : {lexer.automate_ident()}.\n")
     
     lexer = Lexer()
-    lexer.Lexer("return")
+    lexer.Lexer([c for c in "return"])
     print(f"\nOn attend 6 pour return.\nOn a : {lexer.automate_ident()}.\n")
     
     lexer = Lexer()
-    lexer.Lexer("x")
+    lexer.Lexer(["x"])
     print(f"\nOn attend (35, 0) pour x.\nOn a : {lexer.automate_ident()}.\n")
     
     lexer2 = Lexer()
-    lexer2.Lexer("x y")
+    lexer2.Lexer([c for c in "x y"])
     print(f"\nOn attend [(35, 0), (35, 1)] pour x y.\nOn a : {lexer2.automate_main()}.\n")
     
     # Test de integer
     print("=============== Test de Integer ===============")
     lexer = Lexer()
-    lexer.Lexer("0")
+    lexer.Lexer(["0"])
     print(f"\nOn attend (33,0).\nOn a : {lexer.automate_integer()}.\n")
     lexer = Lexer()
-    lexer.Lexer("450")
+    lexer.Lexer([c for c in "450"])
     print(f"\nOn attend (33,450).\nOn a : {lexer.automate_integer()}.\n")
     lexer = Lexer()
-    lexer.Lexer("04")
+    lexer.Lexer([c for c in "04"])
     print(f"\nOn attend (33,0).\nOn a : {lexer.automate_integer()}.\n")
 
     # Test de op
     print("=============== Test de Op ===============")
     lexer = Lexer()
-    lexer.Lexer(">=")
+    lexer.Lexer([c for c in ">="])
     print(f"\nOn attend 23 pour >=.\nOn a : {lexer.automate_op()}.\n")
     
     lexer = Lexer()
-    lexer.Lexer("//")
+    lexer.Lexer([c for c in "//"])
     print(f"\nOn attend 18 pour //.\nOn a : {lexer.automate_op()}.\n")
     
     lexer = Lexer()
-    lexer.Lexer(":")
+    lexer.Lexer([":"])
     print(f"\nOn attend 5 pour :.\nOn a : {lexer.automate_op()}.\n")
+    
+    lexer = Lexer()
+    lexer.Lexer("x !=")
+    print(f"\nOn attend [(35,0),24]. \nOn a : {lexer.automate_main()}.\n")
+    
+    lexer = Lexer()
+    lexer.Lexer("x !")
+    print(f"\nOn attend une erreur de '!' seul. \nOn a : {lexer.automate_main()}.\n")
     
     # Test de indentation
     print("=============== Test de Indentation ===============")
     lexer = Lexer()
-    lexer.Lexer("\n")
+    lexer.Lexer(["\n"])
     print(f"\nOn attend [0].\nOn a : {lexer.automate_indentation()}.\n")
     lexer = Lexer()
-    lexer.Lexer("\n    ")
+    lexer.Lexer([c for c in "\n    "])
     print(f"\nOn attend [0,31].\nOn a : {lexer.automate_indentation()}.\n")
     #reste à tester end et même niveau d'indentation seront testés avec main
 
     # Test de comment
     print("=============== Test de Comment ===============")
     lexer = Lexer()
-    lexer.Lexer("# je suis un commentaire")
+    lexer.Lexer([c for c in "# je suis un commentaire"])
     lexer.automate_comment()
     print("\nOn a testé les commentaires en fin de code, il n'y a pas de retour.\n")
     
     lexer = Lexer()
-    lexer.Lexer("# je suis un commentaire\n")
+    lexer.Lexer([c for c in "# je suis un commentaire\n"])
     lexer.automate_comment()
     print("\nOn a testé les commentaires, il n'y a pas de retour.\n")
     
     # Test de indentation
     print("=============== Test de Indentation ===============")
     lexer = Lexer()
-    lexer.Lexer("\n\n    \n        \n    \n")
+    lexer.Lexer([c for c in "\n\n    \n        \n    \n"])
     print(f"\nOn attend [0,0,31,0,31,0,32,0,32].\nOn a : {lexer.automate_main()}.\n")
+    lexer = Lexer()
+    lexer.Lexer("\n\n    \n            \n    \n")
+    print(f"\nOn attend [0,0,31,None,0,0,32].\nOn a : {lexer.automate_main()}.\n")
+    lexer = Lexer()
+    lexer.Lexer("\n\n  \n    \n        \n    \n")
+    print(f"\nOn attend [0,None,0,31,0,31,0,32,0,32].\nOn a : {lexer.automate_main()}.\n")
     
     # Test de main
     print("=============== Test de Main ===============")
     lexer = Lexer()
-    programme1 = """def fonction (x,y) : 
+    programme1 = [c for c in """def fonction (x,y) : 
     return x
 
 x = 3
 y = 5
 z = fonction(x,y)
 
-print(z)"""
+print(z)"""]
     lexer.Lexer(programme1)
     print(f"\nOn attend [1,(35,0),2,(35,1),4,(35,2),3,5,0,31,6,(35,1),0,32,(35,1),11,(33,3),0,(35,2),11,(33,5),0,(35,3),11,(35,0),2,(35,1),4,(35,2),3,0,0,7,2,(35,3),3].\nOn a : {lexer.automate_main()}.\n")
     
     lexer = Lexer()
-    programme2 = """y = [1, 2, 3, 4]
+    programme2 = [c for c in """y = [1, 2, 3, 4]
 for x in y :
     x--
-print(y)"""
+print(y)"""]
     lexer.Lexer(programme2)
     print(f"\nOn attend [(35,0),11,9,(33,1),4,(33,2),4,(33,3),4,(33,4),10,0,14,(35,1),31,(35,0),5,0,32,(35,1),16,16,0,32,7,2,(35,0),3].\nOn a : {lexer.automate_main()}.\n")
 
     lexer = Lexer()
-    programme3 = """y = [1, 2, 3, 4]
+    programme3 = [c for c in """y = [1, 2, 3, 4]
 if y[0] != 0 :
     y[0] = 0
 print(y)
-"""
+"""]
     lexer.Lexer(programme3)
-    # print(f"Main programme3 : {lexer.automate_main()}")
+    print(f"On attend [(35,0),11,9,(33,1),4,(33,2),4,(33,3),4,(33,4),10,0,12,(35,0),9,(33,5),10,24,(33,5),0,31,(35,0),9,(33,5),10,11,(33,5),0,32,7,2,(35,0),3].\nOn a : {lexer.automate_main()}.")
     
     lexer = Lexer()
-    programme4 = """y = “test
-”
+    programme4 = [c for c in """y = "test
+"
 
-print(y)"""
+print(y)"""]
     lexer.Lexer(programme4)
     print(f"\nOn attend ?.\nOn a : {lexer.automate_main()}.\n")
