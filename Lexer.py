@@ -133,7 +133,7 @@ class Lexer:
             return (33,int(token))
     
     def automate_op(self):
-        if self.code[self.cursor] not in ['=', '>', '<', '/'] :
+        if self.code[self.cursor] not in ['=', '>', '<', '/', '!'] :
             return self.table_tokens[self.code[self.cursor]]
         elif self.code[self.cursor] == '/' :
             self.avance()
@@ -143,6 +143,9 @@ class Lexer:
             op = self.code[self.cursor]
             self.avance()
             if self.code[self.cursor] == '=' :
+                op += self.code[self.cursor]
+                return self.table_tokens[op]
+            elif self.code[self.cursor] == '!' :
                 op += self.code[self.cursor]
                 return self.table_tokens[op]
             else :
