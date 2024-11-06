@@ -67,6 +67,7 @@ class Lexer:
     def automate_main(self):
         res = []
         while self.code[self.cursor] != '\0':
+            print(self.lexique)
             #print(self.code[self.cursor])
             match self.code[self.cursor]:
                 case ' ':
@@ -355,4 +356,4 @@ print(y)
 
 print(y)"""]
     lexer.Lexer(programme4)
-    print(f"\nOn attend [(35,0),11,None,0,None,0,0,7,2,(35,1),3].\nOn a : {lexer.automate_main()}.\n")
+    print(f"\nOn attend [(35,0),11,None,0,None,0,0,7,2,(35,0),3].\nOn a : {lexer.automate_main()}.\n")
