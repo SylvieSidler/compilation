@@ -205,7 +205,6 @@ class Lexer:
     def automate_comment(self):
         while self.code[self.cursor] not in ['\n', '\0']:
             self.avance()
-        self.avance()
         return
     
     
@@ -387,3 +386,13 @@ def & ($)
 print(@)"""]
     lexer.Lexer(programme7)
     print(f"\nOn attend [None,11,(33,123),0,1,None,2,None,3,0,31,6,(33,0),0,32,None,11,None,2,None,3,0,7,2,None,3].\nOn a : {lexer.automate_main()}.\n")
+    
+    lexer = Lexer()
+    programme8 = [c for c in """# hehehehehehe
+def bouh() #hehehehehe
+    x = 3
+    return x-1 # hehehe ?
+
+print(bouh())"""]
+    lexer.Lexer(programme8)
+    print(f"\nOn attend [0,1,(35,0),2,3,0,31,(35,1),11,(33,3),0,6,(35,1),16,(33,1),0,32,0,7,2,(35,0),2,3,3].\nOn a : {lexer.automate_main()}.\n")
