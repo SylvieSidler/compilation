@@ -298,6 +298,14 @@ print(y)
     lexer.Lexer(programme3)
     # On gère pas !=
     # print(f"Main programme3 : {lexer.automate_main()}")
+    
+    lexer = Lexer()
+    programme4 = """y = “test
+”
+
+print(y)"""
+    lexer.Lexer(programme4)
+    print(f"\nOn attend ?.\nOn a : {lexer.automate_main()}.\n")
 
     # Test de main + indentation
     lexer = Lexer()
