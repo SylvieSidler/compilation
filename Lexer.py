@@ -76,27 +76,37 @@ class Lexer:
                 case _ if self.code[self.cursor] in self.symbols:
                     res.append(self.automate_op())
                 case '\n':
-                    res.append(self.automate_indentation())
+                    res+=self.automate_indentation()
                 case '#':
                     self.automate_comment()
         return res
         
     def automate_string(self):
         string = ""
+        key = -1
+        string += self.code[self.cursor] # enregistre le 1er " de la chaine
+        self.avance()
         while self.code[self.cursor] != '"' : 
             if self.code[self.cursor] == '\n' : 
-                raise Exception("pas de retour à la ligne dans une chaine de caracteres")
+                print("ERREUR : pas de retour à la ligne dans une chaîne de caractères")
+                return
             elif self.code[self.cursor] == '\\' :
-                string += self.code[self.cursor]  
-                self.cursor += 1 
+                string += self.code[self.cursor] 
+                self.avance()
                 # permet que \ " ne marque pas la fin de la string
 
             string += self.code[self.cursor] 
-            self.cursor += 1
+            self.avance()
         
-        self.lexique[string] = self.valeur_prochain_lexique
-        self.valeur_prochain_lexique += 1
-        return (34, self.lexique[string])
+        string += self.code[self.cursor]
+        if string not in self.lexique.items() :
+            self.lexique[self.valeur_prochain_lexique] = string 
+            key = self.valeur_prochain_lexique
+            self.valeur_prochain_lexique += 1
+        if key == -1 : # retrouver la key correspondant à la string 
+            key = {i for i in self.lexique if self.lexique[i]==string}
+    
+        return (34, key) # value correspondant au token (34) , key correspondant à la string
                 
     
     def automate_ident(self):
@@ -112,12 +122,12 @@ class Lexer:
         return (35, self.lexique[ident])
     
     def automate_integer(self):
-        if (self.code[self.cursor]==0):
+        if (self.code[self.cursor]=='0'):
             self.avance()
             return (33,0)
         else :
             token=""
-            while (self.code[self.cursor].isdigit):
+            while (self.code[self.cursor].isdigit()):
                 token+=self.code[self.cursor]
                 self.avance()
             return (33,int(token))
@@ -147,15 +157,15 @@ class Lexer:
         if (compteur%4==0):
             compteur=compteur//4
             if (self.current_indentation==compteur) :
-                return 0
+                return [0]
             elif (self.current_indentation>compteur):
                 self.current_indentation-=1
-                return 0,32
+                return [0,32]
             else:
                 self.current_indentation+=1
-                return 0,31
+                return [0,31]
         #else :
-            # gérer l'erreur (nombre d'espace impossible)
+            # gérer l'erreur (nombre d'espace impossible), gérer le cas où il y a plusieurs indentations
     
     def automate_comment(self):
         while self.code[self.cursor] not in ['\n', '\0']:
@@ -168,7 +178,30 @@ class Lexer:
 if __name__ == "__main__":
         
     # Test de string
-    
+
+    lexer = Lexer()
+    lexer.Lexer('"test"')
+    print(f"\nOn attend (34, ...)\n\n{lexer.automate_string()}")
+    lexer.cursor = 0 # pour revenir au début de la chaine
+    lexer.Lexer('""')
+    print(f"{lexer.automate_string()}")
+    lexer.cursor = 0 
+    lexer.Lexer('" "')
+    print(f"{lexer.automate_string()}")
+    lexer.cursor = 0 
+    lexer.Lexer('"\n"')
+    print(f"{lexer.automate_string()}")
+    lexer.cursor = 0 
+    lexer.Lexer('"\""')
+    print(f"{lexer.automate_string()}")
+    lexer.cursor = 0 
+    lexer.Lexer('''"
+                "''')
+    print(f"{lexer.automate_string()}")
+    print(lexer.lexique)
+
+
+
     # Test de ident
     lexer = Lexer()
     lexer.Lexer("for")
@@ -187,7 +220,16 @@ if __name__ == "__main__":
     print(f"\nOn attend [(35, 0), (35, 1)] pour x y.\nOn a : {lexer2.automate_main()}.\n")
     
     # Test de integer
-    
+    lexer = Lexer()
+    lexer.Lexer("0")
+    print(f"\nOn attend (33,0).\nOn a : {lexer.automate_integer()}.\n")
+    lexer = Lexer()
+    lexer.Lexer("450")
+    print(f"\nOn attend (33,450).\nOn a : {lexer.automate_integer()}.\n")
+    lexer = Lexer()
+    lexer.Lexer("04")
+    print(f"\nOn attend (33,0).\nOn a : {lexer.automate_integer()}.\n")
+
     # Test de op
     lexer = Lexer()
     lexer.Lexer(">=")
@@ -202,7 +244,14 @@ if __name__ == "__main__":
     print(f"\nOn attend 5 pour :.\nOn a : {lexer.automate_op()}.\n")
     
     # Test de indentation
-    
+    lexer = Lexer()
+    lexer.Lexer("\n")
+    print(f"\nOn attend 0.\nOn a : {lexer.automate_indentation()}.\n")
+    lexer = Lexer()
+    lexer.Lexer("\n    ")
+    print(f"\nOn attend 0,31.\nOn a : {lexer.automate_indentation()}.\n")
+    #reste à tester end et même niveau d'indentation seront testés avec main
+
     # Test de comment
     lexer = Lexer()
     lexer.Lexer("# je suis un commentaire")
@@ -215,3 +264,8 @@ if __name__ == "__main__":
     print("\nOn a testé les commentaires, il n'y a pas de retour.\n")
     
     # Test de main
+
+    # Test de main + indentation
+    lexer = Lexer()
+    lexer.Lexer("\n\n    \n        \n    \n")
+    print(f"\nOn attend 0,0,31,0,31,0,32,0,32.\nOn a : {lexer.automate_main()}.\n")
