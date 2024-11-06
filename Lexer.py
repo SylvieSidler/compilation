@@ -357,3 +357,8 @@ print(y)
 print(y)"""]
     lexer.Lexer(programme4)
     print(f"\nOn attend [(35,0),11,None,0,None,0,0,7,2,(35,0),3].\nOn a : {lexer.automate_main()}.\n")
+    
+    lexer = Lexer()
+    programme5 = [c for c in "\nx =!= 5"]
+    lexer.Lexer(programme5)
+    print(f"\nOn attend [0,(35,0),11,24,(33,5)].\nOn a : {lexer.automate_main()}.\n")
