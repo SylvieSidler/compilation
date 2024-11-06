@@ -422,7 +422,6 @@ else :
 if 6 > 5 : 
    print(-1) # 4 espaces
 else if : 
-    print(-1) # else if existe pas
-"""]
+    print(-1) # else if existe pas"""]
     lexer.Lexer(programme10)
     print(f"\nOn attend : [12,(33,5),20,(33,4),5,0,None,7,2,16,(33,1),3,0,13,5,0,31,7,2,(33,1),3,0,32,13,5,0,31,7,2,16,(33,1),3,0,32,0,12,(33,6),21,(33,5),5,0,None,7,2,16,(33,1),3,0,13,12,5,0,31,7,2,16,(33,1),3,32].\nOn a : {lexer.automate_main()}.\n")
