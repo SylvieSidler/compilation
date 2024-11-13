@@ -159,7 +159,7 @@ class Lexer:
                 self.avance()
                 return 24
             else :
-                print("ERREUR ligne{self.numLigne} : il n'y a pas de '=' après le '!'")
+                print(f"ERREUR ligne{self.numLigne} : il n'y a pas de '=' après le '!'")
                 self.nbErreurs += 1
                 return
                 
@@ -169,7 +169,7 @@ class Lexer:
                 self.avance()
                 return 18
             else :
-                print("ERREUR ligne{self.numLigne} : il n'y a pas de '/' après le '/'")
+                print(f"ERREUR ligne{self.numLigne} : il n'y a pas de '/' après le '/'")
             
         else :
             op = self.code[self.cursor]
