@@ -1,4 +1,6 @@
 class Node:
+    """A class to represent a node in a tree"""
+    
     def __init__(self, value):
         """Initializes the Tree object
 
