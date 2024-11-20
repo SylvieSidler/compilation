@@ -191,9 +191,9 @@ class Lexer:
             compteur=compteur//4
             if (self.current_indentation==compteur) :
                 return [0]
-            elif (self.current_indentation-1==compteur):
-                self.current_indentation-=1
-                return [0,32]
+            elif (self.current_indentation>=compteur):
+                self.current_indentation-=compteur
+                return [32]*compteur + [0]
             elif (self.current_indentation+1==compteur):
                 self.current_indentation+=1
                 return [0,31]
