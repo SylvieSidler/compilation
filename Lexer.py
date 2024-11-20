@@ -33,7 +33,7 @@ class Lexer:
         'True': 28,
         'False': 29,
         'None': 30,
-        'in' : 31
+        'in' : 37
     }
     # BEGIN : 31
     # END : 32

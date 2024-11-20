@@ -135,7 +135,7 @@ for x in y :
     x--
 print(y)"""]
     lexer.Lexer(programme2)
-    print(f"\nOn attend [(35,0),11,9,(33,1),4,(33,2),4,(33,3),4,(33,4),10,0,14,(35,1),31,(35,0),5,0,32,(35,1),16,16,0,32,7,2,(35,0),3].\nOn a : {lexer.automate_main()}.\n")
+    print(f"\nOn attend [(35,0),11,9,(33,1),4,(33,2),4,(33,3),4,(33,4),10,0,14,(35,1),37,(35,0),5,0,32,(35,1),16,16,0,32,7,2,(35,0),3].\nOn a : {lexer.automate_main()}.\n")
 
     lexer = Lexer()
     programme3 = [c for c in """y = [1, 2, 3, 4]
