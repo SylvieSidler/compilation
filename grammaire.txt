@@ -1,0 +1,284 @@
+#### DE BASE
+
+<File> :        1 => NEWLINE <def> <stmt> <stmts> EOF 
+                2 => <def> <stmt> <stmts> EOF
+
+<def> :         3 => def <ident> ( <P> ) : <suite> <def>
+                4 => 
+
+<P> :           5 => <ident> , <P>
+                6 => 
+
+<suite> :       7 => <simple_stmt> NEWLINE
+                8 => NEWLINE BEGIN <stmt> <stmts> END
+
+<simple_stmt> : 9 => return <expr>
+                10 => <ident> = <expr>
+                11 => print ( <expr> )
+                12 => <expr> <A>
+
+<X>	:           13 => <expr> , <X>
+                14 =>
+
+<A> :           15 => [ <expr> ] = <expr> 
+                16 =>
+
+<stmts> :       17 => <stmt> <stmts>
+                18 => 
+
+<stmt> :        19 => <simple_stmt> NEWLINE
+                20 => if <expr> : <suite> <B>
+                21 => for <ident> in <expr> : <suite>
+
+<B> : 	        22 => else : <suite> 
+                23 =>
+
+<expr> :        24 => <const> <expr’>
+                25 => <ident> <C> <expr’>
+                26 => - <expr> <expr’>
+                27 => not <expr> <expr’>
+                28 => [ <X> ] <expr’>
+                29 => ( <expr> ) <expr’>
+
+<expr’>	:       30 => [ <expr> ] <expr’>
+                31 => <binop> <expr> <expr’>
+                32 =>
+
+<C> :	        33 => ( <X> ) 
+                34 =>
+
+<binop> : 	    35 => + 
+                36 => -
+                37 => * 
+                38 => // 
+                39 => % 
+                40 => < <E>
+                41 => > <E>
+                42 => != 
+                43 => == 
+                44 => and 
+                45 => or 
+
+<E> :           46 => = 
+                47 =>
+
+<const> :       48 => <integer>
+                49 => <string>
+                50 => True
+                51 => False
+                52 => None
+
+
+
+
+
+#### 1 supprimer terminaux inutiles
+
+<File> :        1 => <def> <stmt> <stmts>
+
+<def> :         3 => def <ident> <P> <suite> <def>
+                4 => 
+
+<P> :           5 => <ident> <P>
+                6 => 
+
+<suite> :       7 => <simple_stmt>
+                8 => BEGIN <stmt> <stmts> END
+
+<simple_stmt> : RETURN => <expr>
+                SET => <ident> <expr>
+                PRINT => <expr>
+                12 => <expr> <A>
+
+<X>	:           13 => <expr> <X>
+                14 =>
+
+<A> :           SET_LIST => <expr> <expr> 
+                16 =>
+
+<stmts> :       17 => <stmt> <stmts>
+                18 => 
+
+<stmt> :        19 => <simple_stmt>
+                IF => <expr> <suite> <B>
+                FOR => <ident> <expr> <suite>
+
+<B> : 	        ELSE => <suite> 
+                23 =>
+
+<expr> :        24 => <const> <expr’>
+                25 => <ident> <C> <expr’>
+                MOINS => <expr> <expr’>
+                NOT => <expr> <expr’>
+                CROCHETS => <X> <expr’>
+                PARANTHESES_EXPR => <expr> <expr’>
+
+<expr’>	:       LIST => <expr> <expr’>
+                31 => <binop> <expr> <expr’>
+                32 =>
+
+<C> :	        PARANTHESES => <X> 
+                34 =>
+
+<binop> : 	    35 => + 
+                36 => -
+                37 => * 
+                38 => // 
+                39 => % 
+                LT => <E>
+                GT => <E>
+                42 => != 
+                43 => == 
+                44 => and 
+                45 => or 
+
+<E> :           46 => = 
+                47 =>
+
+<const> :       48 => <integer>
+                49 => <string>
+                50 => True
+                51 => False
+                52 => None
+
+
+
+#### 2 supprimer les noeuds unaires
+
+<File> :        1 => <def> <stmt> <stmts>
+
+<def> :         3 => def <ident> <P> <suite> <def>
+                ^
+
+<P> :           5 => <ident> <P>
+                ^
+
+<suite> :       <simple_stmt>
+                8 => BEGIN <stmt> <stmts> END
+
+<simple_stmt> : RETURN => <expr>
+                SET => <ident> <expr>
+                PRINT => <expr>
+                12 => <expr> <A>
+
+<X>	:           13 => <expr> <X>
+                ^
+
+<A> :           SET_LIST => <expr> <expr> 
+                ^
+
+<stmts> :       17 => <stmt> <stmts>
+                ^
+
+<stmt> :        19 => <simple_stmt>
+                IF => <expr> <suite> <B>
+                FOR => <ident> <expr> <suite>
+
+<B> : 	        ELSE => <suite> 
+                ^
+
+<expr> :        24 => <const> <expr’>
+                25 => <ident> <C> <expr’>
+                MOINS => <expr> <expr’>
+                NOT => <expr> <expr’>
+                CROCHETS => <X> <expr’>
+                PARANTHESES_EXPR => <expr> <expr’>
+
+<expr’>	:       LIST => <expr> <expr’>
+                31 => <binop> <expr> <expr’>
+                ^
+
+<C> :	        PARANTHESES => <X> 
+                ^
+
+<binop> : 	    + 
+                -
+                * 
+                // 
+                % 
+                LT => <E>
+                GT => <E>
+                != 
+                == 
+                and 
+                or 
+
+<E> :           = 
+                ^
+
+<const> :       <integer>
+                <string>
+                True
+                False
+                None
+
+
+
+#### 3 Donner de la sémantique aux noeuds
+
+<File> :        ROOT => <def> <stmt> <stmts>
+
+<def> :         FUN => def <ident> <P> <suite> <def>
+                ^
+
+<P> :           PARAMS => <ident> <P>
+                ^
+
+<suite> :       <simple_stmt>
+                BLOCK => <stmt> <stmts>
+
+<simple_stmt> : RETURN => <expr>
+                SET => <ident> <expr>
+                PRINT => <expr>
+                EXPR_A => <expr> <A>
+
+<X>	:           EXPR_X => <expr> <X>
+                ^
+
+<A> :           SET_LIST => <expr> <expr> 
+                ^
+
+<stmts> :       STMTS => <stmt> <stmts>
+                ^
+
+<stmt> :        <simple_stmt>
+                IF => <expr> <suite> <B>
+                FOR => <ident> <expr> <suite>
+
+<B> : 	        ELSE => <suite> 
+                ^
+
+<expr> :        CONST => <const> <expr’>
+                IDENT => <ident> <C> <expr’>
+                MOINS => <expr> <expr’>
+                NOT => <expr> <expr’>
+                CROCHETS => <X> <expr’>
+                PARANTHESES_EXPR => <expr> <expr’>
+
+<expr’>	:       LIST => <expr> <expr’>
+                BINOP => <binop> <expr> <expr’>
+                ^
+
+<C> :	        PARANTHESES => <X> 
+                ^
+
+<binop> : 	    + 
+                -
+                * 
+                // 
+                % 
+                LT => <E>
+                GT => <E>
+                != 
+                == 
+                and 
+                or 
+
+<E> :           = 
+                ^
+
+<const> :       <integer>
+                <string>
+                True
+                False
+                None
