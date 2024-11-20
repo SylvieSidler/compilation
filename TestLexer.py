@@ -1,4 +1,4 @@
-import Lexer
+from Lexer import Lexer
 
 
 if __name__ == "__main__":
