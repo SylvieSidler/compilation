@@ -1,0 +1,29 @@
+file -> NEWLINE DEF stmt stmts EOF | DEF stmt stmts EOF .
+DEF -> def ident "("P")" ":" suite DEF | .
+P -> ident "," P | .
+suite -> simple_stmt NEWLINE | NEWLINE BEGIN stmt stmts END .
+simple_stmt -> return expr_or | ident "=" expr_or | expr_or A | print"("expr_or")" .
+X -> expr_or "," X | .
+A -> "["expr_or"]" "=" expr_or | .
+stmts -> stmt stmts | .
+stmt -> simple_stmt NEWLINE | if expr_or ":" suite B | for ident in expr_or ":" suite .
+B -> else ":" suite | .
+expr_or -> expr_and expr_or_prime .
+expr_or_prime -> or expr_or | . 
+expr_and -> expr_not expr_and_prime .
+expr_and_prime -> and expr_and | .
+expr_not -> expr_comp | not expr_not .
+expr_comp -> expr_add expr_comp_prime .
+expr_comp_prime -> "<"E expr_comp | ">"E expr_comp | "!""=" expr_comp | "=""=" expr_comp | .
+E -> "=" | .
+expr_add -> expr_mult expr_add_prime .
+expr_add_prime -> "+" expr_add | "-" expr_add | .
+expr_mult -> expr_neg expr_mult_prime .
+expr_mult_prime -> "*" expr_mult | "/""/" expr_mult | "%" expr_mult | .
+expr_neg -> expr_parenthese | "-" expr_neg .
+expr_parenthese -> "("expr_or")" expr_crochet | expr_crochet .
+expr_crochet -> expr_or "["expr_or"]" | expr .
+expr -> const | ident C | list .
+C -> "("X")" | .
+list -> "["X"]" .
+const -> integer | string | True | False | None .
