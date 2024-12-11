@@ -1,6 +1,6 @@
-class Lexer:
+class Parser:
     
-    def Lexer(self, tokens):
+    def Parser(self, tokens):
         self.tokens = tokens
         self.current = 0
         
