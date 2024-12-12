@@ -138,7 +138,10 @@ class Parser:
         node_stmt = self.Ana_stmt()
         if self.erreur:
             self.erreur = False
-            return Node("epsilon") # On est sur le espilon de stmts
+            # On est sur le espilon de stmts
+            node_res = Node("stmts")
+            node_res.add_children(Node("espilon"))
+            return node_res
         else:
             node_stmts = self.Ana_stmts()
             node_res = Node("stmts")
@@ -207,7 +210,10 @@ class Parser:
         return node_res
     
     def Ana_expr_or(self) :
-        pass
+        node_res = Node("expr_or")
+        node_res.add_children(self.Ana_expr_and())
+        node_res.add_children(self.Ana_expr_or_prime())
+        return node_res
     
     def Ana_expr_or_prime(self) :
         pass
