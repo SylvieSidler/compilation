@@ -1,9 +1,11 @@
+from Node import Node
+
 class Parser:
     
     def Parser(self, tokens):
         self.tokens = tokens
         self.current = 0
-        self.res = []
+        self.res = Node()
         self.erreur = False
         
     def avance(self):
