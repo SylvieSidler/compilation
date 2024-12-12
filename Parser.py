@@ -197,7 +197,14 @@ class Parser:
                 
     
     def Ana_B(self) :
-        pass
+        node_res = Node("B")
+        node_res.add_children(self.Ana_terminal(13)) # else
+        node_res.add_children(self.Ana_terminal(5)) # :
+        if self.erreur:
+            node_res.add_children(self.Ana_suite(erreur=True))
+        else:
+            node_res.add_children(self.Ana_suite())
+        return node_res
     
     def Ana_expr_or(self) :
         pass
