@@ -151,7 +151,43 @@ class Parser:
                 return node_res
     
     def Ana_simple_stmt(self) :
-        pass
+        if self.tokens[self.current]==6:
+            c1=self.Ana_terminal(6)
+            c2=self.Ana_expr_or
+            n=Node("simple_stmt")
+            n.add_children(c1)
+            n.add_children(c2)
+            return n
+        elif type(self.tokens[self.current])==tuple and self.tokens[self.current][1]==35:
+            c1=self.Ana_terminal(35)
+            c2=self.Ana_terminal(11)
+            c3=self.Ana_expr_or()
+            n=Node("simple_stmt")
+            n.add_children(c1)
+            n.add_children(c2)
+            n.add_children(c3)
+            return n
+        elif self.tokens[self.current]==7:
+            c1=self.Ana_terminal(7)
+            c2=self.Ana_terminal(2)
+            c3=self.Ana_expr_or()
+            c4=self.Ana_terminal(3)
+            n=Node("simple_stmt")
+            n.add_children(c1)
+            n.add_children(c2)
+            n.add_children(c3)
+            n.add_children(c4)
+            return n
+        else:
+            c1=self.Ana_expr_or()
+            c2=self.Ana_A()
+            if self.erreur:
+                return Node("ERREUR")
+            else:
+                n=Node("simple_stmt")
+                n.add_children(c1)
+                n.add_children(c2)
+                return n
     
     def Ana_X(self) :
         pass
