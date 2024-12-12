@@ -10,4 +10,17 @@ class Parser:
         else:
             print("error : fin de fichier atteinte")
         
-    
+    res = []
+    erreur = False
+        
+        
+    def ana_expr_mult_prime(self) :
+        if (not erreur) :
+            if self == 17 :
+                res.append()
+            if self == 18 :
+                res.append()
+            if self == 19 :
+                res.append()
+        
+        # gérer epsilon
