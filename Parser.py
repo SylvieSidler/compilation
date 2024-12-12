@@ -124,31 +124,34 @@ class Parser:
                 node_res.add_children(self.Ana_terminal(0)) # newline
                 return node_res
         else:
-            node_simple_stmt = self.Ana_simple_stmt()
+            node_newline = self.Ana_terminal(0)
             if self.erreur:
-                node_newline = self.Ana_terminal(0)
+                self.erreur = False
+                node_simple_stmt = self.Ana_simple_stmt()
                 if self.erreur:
                     # Erreur
                     return Node("ERREUR")
                 else:
-                    # Règle 8
+                    # Règle 7
                     node_res = Node("suite")
-                    node_res.add_children(node_newline)
-                    node_res.add_children(self.Ana_terminal(31)) # begin
-                    node_res.add_children(self.Ana_stmt())
-                    node_res.add_children(self.Ana_stmts())
-                    node_res.add_children(self.Ana_terminal(32)) # end
+                    node_res.add_children(node_simple_stmt)
                     if self.erreur:
-                        # Erreur
-                        return Node("ERREUR")
+                        self.erreur = False
+                        # On avance jusqu'au prochain newline pour reprendre le parcours à la ligne suivante
+                        self.avance_newline()
+                    node_res.add_children(node_newline)
+                    return node_res
             else:
-                # Règle 7
+                # Règle 8
                 node_res = Node("suite")
-                node_res.add_children(node_simple_stmt)
-                if self.erreur:
-                    # On avance jusqu'au prochain newline pour reprendre le parcours à la ligne suivante
-                    self.avance_newline()
                 node_res.add_children(node_newline)
+                node_res.add_children(self.Ana_terminal(31)) # begin
+                node_res.add_children(self.Ana_stmt())
+                node_res.add_children(self.Ana_stmts())
+                node_res.add_children(self.Ana_terminal(32)) # end
+                if self.erreur:
+                    # Erreur
+                    return Node("ERREUR")
                 return node_res
     
     def Ana_simple_stmt(self) :
@@ -159,7 +162,7 @@ class Parser:
             n.add_children(c1)
             n.add_children(c2)
             return n
-        elif type(self.tokens[self.current])==tuple and self.tokens[self.current][1]==35 and self.tokens[self.current+1]==11:
+        elif type(self.tokens[self.current])==tuple and self.tokens[self.current][0]==35 and self.tokens[self.current+1]==11:
             c1=self.Ana_terminal(35)
             c2=self.Ana_terminal(11)
             c3=self.Ana_expr_or()
@@ -227,19 +230,15 @@ class Parser:
             return 
     
     def Ana_stmts(self) :
-        node_stmt = self.Ana_stmt()
-        if self.erreur:
-            self.erreur = False
-            # On est sur le espilon de stmts
+        if self.tokens[self.current] in [12, 14, 6] or (type(self.tokens[self.current]) == tuple and self.tokens[self.current][0] == 35):
+            node_res = Node("stmts")
+            node_res.add_children(self.Ana_stmt())
+            node_res.add_children(self.Ana_stmts())
+        else:
+            self.avance()
             node_res = Node("stmts")
             node_res.add_children(Node("espilon"))
-            return node_res
-        else:
-            node_stmts = self.Ana_stmts()
-            node_res = Node("stmts")
-            node_res.add_children(node_stmt)
-            node_res.add_children(node_stmts)
-            return node_res
+        return node_res
                 
     def Ana_stmt(self) :            
         node_if = self.Ana_terminal(12)
@@ -247,6 +246,7 @@ class Parser:
             self.erreur = False
             node_for = self.Ana_terminal(14)
             if self.erreur:
+                self.erreur = False
                 node_simple_stmt = self.Ana_simple_stmt()
                 if self.erreur:
                     self.erreur = False
@@ -272,6 +272,7 @@ class Parser:
                 node_res.add_children(self.Ana_expr_or())
                 node_res.add_children(self.Ana_terminal(5))
                 if self.erreur:
+                    self.erreur = False
                     # On a une erreur avant suite donc il faut partir dans suite et aller jusqu'au newline
                     node_res.add_children(self.Ana_suite(erreur=True))
                 else:
@@ -297,8 +298,9 @@ class Parser:
         node_res.add_children(self.Ana_terminal(13)) # else
         node_res.add_children(self.Ana_terminal(5)) # :
         if self.erreur:
-            self.erreur = False
-            node_res.add_children(self.Ana_suite(erreur=True))
+            node_res = Node("B")
+            node_res.add_children(Node("epsilon"))
+            return node_res
         else:
             node_res.add_children(self.Ana_suite())
         return node_res

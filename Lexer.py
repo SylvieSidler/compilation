@@ -193,7 +193,7 @@ class Lexer:
                 print(1)
                 return [0]
             elif (self.current_indentation>=compteur):
-                L= [32]*(self.current_indentation-compteur)+[0]
+                L= [0]+[32]*(self.current_indentation-compteur)
                 self.current_indentation-=self.current_indentation-compteur
                 return L
             elif (self.current_indentation+1==compteur):
