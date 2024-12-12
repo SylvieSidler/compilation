@@ -493,7 +493,7 @@ class Parser:
             return n
             
         else :
-            n = Node("149")
+            n = Node("expr_neg")
             n.add_children(self.Ana_expr_parenthese())
             return n
             
@@ -513,7 +513,7 @@ class Parser:
             return n
             
         else :
-            n = Node("152")
+            n = Node("expr_parenthese")
             n.add_children(self.Ana_expr())
             n.add_children(self.Ana_expr_crochet())
             return n
@@ -539,7 +539,7 @@ class Parser:
     
     def Ana_expr(self) :
         if self.tokens[self.current] == 9 :
-            n = Node("157")
+            n = Node("expr")
             n.add_children(self.Ana_terminal(9))
             n.add_children(self.Ana_X())
             if self.tokens[self.current] == 10 :
@@ -558,14 +558,14 @@ class Parser:
                 return n
                     
         else :
-            n = Node("155")
+            n = Node("expr")
             n.add_children(self.Ana_const())
             return n
             
     
     def Ana_C(self) :
         if self.tokens[self.current] == 2 :
-            n = Node("158")
+            n = Node("C")
             n.add_children(self.Ana_terminal(2))
             n.add_children(self.Ana_X())
             if self.tokens[self.current] == 3 :
@@ -583,28 +583,28 @@ class Parser:
     
     def Ana_const(self) :
         if self.tokens[self.current] == 28 :
-            n = Node("162")
+            n = Node("const")
             n.add_children(self.Ana_terminal(28))
             return n
             
         elif self.tokens[self.current] == 29 :
-            n = Node("163")
+            n = Node("const")
             n.add_children = self.Ana_terminal(29)
             return n
             
         elif self.tokens[self.current] == 30 :
-            n = Node("164")
+            n = Node("const")
             n.add_children(self.Ana_terminal(30))
             return n
         
         elif type(self.tokens[self.current])==tuple :
             if self.tokens[self.current][0] == 33 :
-                n = Node("160")
+                n = Node("const")
                 n.add_children(self.Ana_terminal(33))
                 return n
             
             elif self.tokens[self.current][0] == 34 :
-                n = Node("161")
+                n = Node("const")
                 n.add_children(self.Ana_terminal(34))
                 return n
 
