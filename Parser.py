@@ -210,6 +210,7 @@ class Parser:
                 n.add_children(self.Ana_terminal(3))
             else :
                 m = Node("ERREUR")
+                self.erreur = True
                 return m
             n.add_children(self.Ana_expr_crochet())
             return n
@@ -230,6 +231,7 @@ class Parser:
                 n.add_children(self.Ana_terminal(10))
             else :
                 m = Node("ERREUR")
+                self.erreur = True
                 return m
             return n
                     
@@ -252,6 +254,7 @@ class Parser:
                 n.add_children(self.Ana_terminal(10))
             else :
                 m = Node("ERREUR")
+                self.erreur = True
                 return m
             return n
                     
@@ -271,6 +274,7 @@ class Parser:
                 n.add_children(self.Ana_terminal(3))
             else :
                 m = Node("ERREUR")
+                self.erreur = True
                 return m
             return n
         
