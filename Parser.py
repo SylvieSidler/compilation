@@ -120,7 +120,28 @@ class Parser:
                         |   != <expr_comp> (36)
                         |   == <expr_comp> (37)
         """
-
+        if self.erreur == False :
+            if self.tokens[self.current] == 20 : # < regle 34
+                self.Ana_terminal(20)
+                self.Ana_E()
+                self.Ana_expr_comp()
+                self.res.append(34)
+            elif self.tokens[self.current] == 21 : # > regle 35
+                self.Ana_terminal(21)
+                self.Ana_E()
+                self.Ana_expr_comp()
+                self.res.append(35)
+            elif self.tokens[self.current] == 24: # '!=' regle 36
+                self.Ana_terminal(24)
+                self.Ana_expr_comp()
+                self.res.append(36)
+            elif self.tokens[self.current] == 25: # '==' regle 37
+                self.Ana_terminal(25)
+                self.Ana_expr_comp()
+                self.res.append(37)
+            else : 
+                # TODO epsilon ou erreur
+                pass
         pass
 
     def Ana_E(self) :
