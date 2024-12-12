@@ -5,7 +5,7 @@ class Parser:
     def Parser(self, tokens):
         self.tokens = tokens
         self.current = 0
-        self.res = Node()
+        self.res = None
         self.erreur = False
         
     def avance(self):
@@ -16,15 +16,27 @@ class Parser:
     
     
     def Ana_file(self):
-        if not self.erreur:
-            if self.tokens[self.current]==0:
-                self.Ana_terminal(0)
-                self.Ana_def()
-                self.Ana_stmt()
-                self.Ana_stmts()
-                self.Ana_terminal(36)
-                self.res.append(101)
-            elif self.tokens[self.current]==
+        # if not self.erreur:
+        # TODO : gérer l'erreur ? l'erreur est gérée dans le prog principal ou ici ?
+        if self.tokens[self.current]==0:
+            self.res=Node(1)
+            self.res.add_children(self.Ana_terminal(0))
+            self.res.add_children(self.Ana_def())
+            self.res.add_children(self.Ana_stmt())
+            self.res.add_children(self.Ana_stmts())
+            self.res.add_children(self.Ana_terminal(36))
+        else:
+            child=self.Ana_def()
+            if self.erreur:
+                self.res=Node("ERROR")
+            else:
+                self.res=Node(2)
+                self.res.add_children(child)
+                self.res.add_children(self.Ana_stmt())
+                self.res.add_children(self.Ana_stmts())
+                self.res.add_children(self.Ana_terminal(36))
+        return
+
         
     def Ana_def(self) :
         pass
@@ -134,17 +146,21 @@ class Parser:
         pass
 
     def Ana_terminal(self,terminal): #terminal est sous la forme d'un token
-        if not self.erreur :
-            if self.tokens[self.current] == terminal:
-                self.res.append(terminal)
-                self.avance()
-            else:
-                self.erreur=True
-        return
+        if type(self.tokens[self.current])==tuple :
+            token=self.tokens[self.current][0]
+        else :
+            token=self.tokens[self.current]
+        if token == terminal:
+            self.avance()
+            return Node(terminal)
+        else:
+            self.erreur=True
+            self.avance()
+            return Node("ERREUR")
 
 if __name__=='__main__':
     parser = Parser()
-    parser.Parser([2])
-    parser.Ana_terminal(0)
+    parser.Parser([(33,2)])
+    print(parser.Ana_terminal(32).value)
     print(parser.res)
     print(parser.erreur)
