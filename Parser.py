@@ -449,12 +449,7 @@ class Parser:
             
     
     def Ana_expr(self) :
-        if self.tokens[self.current] in [28, 29, 30] or self.tokens[self.current][0] in [33, 34] :
-            n = Node("155")
-            n.add_children(self.Ana_const())
-            return n
-                
-        elif self.tokens[self.current] == 9 :
+        if self.tokens[self.current] == 9 :
             n = Node("157")
             n.add_children(self.Ana_terminal(9))
             n.add_children(self.Ana_X())
@@ -465,11 +460,17 @@ class Parser:
                 self.erreur = True
                 return m
             return n
+        
+        elif type(self.tokens[self.current])==tuple :
+            if self.tokens[self.current][0] == 35 :
+                n = Node("SET")
+                n.add_children(self.Ana_terminal(35))
+                n.add_children(self.Ana_C())
+                return n
                     
         else :
-            n = Node("SET")
-            n.add_children(self.Ana_terminal(35))
-            n.add_children(self.Ana_C())
+            n = Node("155")
+            n.add_children(self.Ana_const())
             return n
             
     
@@ -518,11 +519,6 @@ class Parser:
                 n.add_children(self.Ana_terminal(34))
                 return n
 
-            else :
-                m = Node("ERREUR")
-                self.erreur = True
-                return m
-            
         else :
             m = Node("ERREUR")
             self.erreur = True
