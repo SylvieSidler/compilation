@@ -227,7 +227,10 @@ class Parser:
             return node_res
     
     def Ana_expr_and(self) :
-        pass
+        node_res = Node("expr_and")
+        node_res.add_children(self.Ana_expr_not())
+        node_res.add_children(self.Ana_expr_and_prime())
+        return node_res
     
     def Ana_expr_and_prime(self) :
         pass
