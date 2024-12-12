@@ -124,10 +124,17 @@ class Parser:
         pass
 
     def Ana_terminal(self,terminal): #terminal est sous la forme d'un token
-        if not erreur :
+        if not self.erreur :
             if self.tokens[self.current] == terminal:
                 self.res.append(terminal)
                 self.avance()
             else:
                 self.erreur=True
         return
+
+if __name__=='__main__':
+    parser = Parser()
+    parser.Parser([2])
+    parser.Ana_terminal(0)
+    print(parser.res)
+    print(parser.erreur)
