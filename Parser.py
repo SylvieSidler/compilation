@@ -11,8 +11,6 @@ class Parser:
     def avance(self):
         if self.current < len(self.tokens)-1:
             self.current += 1
-        else:
-            print("error : fin de fichier atteinte")
             
     def avance_newline(self):
         while self.tokens[self.current] not in [0, 36]:
@@ -654,7 +652,7 @@ class Parser:
             self.erreur=True
             return Node("ERREUR")
 
-if __name__=='__main__':
+# if __name__=='__main__':
     
     #parser = Parser([28,1])
     #print(parser.Ana_const())
