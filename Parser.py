@@ -391,152 +391,106 @@ if __name__=='__main__':
     #Ana_expr_mult_prime
     parser = Parser()
     parser.Parser([17,(33,15)])
-    print(parser.Ana_C().value)
-    print(parser.res)
-    print(parser.erreur)
+    print(parser.Ana_C().value, parser.res, parser.erreur)
     
     parser = Parser()
     parser.Parser([18,(33,15)])
-    print(parser.Ana_C().value)
-    print(parser.res)
-    print(parser.erreur)
+    print(parser.Ana_C().value, parser.res, parser.erreur)
     
     parser = Parser()
     parser.Parser([19,(33,15)])
-    print(parser.Ana_C().value)
-    print(parser.res)
-    print(parser.erreur)
+    print(parser.Ana_C().value, parser.res, parser.erreur)
     
     parser = Parser()
     parser.Parser([(33,15)])
-    print(parser.Ana_C().value)
-    print(parser.res)
-    print(parser.erreur)
+    print(parser.Ana_C().value, parser.res, parser.erreur)
     
     #test Ana_neg
     parser = Parser()
     parser.Parser([16])
-    print(parser.Ana_C().value)
-    print(parser.res)
-    print(parser.erreur)
+    print(parser.Ana_C().value, parser.res, parser.erreur)
     
     parser = Parser()
     parser.Parser([16,16])
-    print(parser.Ana_C().value)
-    print(parser.res)
-    print(parser.erreur)
+    print(parser.Ana_C().value, parser.res, parser.erreur)
     
     parser = Parser()
     parser.Parser([28])
-    print(parser.Ana_C().value)
-    print(parser.res)
-    print(parser.erreur)
+    print(parser.Ana_C().value, parser.res, parser.erreur)
     
     
     #test Ana_parenthese
     parser = Parser()
     parser.Parser([2,28,3])
-    print(parser.Ana_C().value)
-    print(parser.res)
-    print(parser.erreur)
+    print(parser.Ana_C().value, parser.res, parser.erreur)
     
     parser = Parser()
     parser.Parser([2,28,2])
-    print(parser.Ana_C().value)
-    print(parser.res)
-    print(parser.erreur)
+    print(parser.Ana_C().value, parser.res, parser.erreur)
     
     
     #test Ana_crochet
     parser = Parser()
     parser.Parser([9,28,10])
-    print(parser.Ana_C().value)
-    print(parser.res)
-    print(parser.erreur)
+    print(parser.Ana_C().value, parser.res, parser.erreur)
     
     parser = Parser()
     parser.Parser([9,28,9])
-    print(parser.Ana_C().value)
-    print(parser.res)
-    print(parser.erreur)
+    print(parser.Ana_C().value, parser.res, parser.erreur)
     
     parser = Parser()
     parser.Parser([28])
-    print(parser.Ana_C().value)
-    print(parser.res)
-    print(parser.erreur)
+    print(parser.Ana_C().value, parser.res, parser.erreur)
     
     
     #test Ana_expr
     parser = Parser()
     parser.Parser([28])
-    print(parser.Ana_C().value)
-    print(parser.res)
-    print(parser.erreur)
+    print(parser.Ana_C().value, parser.res, parser.erreur)
     
     parser = Parser()
     parser.Parser([(33,15)])
-    print(parser.Ana_C().value)
-    print(parser.res)
-    print(parser.erreur)
+    print(parser.Ana_C().value, parser.res, parser.erreur)
     
     parser = Parser()
     parser.Parser([9,28,10])
-    print(parser.Ana_C().value)
-    print(parser.res)
-    print(parser.erreur)
+    print(parser.Ana_C().value, parser.res, parser.erreur)
     
     parser = Parser()
     parser.Parser([9,28,9])
-    print(parser.Ana_C().value)
-    print(parser.res)
-    print(parser.erreur)
+    print(parser.Ana_C().value, parser.res, parser.erreur)
     
     
     #test Ana_C
     parser = Parser()
     parser.Parser([2,28,3])
-    print(parser.Ana_C().value)
-    print(parser.res)
-    print(parser.erreur)
+    print(parser.Ana_C().value, parser.res, parser.erreur)
     
     parser = Parser()
     parser.Parser([2,28])
-    print(parser.Ana_C().value)
-    print(parser.res)
-    print(parser.erreur)
+    print(parser.Ana_C().value, parser.res, parser.erreur)
     
     parser = Parser()
     parser.Parser([28])
-    print(parser.Ana_C().value)
-    print(parser.res)
-    print(parser.erreur)
+    print(parser.Ana_C().value, parser.res, parser.erreur)
     
     
     #test Ana_const
     parser = Parser()
     parser.Parser([28])
-    print(parser.Ana_const().value)
-    print(parser.res)
-    print(parser.erreur)
+    print(parser.Ana_C().value, parser.res, parser.erreur)
     
     parser = Parser()
     parser.Parser([(33,15)])
-    print(parser.Ana_const().value)
-    print(parser.res)
-    print(parser.erreur)
+    print(parser.Ana_C().value, parser.res, parser.erreur)
     
     parser = Parser()
     parser.Parser([20])
-    print(parser.Ana_const().value)
-    print(parser.res)
-    print(parser.erreur)
+    print(parser.Ana_C().value, parser.res, parser.erreur)
     
     parser = Parser()
     parser.Parser([(32,15)])
-    print(parser.Ana_const().value)
-    print(parser.res)
-    print(parser.erreur)
+    print(parser.Ana_C().value, parser.res, parser.erreur)
     
     
     #test Ana_terminal
