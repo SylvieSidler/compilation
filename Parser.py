@@ -2,14 +2,14 @@ from Node import Node
 
 class Parser:
     
-    def Parser(self, tokens):
+    def __init__(self, tokens):
         self.tokens = tokens
         self.current = 0
         self.res = None
         self.erreur = False
         
     def avance(self):
-        if self.current < len(self.tokens):
+        if self.current < len(self.tokens)-1:
             self.current += 1
         else:
             print("error : fin de fichier atteinte")
@@ -89,16 +89,16 @@ class Parser:
         """ P   :   <ident>, P (regle n° 5)
 	            |	^ (regle n° 6)
         """
-        if (self.tokens[self.current] == 35) :
-            node105 = Node("105")
-            node105.add_children(self.Ana_terminal(35))
-            node105.add_children(self.Ana_terminal(4))
-            node105.add_children(self.Ana_P())
+        if (type(self.tokens[self.current])==tuple) and (self.tokens[self.current][0] == 35) : # ident -> tuple (35, id_ident)
+            node5 = Node(5)
+            node5.add_children(self.Ana_terminal(35))
+            node5.add_children(self.Ana_terminal(4))
+            node5.add_children(self.Ana_P())
             if self.erreur == True : # erreur true pdt enfants
                 return Node("ERROR")
-            return  node105
-        else : # sinon on a fait la regle 106
-            nodeEpsilon = Node("106")
+            return  node5
+        else : # epsilon
+            nodeEpsilon = Node(6)
             return nodeEpsilon
         return
     
@@ -197,7 +197,7 @@ class Parser:
                 | 	^ (16)
         """
         if self.tokens[self.current] == 9 : 
-            node115 = Node("115")
+            node115 = Node(15)
             node115.add_children(self.Ana_terminal(9)) # [
             node115.add_children(self.Ana_expr_or())
             node115.add_children(self.Ana_terminal(10)) # ] TODO si erreurs ?
@@ -207,7 +207,7 @@ class Parser:
                 return Node("ERROR")
             return node115
         else : # si espilon 
-            nodeEpsilon = Node("116")
+            nodeEpsilon = Node(16)
             return nodeEpsilon
         return 
     
@@ -232,8 +232,10 @@ class Parser:
             self.erreur = False
             node_if = self.Ana_terminal(12)
             if self.erreur:
+                self.erreur = False
                 node_for = self.Ana_terminal(14)
                 if self.erreur:
+                    self.erreur = False
                     # Aucune règle valide donc on avance jusqu'au newline
                     # On utilise la règle 19 avec une erreur dans simple_stmt
                     self.avance_newline()
@@ -281,6 +283,7 @@ class Parser:
         node_res.add_children(self.Ana_terminal(13)) # else
         node_res.add_children(self.Ana_terminal(5)) # :
         if self.erreur:
+            self.erreur = False
             node_res.add_children(self.Ana_suite(erreur=True))
         else:
             node_res.add_children(self.Ana_suite())
@@ -296,6 +299,7 @@ class Parser:
         node_res = Node("expr_or_prime")
         node_or = self.Ana_terminal(27) # or
         if self.erreur:
+            self.erreur = False
             node_res.add_children(Node("espilon"))
             return node_res
         else:
@@ -310,30 +314,39 @@ class Parser:
         return node_res
     
     def Ana_expr_and_prime(self) :
-        pass
+        node_res = Node("expr_and_prime")
+        node_and = self.Ana_terminal(26) # and
+        if self.erreur:
+            self.erreur = False
+            node_res.add_children(Node("espilon"))
+            return node_res
+        else:
+            node_res.add_children(node_and)
+            node_res.add_children(self.Ana_expr_and())
+            return node_res
         
     def Ana_expr_not(self) : 
         """< expr_not >   :  < expr_comp > (30)
                         |   not < expr_not > (31)
         """
         if self.tokens[self.current] == 8 : # not 
-            node131 = Node("131")
-            node131.add_children(self.Ana_terminal(8))
-            node131.add_children(self.Ana_expr_not())
+            node31 = Node(31)
+            node31.add_children(self.Ana_terminal(8))
+            node31.add_children(self.Ana_expr_not())
             if self.erreur == True : # erreur true pdt enfants
                 return Node("ERROR")
-            return node131
+            return node31
         else : 
-            node130 = Node("130")
-            node130.add_children(self.Ana_expr_comp())
+            node30 = Node(30)
+            node30.add_children(self.Ana_expr_comp())
             if self.erreur == True : # erreur true pdt enfants
                 return Node("ERROR")
-            return node130
+            return node30
         return 
     
     def Ana_expr_comp(self) :
         """< expr_comp>  :  < exrp_add> < expr_comp’> (32)"""
-        node32 = Node("132")
+        node32 = Node(32)
         node32.add_children(self.Ana_expr_add())
         node32.add_children(self.Ana_expr_comp())
         if self.erreur == True : # erreur true pdt enfants
@@ -348,7 +361,7 @@ class Parser:
                         |   == <expr_comp> (37)
         """
         if self.tokens[self.current] == 20 : # < regle 34
-            node34 = Node("134")
+            node34 = Node(34)
             node34.add_children(self.Ana_terminal(20))
             node34.add_children(self.Ana_E())
             node34.add_children(self.Ana_expr_comp())
@@ -356,7 +369,7 @@ class Parser:
                 return Node("ERROR")
             return node34
         elif self.tokens[self.current] == 21 : # > regle 35
-            node35 = Node("135")
+            node35 = Node(35)
             node35.add_children(self.Ana_terminal(21))
             node35.add_children(self.Ana_E())
             node35.add_children(self.Ana_expr_comp())
@@ -364,21 +377,21 @@ class Parser:
                 return Node("ERROR")
             return node35 
         elif self.tokens[self.current] == 24: # '!=' regle 36
-            node36 = Node("136")
+            node36 = Node(36)
             node36.add_children(self.Ana_terminal(24))
             node36.add_children(self.Ana_expr_comp())
             if self.erreur == True : # erreur true pdt enfants
                 return Node("ERROR")
             return node36 
         elif self.tokens[self.current] == 25: # '==' regle 37
-            node37 = Node("137")
+            node37 = Node(37)
             node37.add_children(self.Ana_terminal(25))
             node37.add_children(self.Ana_expr_comp())
             if self.erreur == True : # erreur true pdt enfants
                 return Node("ERROR")
             return node37
         else : # si espilon 
-            nodeEpsilon = Node("116")
+            nodeEpsilon = Node(33)
             return nodeEpsilon
         return
 
@@ -387,13 +400,13 @@ class Parser:
                 | 	^ (39)
         """
         if self.tokens[self.current] == 11 :
-            node38 = Node("138")
+            node38 = Node(38)
             node38.add_children(self.Ana_terminal(11))
             if self.erreur == True : # erreur true pdt enfants
                 return Node("ERROR")
             return node38
         else : # si espilon 
-            nodeEpsilon = Node("139")
+            nodeEpsilon = Node(39)
             return nodeEpsilon
         return 
 
@@ -401,19 +414,39 @@ class Parser:
     def Ana_expr_add(self) :
         """ < expr_add>  :   < expr_mult> < expr_add’> (40) 
         """
-        node32 = Node("140")
-        node32.add_children(self.Ana_expr_mult())
-        node32.add_children(self.Ana_expr_add_prime())
+        node40 = Node(40)
+        node40.add_children(self.Ana_expr_mult())
+        node40.add_children(self.Ana_expr_add_prime())
         if self.erreur == True : # erreur true pdt enfants
             return Node("ERROR")
-        return node32
+        return node40
 
     
     def Ana_expr_add_prime(self) :
-        pass
+        node_res = Node("expr_add_prime")
+        node_plus = self.Ana_terminal(15) # +
+        if self.erreur:
+            self.erreur = False
+            node_moins = self.Ana_terminal(16) # -
+            if self.erreur:
+                self.erreur = False
+                node_res.add_children(Node("espilon"))
+                return node_res
+            else:
+                node_res.add_children(node_moins)
+                node_res.add_children(self.Ana_expr_add())
+                return node_res
+        else:
+            node_res.add_children(node_plus)
+            node_res.add_children(self.Ana_expr_add())
+            return node_res
+        
     
     def Ana_expr_mult(self) :
-        pass
+        node_res = Node("expr_mult")
+        node_res.add_children(self.Ana_expr_neg())
+        node_res.add_children(self.Ana_expr_mult_prime())
+        return node_res
         
         
     def Ana_expr_mult_prime(self) :
@@ -493,12 +526,7 @@ class Parser:
             
     
     def Ana_expr(self) :
-        if self.tokens[self.current] in [28, 29, 30] or self.tokens[self.current][0] in [33, 34] :
-            n = Node("155")
-            n.add_children(self.Ana_const())
-            return n
-                
-        elif self.tokens[self.current] == 9 :
+        if self.tokens[self.current] == 9 :
             n = Node("157")
             n.add_children(self.Ana_terminal(9))
             n.add_children(self.Ana_X())
@@ -509,11 +537,17 @@ class Parser:
                 self.erreur = True
                 return m
             return n
+        
+        elif type(self.tokens[self.current])==tuple :
+            if self.tokens[self.current][0] == 35 :
+                n = Node("SET")
+                n.add_children(self.Ana_terminal(35))
+                n.add_children(self.Ana_C())
+                return n
                     
         else :
-            n = Node("SET")
-            n.add_children(self.Ana_terminal(35))
-            n.add_children(self.Ana_C())
+            n = Node("155")
+            n.add_children(self.Ana_const())
             return n
             
     
@@ -562,11 +596,6 @@ class Parser:
                 n.add_children(self.Ana_terminal(34))
                 return n
 
-            else :
-                m = Node("ERREUR")
-                self.erreur = True
-                return m
-            
         else :
             m = Node("ERREUR")
             self.erreur = True
@@ -589,113 +618,113 @@ class Parser:
 if __name__=='__main__':
     
     #Ana_expr_mult_prime
-    parser = Parser()
-    parser.Parser([17,(33,15)])
+    
+    parser = Parser([17,(33,15)])
     print(parser.Ana_C().value, parser.res, parser.erreur)
     
-    parser = Parser()
-    parser.Parser([18,(33,15)])
+    
+    parser = Parser([18,(33,15)])
     print(parser.Ana_C().value, parser.res, parser.erreur)
     
-    parser = Parser()
-    parser.Parser([19,(33,15)])
+    
+    parser = Parser([19,(33,15)])
     print(parser.Ana_C().value, parser.res, parser.erreur)
     
-    parser = Parser()
-    parser.Parser([(33,15)])
+    
+    parser = Parser([(33,15)])
     print(parser.Ana_C().value, parser.res, parser.erreur)
     
     #test Ana_neg
-    parser = Parser()
-    parser.Parser([16])
+    
+    parser = Parser([16])
     print(parser.Ana_C().value, parser.res, parser.erreur)
     
-    parser = Parser()
-    parser.Parser([16,16])
+    
+    parser = Parser([16,16])
     print(parser.Ana_C().value, parser.res, parser.erreur)
     
-    parser = Parser()
-    parser.Parser([28])
+    
+    parser = Parser([28])
     print(parser.Ana_C().value, parser.res, parser.erreur)
     
     
     #test Ana_parenthese
-    parser = Parser()
-    parser.Parser([2,28,3])
+    
+    parser = Parser([2,28,3])
     print(parser.Ana_C().value, parser.res, parser.erreur)
     
-    parser = Parser()
-    parser.Parser([2,28,2])
+    
+    parser = Parser([2,28,2])
     print(parser.Ana_C().value, parser.res, parser.erreur)
     
     
     #test Ana_crochet
-    parser = Parser()
-    parser.Parser([9,28,10])
+    
+    parser = Parser([9,28,10])
     print(parser.Ana_C().value, parser.res, parser.erreur)
     
-    parser = Parser()
-    parser.Parser([9,28,9])
+    
+    parser = Parser([9,28,9])
     print(parser.Ana_C().value, parser.res, parser.erreur)
     
-    parser = Parser()
-    parser.Parser([28])
+    
+    parser = Parser([28])
     print(parser.Ana_C().value, parser.res, parser.erreur)
     
     
     #test Ana_expr
-    parser = Parser()
-    parser.Parser([28])
+    
+    parser = Parser([28])
     print(parser.Ana_C().value, parser.res, parser.erreur)
     
-    parser = Parser()
-    parser.Parser([(33,15)])
+    
+    parser = Parser([(33,15)])
     print(parser.Ana_C().value, parser.res, parser.erreur)
     
-    parser = Parser()
-    parser.Parser([9,28,10])
+    
+    parser = Parser([9,28,10])
     print(parser.Ana_C().value, parser.res, parser.erreur)
     
-    parser = Parser()
-    parser.Parser([9,28,9])
+    
+    parser = Parser([9,28,9])
     print(parser.Ana_C().value, parser.res, parser.erreur)
     
     
     #test Ana_C
-    parser = Parser()
-    parser.Parser([2,28,3])
+    
+    parser = Parser([2,28,3])
     print(parser.Ana_C().value, parser.res, parser.erreur)
     
-    parser = Parser()
-    parser.Parser([2,28])
+    
+    parser = Parser([2,28])
     print(parser.Ana_C().value, parser.res, parser.erreur)
     
-    parser = Parser()
-    parser.Parser([28])
+    
+    parser = Parser([28])
     print(parser.Ana_C().value, parser.res, parser.erreur)
     
     
     #test Ana_const
-    parser = Parser()
-    parser.Parser([28])
+    
+    parser = Parser([28])
     print(parser.Ana_C().value, parser.res, parser.erreur)
     
-    parser = Parser()
-    parser.Parser([(33,15)])
+    
+    parser = Parser([(33,15)])
     print(parser.Ana_C().value, parser.res, parser.erreur)
     
-    parser = Parser()
-    parser.Parser([20])
+    
+    parser = Parser([20])
     print(parser.Ana_C().value, parser.res, parser.erreur)
     
-    parser = Parser()
-    parser.Parser([(32,15)])
+    
+    parser = Parser([(32,15)])
     print(parser.Ana_C().value, parser.res, parser.erreur)
     
     
     #test Ana_terminal
-    parser = Parser()
-    parser.Parser([(33,2)])
+    
+    parser = Parser([(33,2)])
     print(parser.Ana_terminal(32).value)
     print(parser.res)
     print(parser.erreur)
