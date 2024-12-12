@@ -269,7 +269,7 @@ class Parser:
         if self.tokens[self.current] == 2 :
             n = Node(158)
             n.add_children(self.Ana_terminal(2))
-            n.add_children(self.Ana_C())
+            n.add_children(self.Ana_X())
             if self.tokens[self.current] == 3 :
                 n.add_children(self.Ana_terminal(3))
             else :
@@ -289,26 +289,37 @@ class Parser:
             n.add_children(self.Ana_terminal(28))
             return n
             
-        if self.tokens[self.current] == 29 :
+        elif self.tokens[self.current] == 29 :
             n = Node(163)
             n.add_children = self.Ana_terminal(29)
             return n
             
-        if self.tokens[self.current] == 30 :
+        elif self.tokens[self.current] == 30 :
             n = Node(164)
             n.add_children(self.Ana_terminal(30))
             return n
-            
-        if self.tokens[self.current][0] == 33 :
-            n = Node(160)
-            n.add_children(self.Ana_terminal(33))
-            return n
-            
-        if self.tokens[self.current][0] == 34 :
-            n = Node(161)
-            n.add_children(self.Ana_terminal(34))
-            return n
         
+        elif type(self.tokens[self.current])==tuple :
+            if self.tokens[self.current][0] == 33 :
+                n = Node(160)
+                n.add_children(self.Ana_terminal(33))
+                return n
+            
+            elif self.tokens[self.current][0] == 34 :
+                n = Node(161)
+                n.add_children(self.Ana_terminal(34))
+                return n
+
+            else :
+                m = Node("ERREUR")
+                self.erreur = True
+                return m
+            
+        else :
+            m = Node("ERREUR")
+            self.erreur = True
+            return m
+            
 
     def Ana_terminal(self,terminal): #terminal est sous la forme d'un token
         if type(self.tokens[self.current])==tuple :
@@ -324,8 +335,163 @@ class Parser:
             return Node("ERREUR")
 
 if __name__=='__main__':
+    
+    #Ana_expr_mult_prime
+    parser = Parser()
+    parser.Parser([17,(33,15)])
+    print(parser.Ana_C().value)
+    print(parser.res)
+    print(parser.erreur)
+    
+    parser = Parser()
+    parser.Parser([18,(33,15)])
+    print(parser.Ana_C().value)
+    print(parser.res)
+    print(parser.erreur)
+    
+    parser = Parser()
+    parser.Parser([19,(33,15)])
+    print(parser.Ana_C().value)
+    print(parser.res)
+    print(parser.erreur)
+    
+    parser = Parser()
+    parser.Parser([(33,15)])
+    print(parser.Ana_C().value)
+    print(parser.res)
+    print(parser.erreur)
+    
+    #test Ana_neg
+    parser = Parser()
+    parser.Parser([16])
+    print(parser.Ana_C().value)
+    print(parser.res)
+    print(parser.erreur)
+    
+    parser = Parser()
+    parser.Parser([16,16])
+    print(parser.Ana_C().value)
+    print(parser.res)
+    print(parser.erreur)
+    
+    parser = Parser()
+    parser.Parser([28])
+    print(parser.Ana_C().value)
+    print(parser.res)
+    print(parser.erreur)
+    
+    
+    #test Ana_parenthese
+    parser = Parser()
+    parser.Parser([2,28,3])
+    print(parser.Ana_C().value)
+    print(parser.res)
+    print(parser.erreur)
+    
+    parser = Parser()
+    parser.Parser([2,28,2])
+    print(parser.Ana_C().value)
+    print(parser.res)
+    print(parser.erreur)
+    
+    
+    #test Ana_crochet
+    parser = Parser()
+    parser.Parser([9,28,10])
+    print(parser.Ana_C().value)
+    print(parser.res)
+    print(parser.erreur)
+    
+    parser = Parser()
+    parser.Parser([9,28,9])
+    print(parser.Ana_C().value)
+    print(parser.res)
+    print(parser.erreur)
+    
+    parser = Parser()
+    parser.Parser([28])
+    print(parser.Ana_C().value)
+    print(parser.res)
+    print(parser.erreur)
+    
+    
+    #test Ana_expr
+    parser = Parser()
+    parser.Parser([28])
+    print(parser.Ana_C().value)
+    print(parser.res)
+    print(parser.erreur)
+    
+    parser = Parser()
+    parser.Parser([(33,15)])
+    print(parser.Ana_C().value)
+    print(parser.res)
+    print(parser.erreur)
+    
+    parser = Parser()
+    parser.Parser([9,28,10])
+    print(parser.Ana_C().value)
+    print(parser.res)
+    print(parser.erreur)
+    
+    parser = Parser()
+    parser.Parser([9,28,9])
+    print(parser.Ana_C().value)
+    print(parser.res)
+    print(parser.erreur)
+    
+    
+    #test Ana_C
+    parser = Parser()
+    parser.Parser([2,28,3])
+    print(parser.Ana_C().value)
+    print(parser.res)
+    print(parser.erreur)
+    
+    parser = Parser()
+    parser.Parser([2,28])
+    print(parser.Ana_C().value)
+    print(parser.res)
+    print(parser.erreur)
+    
+    parser = Parser()
+    parser.Parser([28])
+    print(parser.Ana_C().value)
+    print(parser.res)
+    print(parser.erreur)
+    
+    
+    #test Ana_const
+    parser = Parser()
+    parser.Parser([28])
+    print(parser.Ana_const().value)
+    print(parser.res)
+    print(parser.erreur)
+    
+    parser = Parser()
+    parser.Parser([(33,15)])
+    print(parser.Ana_const().value)
+    print(parser.res)
+    print(parser.erreur)
+    
+    parser = Parser()
+    parser.Parser([20])
+    print(parser.Ana_const().value)
+    print(parser.res)
+    print(parser.erreur)
+    
+    parser = Parser()
+    parser.Parser([(32,15)])
+    print(parser.Ana_const().value)
+    print(parser.res)
+    print(parser.erreur)
+    
+    
+    #test Ana_terminal
     parser = Parser()
     parser.Parser([(33,2)])
     print(parser.Ana_terminal(32).value)
     print(parser.res)
     print(parser.erreur)
+    
+    
