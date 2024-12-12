@@ -14,7 +14,15 @@ class Parser:
     
     
     def Ana_file(self):
-        pass
+        if not self.erreur:
+            if self.tokens[self.current]==0:
+                self.Ana_terminal(0)
+                self.Ana_def()
+                self.Ana_stmt()
+                self.Ana_stmts()
+                self.Ana_terminal(36)
+                self.res.append(101)
+            elif self.tokens[self.current]==
         
     def Ana_def(self) :
         pass
