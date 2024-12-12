@@ -163,38 +163,43 @@ class Parser:
     def Ana_expr_mult(self) :
         pass
         
+        
     def Ana_expr_mult_prime(self) :
         if self.tokens[self.current] == 17 :
             n = Node(146)
             n.add_children(self.Ana_terminal(17))
             n.add_children(self.Ana_expr_mult())
+            return n
                 
         else if self.tokens[self.current] == 18 :
             n = Node(147)
             n.add_children(self.Ana_terminal(18))
             n.add_children(self.Ana_expr_mult())
+            return n
 
         else if self.tokens[self.current] == 19 :
             n = Node(148)
             n.add_children(self.Ana_terminal(19))
             n.add_children(self.Ana_expr_mult())
+            return n
                 
         else :
             n = Node(145)
+            return n
     
-        return n
     
     def Ana_expr_neg(self) :
         if self.tokens[self.current] == 16 :
             n = Node(150)
             n.add_children(self.Ana_terminal(16))
             n.add_children(self.Ana_expr_neg())
+            return n
             
         else :
             n = Node(149)
             n.add_children(self.Ana_expr_parenthese())
+            return n
             
-        return n
     
     def Ana_expr_parenthese(self) :
         if self.tokens[self.current] == 2 :
@@ -204,15 +209,17 @@ class Parser:
             if self.tokens[self.current] == 3 :
                 n.add_children(self.Ana_terminal(3))
             else :
-                self.erreur = True
+                m = Node("ERREUR")
+                return m
             n.add_children(self.Ana_expr_crochet())
+            return n
             
         else :
             n = Node(152)
             n.add_children(self.Ana_expr())
             n.add_children(self.Ana_expr_crochet())
+            return n
 
-        return n
     
     def Ana_expr_crochet(self) :
         if self.tokens[self.current] == 9 :
@@ -222,17 +229,20 @@ class Parser:
             if self.tokens[self.current] == 10 :
                 n.add_children(self.Ana_terminal(10))
             else :
-                self.erreur = True
+                m = Node("ERREUR")
+                return m
+            return n
                     
         else :
             n = Node(154)
+            return n
             
-        return n
     
     def Ana_expr(self) :
         if self.tokens[self.current] in [28, 29, 30] or self.tokens[self.current] > 37 :
             n = Node(155)
             n.add_children(self.Ana_const())
+            return n
                 
         else if self.tokens[self.current] == 9 :
             n = Node(157)
@@ -241,14 +251,16 @@ class Parser:
             if self.tokens[self.current] == 10 :
                 n.add_children(self.Ana_terminal(10))
             else :
-                self.erreur = True
+                m = Node("ERREUR")
+                return m
+            return n
                     
         else :
             n = Node(156)
             n.add_children(self.Ana_ident())
             n.add_children(self.Ana_C())
+            return n
             
-        return n
     
     def Ana_C(self) :
         if self.tokens[self.current] == 2 :
@@ -258,35 +270,41 @@ class Parser:
             if self.tokens[self.current] == 3 :
                 n.add_children(self.Ana_terminal(3))
             else :
-                self.erreur = True
-                
+                m = Node("ERREUR")
+                return m
+            return n
+        
         else :
             n = Node(159)
-            
-        return n
+            return n
+    
     
     def Ana_const(self) :
         if self.tokens[self.current] == 28 :
             n = Node(162)
             n.add_children(self.Ana_terminal(28))
+            return n
             
         if self.tokens[self.current] == 29 :
             n = Node(163)
             n.add_children = self.Ana_terminal(29)
+            return n
             
         if self.tokens[self.current] == 30 :
             n = Node(164)
             n.add_children(self.Ana_terminal(30))
+            return n
             
         if (self.tokens[self.current])[0] == 33 :
             n = Node(160)
             n.add_children(self.Ana_terminal(33))
+            return n
             
         if (self.tokens[self.current])[0] == 34 :
             n = Node(161)
             n.add_children(self.Ana_terminal(34))
-            
-        return n
+            return n
+        
 
     def Ana_terminal(self,terminal): #terminal est sous la forme d'un token
         if type(self.tokens[self.current])==tuple :
