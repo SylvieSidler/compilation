@@ -663,31 +663,27 @@ if __name__=='__main__':
     # print(parser.erreur)
     
     #Ana_expr_mult_prime
-    # #
-    # #parser = Parser([17,(33,15),1],)
-    # #print(parser.Ana_expr_mult_prime(), parser.erreur)
-    # #
-    # #
-    # #parser = Parser([18,(33,15),1])
-    # #print(parser.Ana_expr_mult_prime(), parser.erreur)
-    # #
-    # #
-    # #parser = Parser([19,(33,15),1])
-    # #print(parser.Ana_expr_mult_prime(), parser.erreur)
-    # #
-    # #
-    # #parser = Parser([(33,15),1])
-    # #print(parser.Ana_expr_mult_prime(), parser.erreur)
-    # #
+    #
+    # parser = Parser([17,(33,15),1],)
+    # print(parser.Ana_expr_mult_prime(), parser.erreur)
+    #
+    # parser = Parser([18,(33,15),1])
+    # print(parser.Ana_expr_mult_prime(), parser.erreur)
+    #
+    # parser = Parser([19,(33,15),1])
+    # print(parser.Ana_expr_mult_prime(), parser.erreur)
+    #
+    # parser = Parser([(33,15),1])
+    # print(parser.Ana_expr_mult_prime(), parser.erreur)
+    #
+    
     #test Ana_expr_neg
     
     # parser = Parser([16,1])
     # print(parser.Ana_expr_neg(), parser.erreur)
     # 
-    # 
     # parser = Parser([16,16,1])
     # print(parser.Ana_expr_neg(), parser.erreur)
-    # 
     # 
     # parser = Parser([28,1])
     # print(parser.Ana_expr_neg(), parser.erreur)
@@ -716,8 +712,8 @@ if __name__=='__main__':
     
     #test Ana_expr
     # 
-    parser = Parser([28,1])
-    print(parser.Ana_expr(), parser.erreur)
+    # parser = Parser([28,1])
+    # print(parser.Ana_expr(), parser.erreur)
     #  
     # parser = Parser([(33,15),1])
     # print(parser.Ana_expr(), parser.erreur)
@@ -731,8 +727,8 @@ if __name__=='__main__':
     # 
     #test Ana_C
     
-    #parser = Parser([2,28,4,3,1])
-    #print(parser.Ana_C(), parser.erreur)
+    # parser = Parser([2,28,4,3,1])
+    # print(parser.Ana_C(), parser.erreur)
     
     # parser = Parser([2,28,1])
     # print(parser.Ana_C(), parser.erreur)
@@ -761,14 +757,14 @@ if __name__=='__main__':
     
     #test Ana_terminal
     
-    parser = Parser([(33,2)])
-    print(parser.Ana_terminal(32).value)
-    print(parser.res)
-    print(parser.erreur)
-
-    # test Ana_X
-
-    print("test X")
-    parser=Parser([(33,2),4,(33,3),4])
-    p=parser.Ana_X()
-    print(p) #ok, ne pas oublier qu'il faut mettre une virgule après : ex : 34,4,
+    # parser = Parser([(33,2)])
+    # print(parser.Ana_terminal(32).value)
+    # print(parser.res)
+    # print(parser.erreur)
+# 
+    #test Ana_X
+# 
+    # print("test X")
+    # parser=Parser([(33,2),4,(33,3),4])
+    # p=parser.Ana_X()
+    # print(p) #ok, ne pas oublier qu'il faut mettre une virgule après : ex : 34,4,
