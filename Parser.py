@@ -572,7 +572,7 @@ class Parser:
             
             elif type(self.tokens[self.current])==tuple :
                 if self.tokens[self.current][0] == 35 :
-                    n = Node("SET")
+                    n = Node("expr")
                     n.add_children(self.Ana_terminal(35))
                     n.add_children(self.Ana_C())
                     return n
@@ -650,6 +650,16 @@ class Parser:
             return Node("ERREUR")
 
 if __name__=='__main__':
+    
+    parser = Parser([28,1])
+    print(parser.Ana_const().value)
+    print(parser.Ana_const())
+    print(parser.erreur)
+    
+    parser = Parser([28,1])
+    print(parser.Ana_terminal(28).value)
+    print(parser.res)
+    print(parser.erreur)
     
     #Ana_expr_mult_prime
     
