@@ -28,7 +28,7 @@ class Parser:
             if self.erreur :
                 self.res=Node("ERROR")
             else:
-                self.res=Node(101)
+                self.res=Node("file")
                 self.res.add_children(c1)
                 self.res.add_children(c2)
                 self.res.add_children(c3)
@@ -39,7 +39,7 @@ class Parser:
             if self.erreur:
                 self.res=Node("ERROR")
             else:
-                self.res=Node(102)
+                self.res=Node("file")
                 c2=self.Ana_stmt()
                 c3=self.Ana_stmts()
                 c4=self.Ana_terminal(36)
@@ -54,7 +54,33 @@ class Parser:
 
         
     def Ana_def(self) :
-        if self.tokens[self.current]=
+        if self.tokens[self.current]==1:
+            c1=self.Ana_terminal(1)
+            c2=self.Ana_terminal(35)
+            c3=self.Ana_terminal(2)
+            c4=self.Ana_P()
+            c5=self.Ana_terminal(3)
+            c6=self.Ana_terminal(5)
+            if self.error:
+                c7=self.Ana_suite(erreur=True)
+            else:
+                c7=self.Ana_suite()
+            c8=self.Ana_def()
+            n=Node("<def>")
+            n.add_children(c1)
+            n.add_children(c2)
+            n.add_children(c3)
+            n.add_children(c4)
+            n.add_children(c5)
+            n.add_children(c6)
+            n.add_children(c7)
+            n.add_children(c8)
+            return
+        else:
+            n=Node("<def>")
+            n.add_children(Node("epsilon"))
+            return n
+
     
     def Ana_P(self) :
         """ P   :   <ident>, P (regle n° 5)
