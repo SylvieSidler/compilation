@@ -132,7 +132,7 @@ class Parser:
         return 
     
     def Ana_expr_comp(self) :
-        """<expr_comp>  :  <exrp_add><expr_comp’> (32)"""
+        """< expr_comp>  :  < exrp_add> < expr_comp’> (32)"""
         node32 = Node("132")
         node32.add_children(self.Ana_expr_add())
         node32.add_children(self.Ana_expr_comp())
@@ -199,10 +199,15 @@ class Parser:
 
 
     def Ana_expr_add(self) :
-        """ <expr_add>  :   <expr_mult><expr_add’> (40) 
+        """ < expr_add>  :   < expr_mult> < expr_add’> (40) 
         """
+        node32 = Node("140")
+        node32.add_children(self.Ana_expr_mult())
+        node32.add_children(self.Ana_expr_add_prime())
+        if self.erreur == True : # erreur true pdt enfants
+            return Node("ERROR")
+        return node32
 
-        pass
     
     def Ana_expr_add_prime(self) :
         pass
