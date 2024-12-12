@@ -629,6 +629,12 @@ class Parser:
                     n = Node("const")
                     n.add_children(self.Ana_terminal(34))
                     return n
+                
+                else :
+                    m = Node("ERREUR")
+                self.erreur = True
+                return m
+            
 
             else :
                 m = Node("ERREUR")
