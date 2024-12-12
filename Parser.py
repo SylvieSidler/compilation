@@ -448,7 +448,7 @@ class Parser:
             return n
             
     
-    def Ana_expr(self) :    
+    def Ana_expr(self) :
         if self.tokens[self.current] == 9 :
             n = Node("157")
             n.add_children(self.Ana_terminal(9))
