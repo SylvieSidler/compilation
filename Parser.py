@@ -1,9 +1,11 @@
+from Node import Node
+
 class Parser:
     
     def Parser(self, tokens):
         self.tokens = tokens
         self.current = 0
-        self.res = []
+        self.res = None
         self.erreur = False
         
     def avance(self):
@@ -14,13 +16,47 @@ class Parser:
     
     
     def Ana_file(self):
-        pass
+        # if not self.erreur:
+        # TODO : gérer l'erreur ? l'erreur est gérée dans le prog principal ou ici ?
+        if self.tokens[self.current]==0:
+            self.res=Node(1)
+            self.res.add_children(self.Ana_terminal(0))
+            self.res.add_children(self.Ana_def())
+            self.res.add_children(self.Ana_stmt())
+            self.res.add_children(self.Ana_stmts())
+            self.res.add_children(self.Ana_terminal(36))
+        else:
+            child=self.Ana_def()
+            if self.erreur:
+                self.res=Node("ERROR")
+            else:
+                self.res=Node(2)
+                self.res.add_children(child)
+                self.res.add_children(self.Ana_stmt())
+                self.res.add_children(self.Ana_stmts())
+                self.res.add_children(self.Ana_terminal(36))
+        return
+
         
     def Ana_def(self) :
         pass
     
     def Ana_P(self) :
-        pass
+        """ P   :   <ident>, P (regle n° 5)
+	            |	^ (regle n° 6)
+        """
+        if (self.erreur==False) :
+            if (self.tokens[self.current] == 35) :
+                    self.Ana_terminal(35)
+                    self.Ana_terminal(4)
+                    self.Ana_P()
+                    self.res.append(105) 
+            # pour epsilon on lit la parenthese de la regle 3
+            elif (self.tokens[self.current] == 3) : 
+                self.res.append(106)
+            else :
+                self.erreur = True
+        return
     
     def Ana_suite(self) :
         pass
@@ -32,11 +68,31 @@ class Parser:
         pass
     
     def Ana_A(self) :
-        pass
+        """ A 	:   [<expr_or>]=<expr_or> (15)
+                | 	^ (16)
+        """
+        if self.erreur == False :
+            if self.tokens[self.current] == 9 : 
+                self.Ana_terminal(9)
+                self.Ana_expr_or()
+                self.Ana_terminal(10)
+                self.Ana_terminal(11)
+                self.Ana_expr_or()
+                self.res.append(115)
+            if self.tokens[self.current] == 0 : # Newline esr lu en 7 ou 19 si espilon à 16
+                self.res.append(116)
+            else : 
+                self.erreur = True
+        return 
     
     def Ana_stmts(self) :
-        pass
-    
+        if not self.erreur:
+            self.Ana_stmt()
+            if self.erreur:
+                return # On est sur le espilon de stmts
+            else:
+                self.Ana_stmts()
+                
     def Ana_stmt(self) :
         pass
     
@@ -55,16 +111,50 @@ class Parser:
     def Ana_expr_and_prime(self) :
         pass
         
-    def Ana_expr_not(self) :
-        pass
+    def Ana_expr_not(self) : 
+        """< expr_not >   :  < expr_comp > (30)
+                        |   not < expr_not > (31)
+        """
+        if self.erreur == False :
+            if self.tokens[self.current] == 8 : # not 
+                self.Ana_terminal(8)
+                self.Ana_expr_not()
+                self.res.append(131)
+            else : 
+                self.Ana_expr_comp() 
+                self.res.append(130)
+        return 
     
     def Ana_expr_comp(self) :
-        pass
+        """<expr_comp>  :  <exrp_add><expr_comp’> (32)"""
+        if self.erreur == False :
+            self.Ana_expr_add()
+            self.Ana_expr_comp()
+            self.res.append(132)
+        return
         
-    def Ana_expr_comp_prime(self) :
+    def Ana_expr_comp_prime(self) :    
+        """<expr_comp’> :   ^ (33)
+	                    |   <E <expr_comp> (34)
+	                    |   >E <expr_comp> (35)
+                        |   != <expr_comp> (36)
+                        |   == <expr_comp> (37)
+        """
+
         pass
-    
+
+    def Ana_E(self) :
+        """ E 	: 	= (38)
+                | 	^ (39)
+        """
+        
+        pass
+
+
     def Ana_expr_add(self) :
+        """ <expr_add>  :   <expr_mult><expr_add’> (40) 
+        """
+
         pass
     
     def Ana_expr_add_prime(self) :
@@ -199,10 +289,21 @@ class Parser:
         return n
 
     def Ana_terminal(self,terminal): #terminal est sous la forme d'un token
-        if not erreur :
-            if self.tokens[self.current] == terminal:
-                self.res.append(terminal)
-                self.avance()
-            else:
-                self.erreur=True
-        return
+        if type(self.tokens[self.current])==tuple :
+            token=self.tokens[self.current][0]
+        else :
+            token=self.tokens[self.current]
+        if token == terminal:
+            self.avance()
+            return Node(terminal)
+        else:
+            self.erreur=True
+            self.avance()
+            return Node("ERREUR")
+
+if __name__=='__main__':
+    parser = Parser()
+    parser.Parser([(33,2)])
+    print(parser.Ana_terminal(32).value)
+    print(parser.res)
+    print(parser.erreur)
