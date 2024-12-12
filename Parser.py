@@ -21,21 +21,20 @@ class Parser:
     def Ana_def(self) :
         pass
     
-    def Ana_P(self) :
+    def Ana_P(self) : # Sylvie
         """ P   :   <ident>, P (regle n° 5)
 	            |	^ (regle n° 6)
         """
         if (self.erreur==False) :
             if (self.tokens[self.current] == 35) :
-                    self.Ana_terminal(35)
-                    self.Ana_terminal(4)
-                    self.Ana_P()
-                    self.res.append(105) 
-            # pour epsilon on lit la parenthese de la regle 3
-            elif (self.tokens[self.current] == 3) : 
-                self.res.append(106)
-            else :
-                self.erreur = True
+                node105 = Node("105")
+                node105.add_children(self.Ana_terminal(35))
+                node105.add_children(self.Ana_terminal(4))
+                node105.add_children(self.Ana_P())
+                return  node105
+            else : # sinon on a fait la regle 106
+                nodeEpsilon = Node("106")
+                return nodeEpsilon
         return
     
     def Ana_suite(self) :
@@ -47,22 +46,22 @@ class Parser:
     def Ana_X(self) :
         pass
     
-    def Ana_A(self) :
+    def Ana_A(self) : # sylvie
         """ A 	:   [<expr_or>]=<expr_or> (15)
                 | 	^ (16)
         """
         if self.erreur == False :
             if self.tokens[self.current] == 9 : 
-                self.Ana_terminal(9)
-                self.Ana_expr_or()
-                self.Ana_terminal(10)
-                self.Ana_terminal(11)
-                self.Ana_expr_or()
-                self.res.append(115)
-            if self.tokens[self.current] == 0 : # Newline esr lu en 7 ou 19 si espilon à 16
-                self.res.append(116)
-            else : 
-                self.erreur = True
+                node115 = Node("115")
+                node115.add_children(self.Ana_terminal(9)) 
+                node115.add_children(self.Ana_expr_or())
+                node115.add_children(self.Ana_terminal(10)) # si erreurs ?
+                node115.add_children(self.Ana_terminal(11))
+                node115.add_children(self.Ana_expr_or())
+                return node115
+            else : # si espilon 
+                nodeEpsilon = Node("116")
+                return nodeEpsilon
         return 
     
     def Ana_stmts(self) :
@@ -97,20 +96,23 @@ class Parser:
         """
         if self.erreur == False :
             if self.tokens[self.current] == 8 : # not 
-                self.Ana_terminal(8)
-                self.Ana_expr_not()
-                self.res.append(131)
+                node131 = Node("131")
+                node131.add_children(self.Ana_terminal(8))
+                node131.add_children(self.Ana_expr_not())
+                return node131
             else : 
-                self.Ana_expr_comp() 
-                self.res.append(130)
+                node130 = Node("130")
+                node130.add_children(self.Ana_expr_comp())
+                return node130
         return 
     
     def Ana_expr_comp(self) :
         """<expr_comp>  :  <exrp_add><expr_comp’> (32)"""
         if self.erreur == False :
-            self.Ana_expr_add()
-            self.Ana_expr_comp()
-            self.res.append(132)
+            node32 = Node("32")
+            node32.add_children(self.Ana_expr_add())
+            node32.add_children(self.Ana_expr_comp())
+            return node32
         return
         
     def Ana_expr_comp_prime(self) :    
@@ -122,23 +124,27 @@ class Parser:
         """
         if self.erreur == False :
             if self.tokens[self.current] == 20 : # < regle 34
-                self.Ana_terminal(20)
-                self.Ana_E()
-                self.Ana_expr_comp()
-                self.res.append(34)
+                node34 = Node("34")
+                node34.add_children(self.Ana_terminal(20))
+                node34.add_children(self.Ana_E())
+                node34.add_children(self.Ana_expr_comp())
+                return node34
             elif self.tokens[self.current] == 21 : # > regle 35
-                self.Ana_terminal(21)
-                self.Ana_E()
-                self.Ana_expr_comp()
-                self.res.append(35)
+                node35 = Node("35")
+                node35.add_children(self.Ana_terminal(21))
+                node35.add_children(self.Ana_E())
+                node35.add_children(self.Ana_expr_comp())
+                return node35 
             elif self.tokens[self.current] == 24: # '!=' regle 36
-                self.Ana_terminal(24)
-                self.Ana_expr_comp()
-                self.res.append(36)
+                node36 = Node("36")
+                node36.add_children(self.Ana_terminal(24))
+                node36.add_children(self.Ana_expr_comp())
+                return node36 
             elif self.tokens[self.current] == 25: # '==' regle 37
-                self.Ana_terminal(25)
-                self.Ana_expr_comp()
-                self.res.append(37)
+                node37 = Node("37")
+                node37.add_children(self.Ana_terminal(25))
+                node37.add_children(self.Ana_expr_comp())
+                return node37
             else : 
                 # TODO epsilon ou erreur
                 pass
