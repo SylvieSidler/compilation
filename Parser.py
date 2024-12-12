@@ -1,9 +1,11 @@
+from Node import Node
+
 class Parser:
     
     def Parser(self, tokens):
         self.tokens = tokens
         self.current = 0
-        self.res = []
+        self.res = Node()
         self.erreur = False
         
     def avance(self):
@@ -64,8 +66,13 @@ class Parser:
         return 
     
     def Ana_stmts(self) :
-        pass
-    
+        if not self.erreur:
+            self.Ana_stmt()
+            if self.erreur:
+                return # On est sur le espilon de stmts
+            else:
+                self.Ana_stmts()
+                
     def Ana_stmt(self) :
         pass
     
