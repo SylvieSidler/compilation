@@ -196,7 +196,6 @@ class Parser:
             if self.erreur:
                 n=Node("X")
                 n.add_children(Node("epsilon"))
-                print("epsilon")
                 return n
             else:
                 c2=self.Ana_terminal(4)
@@ -205,7 +204,6 @@ class Parser:
                 n.add_children(c1)
                 n.add_children(c2)
                 n.add_children(c3)
-                print("expr_or")
                 return n
     
     def Ana_A(self) : # sylvie
@@ -780,12 +778,6 @@ if __name__=='__main__':
     # test Ana_X
 
     print("test X")
-    parser=Parser([(33,2),4,(33,3)])
+    parser=Parser([(33,2),4,(33,3),4])
     p=parser.Ana_X()
-    print(p.value)
-    for c in p.children:
-        if type(c)==Node:
-            print(c.value)
-        else :
-            print(c)
-    # print(p.children)
+    print(p) #ok, ne pas oublier qu'il faut mettre une virgule après : ex : 34,4,
