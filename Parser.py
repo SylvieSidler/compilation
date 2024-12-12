@@ -72,9 +72,10 @@ class Parser:
             c4=self.Ana_P()
             c5=self.Ana_terminal(3)
             c6=self.Ana_terminal(5)
-            if self.erreur:
+            if self.erreur and 'ERREUR' in c6.value:
                 c7=self.Ana_suite(erreur=True)
             else:
+                self.erreur = False
                 c7=self.Ana_suite()
             c8=self.Ana_def()
             n=Node("<def>")
@@ -130,7 +131,7 @@ class Parser:
                 node_res = Node("suite")
                 node_res.add_children(Node("ERREUR"))
                 node_res.add_children(self.Ana_terminal(0)) # newline
-                return node_res
+            return node_res
         else:
             node_newline = self.Ana_terminal(0)
             if self.erreur:
@@ -147,7 +148,7 @@ class Parser:
                         self.erreur = False
                         # On avance jusqu'au prochain newline pour reprendre le parcours à la ligne suivante
                         self.avance_newline()
-                    node_res.add_children(node_newline)
+                    node_res.add_children(self.Ana_terminal(0))
                     return node_res
             else:
                 # Règle 8
@@ -239,7 +240,7 @@ class Parser:
             return 
     
     def Ana_stmts(self) :
-        if self.tokens[self.current] in [12, 14, 6] or (type(self.tokens[self.current]) == tuple and self.tokens[self.current][0] == 35):
+        if self.tokens[self.current] in [2, 6, 7, 8, 9, 12, 14, 16, 28, 29, 30] or (type(self.tokens[self.current]) == tuple and self.tokens[self.current][0] in [33, 34, 35]):
             node_res = Node("stmts")
             node_res.add_children(self.Ana_stmt())
             node_res.add_children(self.Ana_stmts())
