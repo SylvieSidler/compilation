@@ -194,6 +194,7 @@ class Parser:
         if not self.erreur:
             c1=self.Ana_expr_or()
             if self.erreur:
+                self.erreur=False
                 n=Node("X")
                 n.add_children(Node("epsilon"))
                 return n
