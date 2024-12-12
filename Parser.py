@@ -239,7 +239,7 @@ class Parser:
             
     
     def Ana_expr(self) :
-        if self.tokens[self.current] in [28, 29, 30] or self.tokens[self.current] > 37 :
+        if self.tokens[self.current] in [28, 29, 30] or self.tokens[self.current][0] in [33, 34] :
             n = Node(155)
             n.add_children(self.Ana_const())
             return n
@@ -295,12 +295,12 @@ class Parser:
             n.add_children(self.Ana_terminal(30))
             return n
             
-        if (self.tokens[self.current])[0] == 33 :
+        if self.tokens[self.current][0] == 33 :
             n = Node(160)
             n.add_children(self.Ana_terminal(33))
             return n
             
-        if (self.tokens[self.current])[0] == 34 :
+        if self.tokens[self.current][0] == 34 :
             n = Node(161)
             n.add_children(self.Ana_terminal(34))
             return n
