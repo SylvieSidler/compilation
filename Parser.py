@@ -158,7 +158,7 @@ class Parser:
             n.add_children(c1)
             n.add_children(c2)
             return n
-        elif type(self.tokens[self.current])==tuple and self.tokens[self.current][1]==35:
+        elif type(self.tokens[self.current])==tuple and self.tokens[self.current][1]==35 and self.tokens[self.current+1]==11:
             c1=self.Ana_terminal(35)
             c2=self.Ana_terminal(11)
             c3=self.Ana_expr_or()
