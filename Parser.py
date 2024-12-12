@@ -194,6 +194,7 @@ class Parser:
         if not self.erreur:
             c1=self.Ana_expr_or()
             if self.erreur:
+                self.erreur=False
                 n=Node("X")
                 n.add_children(Node("epsilon"))
                 return n
@@ -760,9 +761,14 @@ if __name__=='__main__':
     
     #test Ana_terminal
     
-    #parser = Parser([(33,2)])
-    #print(parser.Ana_terminal(32).value)
-    #print(parser.res)
-    #print(parser.erreur)
-    
-    
+    parser = Parser([(33,2)])
+    print(parser.Ana_terminal(32).value)
+    print(parser.res)
+    print(parser.erreur)
+
+    # test Ana_X
+
+    print("test X")
+    parser=Parser([(33,2),4,(33,3),4])
+    p=parser.Ana_X()
+    print(p) #ok, ne pas oublier qu'il faut mettre une virgule après : ex : 34,4,
