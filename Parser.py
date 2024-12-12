@@ -341,7 +341,23 @@ class Parser:
 
     
     def Ana_expr_add_prime(self) :
-        pass
+        node_res = Node("expr_add_prime")
+        node_plus = self.Ana_terminal(15) # +
+        if self.erreur:
+            self.erreur = False
+            node_moins = self.Ana_terminal(16) # -
+            if self.erreur:
+                self.erreur = False
+                node_res.add_children(Node("espilon"))
+                return node_res
+            else:
+                node_res.add_children(node_moins)
+                node_res.add_children(self.Ana_expr_add())
+                return node_res
+        else:
+            node_res.add_children(node_plus)
+            node_res.add_children(self.Ana_expr_add())
+            return node_res
     
     def Ana_expr_mult(self) :
         node_res = Node("expr_mult")
