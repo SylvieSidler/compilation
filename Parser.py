@@ -105,3 +105,12 @@ class Parser:
     
     def Ana_const(self) :
         pass
+
+    def Ana_terminal(self,terminal): #terminal est sous la forme d'un token
+        if not erreur :
+            if self.tokens[self.current] == terminal:
+                self.res.append(terminal)
+                self.avance()
+            else:
+                self.erreur=True
+        return
