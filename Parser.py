@@ -3,15 +3,15 @@ class Parser:
     def Parser(self, tokens):
         self.tokens = tokens
         self.current = 0
+        self.res = []
+        self.erreur = False
         
     def avance(self):
         if self.current < len(self.tokens):
             self.current += 1
         else:
             print("error : fin de fichier atteinte")
-        
-    res = []
-    erreur = False
+    
     
     def Ana_file(self):
         pass
@@ -90,16 +90,22 @@ class Parser:
     def Ana_expr_mult_prime(self) :
         if (not erreur) :
             if self == 17 :
-                res.append()
+                res.append(17)
+                res.append(146)
             if self == 18 :
-                res.append()
+                res.append(18)
+                res.append(147)
             if self == 19 :
-                res.append()
+                res.append(19)
+                res.append(148)
         
         # gérer epsilon
         pass
     
     def Ana_expr_neg(self) :
+        if (not erreur) :
+            if self == 16 :
+                res.append(50)
         pass
     
     def Ana_expr_parenthese(self) :
@@ -116,3 +122,12 @@ class Parser:
     
     def Ana_const(self) :
         pass
+
+    def Ana_terminal(self,terminal): #terminal est sous la forme d'un token
+        if not erreur :
+            if self.tokens[self.current] == terminal:
+                self.res.append(terminal)
+                self.avance()
+            else:
+                self.erreur=True
+        return
