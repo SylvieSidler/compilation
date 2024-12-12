@@ -13,7 +13,10 @@ class Parser:
             self.current += 1
         else:
             print("error : fin de fichier atteinte")
-    
+            
+    def avance_newline(self):
+        while self.tokens[self.current] not in [0, 36]:
+            self.avance()
     
     def Ana_file(self):
         pass
@@ -38,8 +41,53 @@ class Parser:
                 erreur = True
         return
     
-    def Ana_suite(self) :
-        pass
+    def Ana_suite(self, erreur=False):
+        if erreur:
+            self.avance_newline()
+            if self.tokens[self.current] == 36:
+                # On est au bout du fichier
+                return Node("ERREUR")
+            elif self.tokens[self.current+1] == 31: # 31 pour begin
+                # On est à la règle 8
+                node_res = Node("suite")
+                node_res.add_children(self.Ana_terminal(0)) # newline
+                node_res.add_children(self.Ana_terminal(31)) # begin
+                node_res.add_children(self.Ana_stmt())
+                node_res.add_children(self.Ana_stmts())
+                node_res.add_children(self.Ana_terminal(32)) # end
+            else:
+                # On est à la règle 7
+                node_res = Node("suite")
+                node_res.add_children(Node("ERREUR"))
+                node_res.add_children(self.Ana_terminal(0)) # newline
+                return node_res
+        else:
+            node_simple_stmt = self.Ana_simple_stmt()
+            if self.erreur:
+                node_newline = self.Ana_terminal(0)
+                if self.erreur:
+                    # Erreur
+                    return Node("ERREUR")
+                else:
+                    # Règle 8
+                    node_res = Node("suite")
+                    node_res.add_children(node_newline)
+                    node_res.add_children(self.Ana_terminal(31)) # begin
+                    node_res.add_children(self.Ana_stmt())
+                    node_res.add_children(self.Ana_stmts())
+                    node_res.add_children(self.Ana_terminal(32)) # end
+                    if self.erreur:
+                        # Erreur
+                        return Node("ERREUR")
+            else:
+                # Règle 7
+                node_res = Node("suite")
+                node_res.add_children(node_simple_stmt)
+                if self.erreur:
+                    # On avance jusqu'au prochain newline pour reprendre le parcours à la ligne suivante
+                    self.avance_newline()
+                node_res.add_children(node_newline)
+                return node_res
     
     def Ana_simple_stmt(self) :
         pass
@@ -51,15 +99,66 @@ class Parser:
         pass
     
     def Ana_stmts(self) :
-        if not self.erreur:
-            self.Ana_stmt()
-            if self.erreur:
-                return # On est sur le espilon de stmts
-            else:
-                self.Ana_stmts()
+        node_stmt = self.Ana_stmt()
+        if self.erreur:
+            self.erreur = False
+            return Node("epsilon") # On est sur le espilon de stmts
+        else:
+            node_stmts = self.Ana_stmts()
+            node_res = Node("stmts")
+            node_res.add_children(node_stmt)
+            node_res.add_children(node_stmts)
+            return node_res
                 
     def Ana_stmt(self) :
-        pass
+        node_simple_stmt = self.Ana_simple_stmt()
+        if self.erreur:
+            self.erreur = False
+            node_if = self.Ana_terminal(12)
+            if self.erreur:
+                node_for = self.Ana_terminal(14)
+                if self.erreur:
+                    # Aucune règle valide donc on avance jusqu'au newline
+                    # On utilise la règle 19 avec une erreur dans simple_stmt
+                    self.avance_newline()
+                    node_res = Node("stmt")
+                    node_res.add_children(Node("ERREUR"))
+                    node_res.add_children(self.Ana_terminal(0)) # newline
+                    return node_res
+                else:
+                    # Règle 21
+                    node_res = Node("stmt")
+                    node_res.add_children(node_for)
+                    node_res.add_children(self.Ana_terminal(35))
+                    node_res.add_children(self.Ana_terminal(37))
+                    node_res.add_children(self.Ana_expr_or())
+                    node_res.add_children(self.Ana_terminal(5))
+                    if self.erreur:
+                        # On a une erreur avant suite donc il faut partir dans suite et aller jusqu'au newline
+                        node_res.add_children(self.Ana_suite(erreur=True))
+                    else:
+                        node_res.add_children(self.Ana_suite())
+                    return node_res
+            else:
+                # Règle 20
+                node_res = Node("stmt")
+                node_res.add_children(node_if)
+                node_res.add_children(self.Ana_expr_or())
+                node_res.add_children(self.Ana_terminal(5)) # :
+                if self.erreur:
+                    # On a une erreur avant suite donc il faut partir dans suite et aller jusqu'au newline
+                    node_res.add_children(self.Ana_suite(erreur=True))
+                else:
+                    node_res.add_children(self.Ana_suite())
+                    node_res.add_children(self.Ana_B())
+                return node_res
+        else:
+            # Règle 19
+            node_res = Node("stmt")
+            node_res.add_children(node_simple_stmt)
+            node_res.add_children(self.Ana_terminal(0)) # newline
+            return node_res       
+                
     
     def Ana_B(self) :
         pass
