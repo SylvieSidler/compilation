@@ -45,7 +45,7 @@ class Lexer:
     symbols = ['/', ':', '[', ']', '(', ')', ',', '+', '-', '*', '%', '<', '>', '=', '!']
     
     # Constructor
-    def Lexer(self, code):
+    def __init__(self, code):
         self.code = code
         self.cursor = 0
         self.len_code = len(code)
