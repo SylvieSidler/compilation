@@ -233,7 +233,15 @@ class Parser:
         return node_res
     
     def Ana_expr_and_prime(self) :
-        pass
+        node_res = Node("expr_and_prime")
+        node_and = self.Ana_terminal(26) # and
+        if self.erreur:
+            node_res.add_children(Node("espilon"))
+            return node_res
+        else:
+            node_res.add_children(node_and)
+            node_res.add_children(self.Ana_expr_and())
+            return node_res
         
     def Ana_expr_not(self) : 
         """< expr_not >   :  < expr_comp > (30)
