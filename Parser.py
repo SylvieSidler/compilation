@@ -155,8 +155,10 @@ class Parser:
             self.erreur = False
             node_if = self.Ana_terminal(12)
             if self.erreur:
+                self.erreur = False
                 node_for = self.Ana_terminal(14)
                 if self.erreur:
+                    self.erreur = False
                     # Aucune règle valide donc on avance jusqu'au newline
                     # On utilise la règle 19 avec une erreur dans simple_stmt
                     self.avance_newline()
@@ -204,6 +206,7 @@ class Parser:
         node_res.add_children(self.Ana_terminal(13)) # else
         node_res.add_children(self.Ana_terminal(5)) # :
         if self.erreur:
+            self.erreur = False
             node_res.add_children(self.Ana_suite(erreur=True))
         else:
             node_res.add_children(self.Ana_suite())
@@ -219,6 +222,7 @@ class Parser:
         node_res = Node("expr_or_prime")
         node_or = self.Ana_terminal(27) # or
         if self.erreur:
+            self.erreur = False
             node_res.add_children(Node("espilon"))
             return node_res
         else:
@@ -236,6 +240,7 @@ class Parser:
         node_res = Node("expr_and_prime")
         node_and = self.Ana_terminal(26) # and
         if self.erreur:
+            self.erreur = False
             node_res.add_children(Node("espilon"))
             return node_res
         else:
