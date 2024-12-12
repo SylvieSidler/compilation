@@ -17,6 +17,7 @@ def add(x,y,):
 print(add(2,3,))"""])
 tokens = lexer.automate_main()
 tokens.append(36)
+parser = Parser(tokens)
 print(tokens)
 parser.Ana_file()
 print(parser.res)
