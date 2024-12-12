@@ -216,7 +216,15 @@ class Parser:
         return node_res
     
     def Ana_expr_or_prime(self) :
-        pass
+        node_res = Node("expr_or_prime")
+        node_or = self.Ana_terminal(27) # or
+        if self.erreur:
+            node_res.add_children(Node("espilon"))
+            return node_res
+        else:
+            node_res.add_children(node_or)
+            node_res.add_children(self.Ana_expr_or())
+            return node_res
     
     def Ana_expr_and(self) :
         pass
