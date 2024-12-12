@@ -2,6 +2,41 @@ from Node import Node
 
 class Parser:
     
+    table_tokens = {
+        '\n': 0,
+        'def': 1,
+        '(': 2,
+        ')': 3,
+        ',': 4,
+        ':': 5,
+        'return': 6,
+        'print': 7,
+        'not': 8,
+        '[': 9,
+        ']': 10,
+        '=': 11,
+        'if': 12,
+        'else': 13,
+        'for': 14,
+        '+': 15,
+        '-': 16,
+        '*': 17,
+        '//': 18,
+        '%': 19,
+        '<': 20,
+        '>': 21,
+        '<=': 22,
+        '>=': 23,
+        '!=': 24,
+        '==': 25,
+        'and': 26,
+        'or': 27,
+        'True': 28,
+        'False': 29,
+        'None': 30,
+        'in' : 37
+    }
+    
     def __init__(self, tokens):
         self.tokens = tokens
         self.current = 0
@@ -617,13 +652,24 @@ class Parser:
             
 
     def Ana_terminal(self,terminal): #terminal est sous la forme d'un token
-        if type(self.tokens[self.current])==tuple :
-            token=self.tokens[self.current][0]
-        else :
-            token=self.tokens[self.current]
-        if token == terminal:
+        token = self.tokens[self.current]
+        if token == terminal or (type(token) == tuple and token[0] == terminal):
             self.avance()
-            return Node(terminal)
+            if token == 31:
+                return Node("BEGIN")
+            elif token == 32:
+                return Node("END")
+            elif token == 36:
+                return Node("EOF")
+            elif type(token) == tuple:
+                if token[0] == 33:
+                    return Node(f"Int: {token[1]}")
+                elif token[0] == 34:
+                    return Node(f"Str: {token[1]}")
+                elif token[0] == 35:
+                    return Node(f"Ident: {token[1]}")
+            else:
+                return Node(list(self.table_tokens.keys())[list(self.table_tokens.values()).index(token)])
         else:
             self.erreur=True
             return Node("ERREUR")
