@@ -653,7 +653,7 @@ class Parser:
             self.erreur=True
             return Node("ERREUR")
 
-# if __name__=='__main__':
+if __name__=='__main__':
     
     #parser = Parser([28,1])
     #print(parser.Ana_const())
@@ -762,6 +762,7 @@ class Parser:
     print(parser.Ana_terminal(32).value)
     print(parser.res)
     print(parser.erreur)
+    print(parser.erreur)
 
     # test Ana_X
 
@@ -769,6 +770,9 @@ class Parser:
     parser=Parser([(33,2),4,(33,3),4])
     p=parser.Ana_X()
     print(p) #ok, ne pas oublier qu'il faut mettre une virgule après : ex : 34,4,
+    print(parser.erreur)
+
+
 
     # test de Ana_simple_stmt
 
@@ -776,11 +780,28 @@ class Parser:
     parser=Parser([7,2,(33,5),3])
     p=parser.Ana_simple_stmt()
     print(p)
+    print(parser.erreur)
 
     parser=Parser([6,(33,5)])
     p=parser.Ana_simple_stmt()
     print(p)
+    print(parser.erreur)
 
     parser=Parser([(35,0),11,(33,5)])
     p=parser.Ana_simple_stmt()
     print(p)
+    print(parser.erreur)
+
+    parser=Parser([(35,0),36])
+    p=parser.Ana_simple_stmt()
+    print(p)
+    print(parser.erreur)
+
+    parser=Parser([(33,0),36])
+    p=parser.Ana_simple_stmt()
+    print(p)
+    print(parser.erreur)
+
+    # test de def
+
+    parser=Parser([])
