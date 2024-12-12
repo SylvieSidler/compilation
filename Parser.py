@@ -153,12 +153,12 @@ class Parser:
     def Ana_simple_stmt(self) :
         if self.tokens[self.current]==6:
             c1=self.Ana_terminal(6)
-            c2=self.Ana_expr_or
+            c2=self.Ana_expr_or()
             n=Node("simple_stmt")
             n.add_children(c1)
             n.add_children(c2)
             return n
-        elif type(self.tokens[self.current])==tuple and self.tokens[self.current][1]==35:
+        elif type(self.tokens[self.current])==tuple and self.tokens[self.current][1]==35 and self.tokens[self.current+1]==11:
             c1=self.Ana_terminal(35)
             c2=self.Ana_terminal(11)
             c3=self.Ana_expr_or()
@@ -190,7 +190,19 @@ class Parser:
                 return n
     
     def Ana_X(self) :
-        pass
+        c1=self.Ana_expr_or()
+        if self.erreur:
+            n=Node("X")
+            n.add_children(Node("epsilon"))
+            return n
+        else:
+            c2=self.Ana_terminal(4)
+            c3=self.Ana_X()
+            n=Node("X")
+            n.add_children(c1)
+            n.add_children(c2)
+            n.add_children(c3)
+            return n
     
     def Ana_A(self) : # sylvie
         """ A 	:   [<expr_or>]=<expr_or> (15)
@@ -469,7 +481,7 @@ class Parser:
             return n
                 
         else :
-            n = Node("145")
+            n = Node("mult_prime_epsilon")
             return n
     
     
@@ -521,7 +533,7 @@ class Parser:
             return n
                     
         else :
-            n = Node("154")
+            n = Node("expr_crochet_epsilon")
             return n
             
     
@@ -565,7 +577,7 @@ class Parser:
             return n
         
         else :
-            n = Node("159")
+            n = Node("C_epsilon")
             return n
     
     
