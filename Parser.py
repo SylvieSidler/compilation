@@ -661,6 +661,8 @@ class Parser:
                 return Node("END")
             elif token == 36:
                 return Node("EOF")
+            elif token == 0:
+                return Node("NEWLINE")
             elif type(token) == tuple:
                 if token[0] == 33:
                     return Node(f"Int: {token[1]}")
