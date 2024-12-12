@@ -196,6 +196,7 @@ class Parser:
             if self.erreur:
                 n=Node("X")
                 n.add_children(Node("epsilon"))
+                print("epsilon")
                 return n
             else:
                 c2=self.Ana_terminal(4)
@@ -204,6 +205,7 @@ class Parser:
                 n.add_children(c1)
                 n.add_children(c2)
                 n.add_children(c3)
+                print("expr_or")
                 return n
     
     def Ana_A(self) : # sylvie
@@ -762,5 +764,16 @@ if __name__=='__main__':
     print(parser.Ana_terminal(32).value)
     print(parser.res)
     print(parser.erreur)
-    
-    
+
+    # test Ana_X
+
+    print("test X")
+    parser=Parser([(33,2),4,(33,3)])
+    p=parser.Ana_X()
+    print(p.value)
+    for c in p.children:
+        if type(c)==Node:
+            print(c.value)
+        else :
+            print(c)
+    # print(p.children)
