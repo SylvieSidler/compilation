@@ -78,6 +78,7 @@ class Parser:
             n.add_children(c8)
             return n
         else:
+            #valeur de erreur ?
             n=Node("<def>")
             n.add_children(Node("epsilon"))
             return n
@@ -757,14 +758,29 @@ class Parser:
     
     #test Ana_terminal
     
-    # parser = Parser([(33,2)])
-    # print(parser.Ana_terminal(32).value)
-    # print(parser.res)
-    # print(parser.erreur)
-# 
-    #test Ana_X
-# 
-    # print("test X")
-    # parser=Parser([(33,2),4,(33,3),4])
-    # p=parser.Ana_X()
-    # print(p) #ok, ne pas oublier qu'il faut mettre une virgule après : ex : 34,4,
+    parser = Parser([(33,2)])
+    print(parser.Ana_terminal(32).value)
+    print(parser.res)
+    print(parser.erreur)
+
+    # test Ana_X
+
+    print("test X")
+    parser=Parser([(33,2),4,(33,3),4])
+    p=parser.Ana_X()
+    print(p) #ok, ne pas oublier qu'il faut mettre une virgule après : ex : 34,4,
+
+    # test de Ana_simple_stmt
+
+    print("test de Ana_simple_stmt")
+    parser=Parser([7,2,(33,5),3])
+    p=parser.Ana_simple_stmt()
+    print(p)
+
+    parser=Parser([6,(33,5)])
+    p=parser.Ana_simple_stmt()
+    print(p)
+
+    parser=Parser([(35,0),11,(33,5)])
+    p=parser.Ana_simple_stmt()
+    print(p)
