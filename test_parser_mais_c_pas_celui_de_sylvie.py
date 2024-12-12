@@ -8,5 +8,15 @@ tokens = lexer.automate_main()
 tokens.append(36)
 print(tokens)
 parser = Parser(tokens)
-node = parser.Ana_file()
+parser.Ana_file()
+# print(parser.res)
+
+lexer = Lexer([c for c in """
+def add(x,y,):
+    return x+y
+print(add(2,3,))"""])
+tokens = lexer.automate_main()
+tokens.append(36)
+print(tokens)
+parser.Ana_file()
 print(parser.res)

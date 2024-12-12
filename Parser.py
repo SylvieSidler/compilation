@@ -19,38 +19,13 @@ class Parser:
     def Ana_file(self):
         # if not self.erreur:
         # TODO : gérer l'erreur ? l'erreur est gérée dans le prog principal ou ici ?
+        self.res = Node("file")
         if self.tokens[self.current]==0:
-            
-            c1=self.Ana_terminal(0)
-            c2=self.Ana_def()
-            c3=self.Ana_stmt()
-            c4=self.Ana_stmts()
-            c5=self.Ana_terminal(36)
-            if self.erreur :
-                self.res=Node("ERROR")
-            else:
-                self.res=Node("file")
-                self.res.add_children(c1)
-                self.res.add_children(c2)
-                self.res.add_children(c3)
-                self.res.add_children(c4)
-                self.res.add_children(c5)
-        else:
-            c1=self.Ana_def()
-            if self.erreur:
-                self.res=Node("ERROR")
-            else:
-                self.res=Node("file")
-                c2=self.Ana_stmt()
-                c3=self.Ana_stmts()
-                c4=self.Ana_terminal(36)
-                if self.erreur:
-                    self.res=Node("ERREUR")
-                else:
-                    self.res.add_children(c1)
-                    self.res.add_children(c2)
-                    self.res.add_children(c3)
-                    self.res.add_children(c4)
+            self.res.add_children(self.Ana_terminal(0))
+        self.res.add_children(self.Ana_def())
+        self.res.add_children(self.Ana_stmt())
+        self.res.add_children(self.Ana_stmts())
+        self.res.add_children(self.Ana_terminal(36))
         return
 
         
