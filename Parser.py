@@ -234,7 +234,6 @@ class Parser:
             node_res.add_children(self.Ana_stmt())
             node_res.add_children(self.Ana_stmts())
         else:
-            self.avance()
             node_res = Node("stmts")
             node_res.add_children(Node("espilon"))
         return node_res
@@ -297,6 +296,7 @@ class Parser:
         node_res.add_children(self.Ana_terminal(13)) # else
         node_res.add_children(self.Ana_terminal(5)) # :
         if self.erreur:
+            self.erreur = False
             node_res = Node("B")
             node_res.add_children(Node("epsilon"))
             return node_res
