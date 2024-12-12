@@ -84,16 +84,50 @@ class Parser:
     def Ana_expr_and_prime(self) :
         pass
         
-    def Ana_expr_not(self) :
-        pass
+    def Ana_expr_not(self) : 
+        """< expr_not >   :  < expr_comp > (30)
+                        |   not < expr_not > (31)
+        """
+        if self.erreur == False :
+            if self.tokens[self.current] == 8 : # not 
+                self.Ana_terminal(8)
+                self.Ana_expr_not()
+                self.res.append(131)
+            else : 
+                self.Ana_expr_comp() 
+                self.res.append(130)
+        return 
     
     def Ana_expr_comp(self) :
-        pass
+        """<expr_comp>  :  <exrp_add><expr_comp’> (32)"""
+        if self.erreur == False :
+            self.Ana_expr_add()
+            self.Ana_expr_comp()
+            self.res.append(132)
+        return
         
-    def Ana_expr_comp_prime(self) :
+    def Ana_expr_comp_prime(self) :    
+        """<expr_comp’> :   ^ (33)
+	                    |   <E <expr_comp> (34)
+	                    |   >E <expr_comp> (35)
+                        |   != <expr_comp> (36)
+                        |   == <expr_comp> (37)
+        """
+
         pass
-    
+
+    def Ana_E(self) :
+        """ E 	: 	= (38)
+                | 	^ (39)
+        """
+        
+        pass
+
+
     def Ana_expr_add(self) :
+        """ <expr_add>  :   <expr_mult><expr_add’> (40) 
+        """
+
         pass
     
     def Ana_expr_add_prime(self) :
