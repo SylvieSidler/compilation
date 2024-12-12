@@ -88,7 +88,6 @@ class Parser:
             n.add_children(c8)
             return n
         else:
-            #valeur de erreur ?
             n=Node("<def>")
             n.add_children(Node("epsilon"))
             return n
@@ -827,4 +826,12 @@ if __name__=='__main__':
 
     # test de def
 
-    parser=Parser([])
+    parser=Parser([36])
+    p=parser.Ana_def()
+    print(p)
+    print(parser.erreur)
+
+    parser=Parser([1,(35,0),2,3,5,7,2,(33,2),3,0,36])
+    p=parser.Ana_def()
+    print(p)
+    print(parser.erreur)
