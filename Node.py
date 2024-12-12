@@ -22,7 +22,7 @@ class Node:
     def __str__(self):
         """Returns a string representation of the tree structure."""
         indentation = "  " * self.level
-        result = f"{indentation}- {self.value}\n"
+        result = f"{indentation}{self.level}. {self.value}\n"
         for child in self.children:
             if child is not None:
                 child.level = self.level + 1

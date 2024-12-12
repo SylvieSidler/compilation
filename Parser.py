@@ -348,7 +348,7 @@ class Parser:
         """< expr_comp>  :  < exrp_add> < expr_comp’> (32)"""
         node32 = Node(32)
         node32.add_children(self.Ana_expr_add())
-        node32.add_children(self.Ana_expr_comp())
+        node32.add_children(self.Ana_expr_comp_prime())
         if self.erreur == True : # erreur true pdt enfants
             return Node("ERROR")
         return node32
