@@ -20,7 +20,21 @@ class Parser:
         pass
     
     def Ana_P(self) :
-        pass
+        """ P   :   <ident>, P (regle n° 5)
+	            |	^ (regle n° 6)
+        """
+        if (self.erreur==False) :
+            if (self.tokens[self.current]==)
+                    self.Ana_term("ident")
+                    self.Ana_term(",")
+                    self.Ana_P()
+                    self.res.append(105) 
+            elif (self.tokens[self.current] == ) :  # différents cas pour epsilon 
+                # TODO
+                pass
+            else :
+                erreur = True
+        return
     
     def Ana_suite(self) :
         pass
