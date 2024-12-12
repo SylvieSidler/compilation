@@ -89,18 +89,19 @@ class Parser:
         """ P   :   <ident>, P (regle n° 5)
 	            |	^ (regle n° 6)
         """
-        if (type(self.tokens[self.current])==tuple) and (self.tokens[self.current][0] == 35) : # ident -> tuple (35, id_ident)
-            node5 = Node("P")
-            node5.add_children(self.Ana_terminal(35))
-            node5.add_children(self.Ana_terminal(4))
-            node5.add_children(self.Ana_P())
-            if self.erreur == True : # erreur true pdt enfants
-                return Node("ERROR")
-            return  node5
-        else : # epsilon
-            nodeEpsilon = Node("epsilon")
-            return nodeEpsilon
-        return
+        if not self.erreur:
+            if (type(self.tokens[self.current])==tuple) and (self.tokens[self.current][0] == 35) : # ident -> tuple (35, id_ident)
+                node5 = Node("P")
+                node5.add_children(self.Ana_terminal(35))
+                node5.add_children(self.Ana_terminal(4))
+                node5.add_children(self.Ana_P())
+                if self.erreur == True : # erreur true pdt enfants
+                    return Node("ERROR")
+                return  node5
+            else : # epsilon
+                nodeEpsilon = Node("epsilon")
+                return nodeEpsilon
+            return
     
     def Ana_suite(self, erreur=False):
         if erreur:
@@ -190,38 +191,40 @@ class Parser:
                 return n
     
     def Ana_X(self) :
-        c1=self.Ana_expr_or()
-        if self.erreur:
-            n=Node("X")
-            n.add_children(Node("epsilon"))
-            return n
-        else:
-            c2=self.Ana_terminal(4)
-            c3=self.Ana_X()
-            n=Node("X")
-            n.add_children(c1)
-            n.add_children(c2)
-            n.add_children(c3)
-            return n
+        if not self.erreur:
+            c1=self.Ana_expr_or()
+            if self.erreur:
+                n=Node("X")
+                n.add_children(Node("epsilon"))
+                return n
+            else:
+                c2=self.Ana_terminal(4)
+                c3=self.Ana_X()
+                n=Node("X")
+                n.add_children(c1)
+                n.add_children(c2)
+                n.add_children(c3)
+                return n
     
     def Ana_A(self) : # sylvie
         """ A 	:   [<expr_or>]=<expr_or> (15)
                 | 	^ (16)
         """
-        if self.tokens[self.current] == 9 : 
-            node115 = Node("<A>")
-            node115.add_children(self.Ana_terminal(9)) # [
-            node115.add_children(self.Ana_expr_or())
-            node115.add_children(self.Ana_terminal(10)) # ] TODO si erreurs ?
-            node115.add_children(self.Ana_terminal(11)) # =
-            node115.add_children(self.Ana_expr_or())
-            if self.erreur == True : # erreur true pdt enfants
-                return Node("ERROR")
-            return node115
-        else : # si espilon 
-            nodeEpsilon = Node("epsilon")
-            return nodeEpsilon
-        return 
+        if not self.erreur:
+            if self.tokens[self.current] == 9 : 
+                node115 = Node("<A>")
+                node115.add_children(self.Ana_terminal(9)) # [
+                node115.add_children(self.Ana_expr_or())
+                node115.add_children(self.Ana_terminal(10)) # ] TODO si erreurs ?
+                node115.add_children(self.Ana_terminal(11)) # =
+                node115.add_children(self.Ana_expr_or())
+                if self.erreur == True : # erreur true pdt enfants
+                    return Node("ERROR")
+                return node115
+            else : # si espilon 
+                nodeEpsilon = Node("epsilon")
+                return nodeEpsilon
+            return 
     
     def Ana_stmts(self) :
         node_stmt = self.Ana_stmt()
