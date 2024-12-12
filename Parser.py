@@ -171,13 +171,13 @@ class Parser:
             n.add_children(self.Ana_expr_mult())
             return n
                 
-        else if self.tokens[self.current] == 18 :
+        elif self.tokens[self.current] == 18 :
             n = Node(147)
             n.add_children(self.Ana_terminal(18))
             n.add_children(self.Ana_expr_mult())
             return n
 
-        else if self.tokens[self.current] == 19 :
+        elif self.tokens[self.current] == 19 :
             n = Node(148)
             n.add_children(self.Ana_terminal(19))
             n.add_children(self.Ana_expr_mult())
@@ -246,7 +246,7 @@ class Parser:
             n.add_children(self.Ana_const())
             return n
                 
-        else if self.tokens[self.current] == 9 :
+        elif self.tokens[self.current] == 9 :
             n = Node(157)
             n.add_children(self.Ana_terminal(9))
             n.add_children(self.Ana_X())
