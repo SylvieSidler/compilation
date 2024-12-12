@@ -24,14 +24,14 @@ class Parser:
 	            |	^ (regle n° 6)
         """
         if (self.erreur==False) :
-            if (self.tokens[self.current]==)
-                    self.Ana_term("ident")
-                    self.Ana_term(",")
+            if self.tokens[self.current] == 35 :
+                    self.Ana_terminal(35)
+                    self.Ana_terminal(4)
                     self.Ana_P()
                     self.res.append(105) 
-            elif (self.tokens[self.current] == ) :  # différents cas pour epsilon 
-                # TODO
-                pass
+            # pour epsilon on lit la parenthese de la regle 3
+            elif (self.tokens[self.current] == 3) : 
+                self.res.append(106)
             else :
                 erreur = True
         return
