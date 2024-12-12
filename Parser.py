@@ -344,7 +344,10 @@ class Parser:
         pass
     
     def Ana_expr_mult(self) :
-        pass
+        node_res = Node("expr_mult")
+        node_res.add_children(self.Ana_expr_neg())
+        node_res.add_children(self.Ana_expr_mult_prime())
+        return node_res
         
         
     def Ana_expr_mult_prime(self) :
