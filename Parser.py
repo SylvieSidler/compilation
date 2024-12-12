@@ -467,11 +467,6 @@ class Parser:
                 n.add_children(self.Ana_terminal(35))
                 n.add_children(self.Ana_C())
                 return n
-            
-            else :
-                m = Node("ERREUR")
-                self.erreur = True
-                return m
                     
         else :
             n = Node("155")
@@ -524,11 +519,6 @@ class Parser:
                 n.add_children(self.Ana_terminal(34))
                 return n
 
-            else :
-                m = Node("ERREUR")
-                self.erreur = True
-                return m
-            
         else :
             m = Node("ERREUR")
             self.erreur = True
