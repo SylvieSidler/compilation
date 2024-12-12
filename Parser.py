@@ -64,7 +64,7 @@ class Parser:
             c4=self.Ana_P()
             c5=self.Ana_terminal(3)
             c6=self.Ana_terminal(5)
-            if self.error:
+            if self.erreur:
                 c7=self.Ana_suite(erreur=True)
             else:
                 c7=self.Ana_suite()
