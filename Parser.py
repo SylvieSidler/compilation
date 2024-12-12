@@ -1,9 +1,11 @@
+from Node import Node
+
 class Parser:
     
     def Parser(self, tokens):
         self.tokens = tokens
         self.current = 0
-        self.res = []
+        self.res = Node()
         self.erreur = False
         
     def avance(self):
@@ -28,7 +30,21 @@ class Parser:
         pass
     
     def Ana_P(self) :
-        pass
+        """ P   :   <ident>, P (regle n° 5)
+	            |	^ (regle n° 6)
+        """
+        if (self.erreur==False) :
+            if self.tokens[self.current] == 35 :
+                    self.Ana_terminal(35)
+                    self.Ana_terminal(4)
+                    self.Ana_P()
+                    self.res.append(105) 
+            # pour epsilon on lit la parenthese de la regle 3
+            elif (self.tokens[self.current] == 3) : 
+                self.res.append(106)
+            else :
+                erreur = True
+        return
     
     def Ana_suite(self) :
         pass
