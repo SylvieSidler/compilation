@@ -36,3 +36,13 @@ tokens.append(36)
 parser = Parser(tokens)
 parser.Ana_file()
 # print(parser.res)
+
+
+lexer = Lexer([c for c in """
+for i in [1,2,3,] : print(i)
+"""])
+tokens = lexer.automate_main()
+tokens.append(36)
+parser = Parser(tokens)
+parser.Ana_file()
+print(parser.res)

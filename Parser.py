@@ -148,7 +148,7 @@ class Parser:
                         self.erreur = False
                         # On avance jusqu'au prochain newline pour reprendre le parcours à la ligne suivante
                         self.avance_newline()
-                    node_res.add_children(node_newline)
+                    node_res.add_children(self.Ana_terminal(0))
                     return node_res
             else:
                 # Règle 8
