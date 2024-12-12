@@ -76,11 +76,14 @@ class Parser:
     def Ana_expr_mult_prime(self) :
         if (not erreur) :
             if self == 17 :
-                res.append(46)
+                res.append(17)
+                res.append(146)
             if self == 18 :
-                res.append(47)
+                res.append(18)
+                res.append(147)
             if self == 19 :
-                res.append(48)
+                res.append(19)
+                res.append(148)
         
         # gérer epsilon
         pass
