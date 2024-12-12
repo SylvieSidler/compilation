@@ -1,49 +1,36 @@
 from Parser import Parser
 
-### ANA_P
 
-print("\n--- Simple") # OK
-p = Parser()
-p.Parser([(35,2),4])
-n = p.Ana_P()
-print("axiome :", n.value)
-print("enfant.s direct.s :", n.children)
-print("erreur =", p.erreur)
+### Ana_def et Ana_P
+"""<def>    :	def <ident> (P) : <suite> <def> (3)
+	        |	^ (4)
 
-print("\n--- double") # FIXME  
-p = Parser()
-p.Parser([(35,2),4,(35,3),4])
-n = p.Ana_P()
-print("axiome :", n.value)
-print("enfant.s direct.s :", n.children)
-print("erreur =", p.erreur)
-
-print("\n--- erreur ident") #FIXME
-p = Parser()
-p.Parser([(35,2),4,4])
-n = p.Ana_P()
-print("axiome :", n.value)
-print("enfant.s direct.s :", n.children)
-print("erreur =", p.erreur)
-
-print("\n--- erreur virgule au milieu") # OK
-p = Parser()
-p.Parser([(35,2),(35,3),4])
-n = p.Ana_P()
-print("axiome :", n.value)
-print("enfant.s direct.s :", n.children)
-print("erreur =", p.erreur)
-
-print("\n--- Liste vide") #FIXME
-p = Parser()
-p.Parser([])
-n = p.Ana_P()
-print("axiome :", n.value)
-print("enfant.s direct.s :", n.children)
-print("erreur =", p.erreur)
-
-""" 
-Ana_P(self) : 
-    P   :   <ident>, P (regle n° 5)
-        |	^ (regle n° 6)
+        P   :   <ident>, P (5)
+            |	^ (6)
 """
+print("Ana_def")
+print("--- Simple")
+p = Parser([1,(35,2),2, (35,2),4, 3,5])
+n = p.Ana_def()
+print("arbre :\n",n)
+
+print("--- double")
+p = Parser([1,(35,2),2, (35,2),4,(35,3),4, 3,5])
+n = p.Ana_def()
+print("arbre :\n",n)
+
+print("--- erreur P virgule manquante")
+p = Parser([1,(35,2),2, (35,2),(35,3),4, 3,5])
+n = p.Ana_def()
+print("arbre :\n",n)
+
+print("--- pas d'args (P -> epsilon)")
+p = Parser([1,(35,2),2, 3,5])
+n = p.Ana_def()
+print("arbre :\n",n)
+
+print("\n--- erreur identificateur") 
+p = Parser([1,(35,2),2, (35,2),4,4, 3,5])
+n = p.Ana_def()
+print("arbre :\n",n)
+

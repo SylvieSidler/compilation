@@ -78,7 +78,7 @@ class Parser:
             n.add_children(c6)
             n.add_children(c7)
             n.add_children(c8)
-            return
+            return n
         else:
             n=Node("<def>")
             n.add_children(Node("epsilon"))
@@ -91,7 +91,7 @@ class Parser:
         """
         if not self.erreur:
             if (type(self.tokens[self.current])==tuple) and (self.tokens[self.current][0] == 35) : # ident -> tuple (35, id_ident)
-                node5 = Node("P")
+                node5 = Node("<P>")
                 node5.add_children(self.Ana_terminal(35))
                 node5.add_children(self.Ana_terminal(4))
                 node5.add_children(self.Ana_P())
