@@ -24,7 +24,7 @@ class Parser:
 	            |	^ (regle n° 6)
         """
         if (self.erreur==False) :
-            if self.tokens[self.current] == 35 :
+            if (self.tokens[self.current] == 35) :
                     self.Ana_terminal(35)
                     self.Ana_terminal(4)
                     self.Ana_P()
@@ -33,7 +33,7 @@ class Parser:
             elif (self.tokens[self.current] == 3) : 
                 self.res.append(106)
             else :
-                erreur = True
+                self.erreur = True
         return
     
     def Ana_suite(self) :
@@ -46,7 +46,22 @@ class Parser:
         pass
     
     def Ana_A(self) :
-        pass
+        """ A 	:   [<expr_or>]=<expr_or> (15)
+                | 	^ (16)
+        """
+        if self.erreur == False :
+            if self.tokens[self.current] == 9 : 
+                self.Ana_terminal(9)
+                self.Ana_expr_or()
+                self.Ana_terminal(10)
+                self.Ana_terminal(11)
+                self.Ana_expr_or()
+                self.res.append(115)
+            if self.tokens[self.current] == 0 : # Newline esr lu en 7 ou 19 si espilon à 16
+                self.res.append(116)
+            else : 
+                self.erreur = True
+        return 
     
     def Ana_stmts(self) :
         pass
