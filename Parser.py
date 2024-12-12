@@ -46,7 +46,7 @@ class Parser:
 	            |	^ (regle n° 6)
         """
         if (self.erreur==False) :
-            if self.tokens[self.current] == 35 :
+            if (self.tokens[self.current] == 35) :
                     self.Ana_terminal(35)
                     self.Ana_terminal(4)
                     self.Ana_P()
@@ -55,7 +55,7 @@ class Parser:
             elif (self.tokens[self.current] == 3) : 
                 self.res.append(106)
             else :
-                erreur = True
+                self.erreur = True
         return
     
     def Ana_suite(self) :
@@ -68,11 +68,31 @@ class Parser:
         pass
     
     def Ana_A(self) :
-        pass
+        """ A 	:   [<expr_or>]=<expr_or> (15)
+                | 	^ (16)
+        """
+        if self.erreur == False :
+            if self.tokens[self.current] == 9 : 
+                self.Ana_terminal(9)
+                self.Ana_expr_or()
+                self.Ana_terminal(10)
+                self.Ana_terminal(11)
+                self.Ana_expr_or()
+                self.res.append(115)
+            if self.tokens[self.current] == 0 : # Newline esr lu en 7 ou 19 si espilon à 16
+                self.res.append(116)
+            else : 
+                self.erreur = True
+        return 
     
     def Ana_stmts(self) :
-        pass
-    
+        if not self.erreur:
+            self.Ana_stmt()
+            if self.erreur:
+                return # On est sur le espilon de stmts
+            else:
+                self.Ana_stmts()
+                
     def Ana_stmt(self) :
         pass
     
@@ -91,16 +111,50 @@ class Parser:
     def Ana_expr_and_prime(self) :
         pass
         
-    def Ana_expr_not(self) :
-        pass
+    def Ana_expr_not(self) : 
+        """< expr_not >   :  < expr_comp > (30)
+                        |   not < expr_not > (31)
+        """
+        if self.erreur == False :
+            if self.tokens[self.current] == 8 : # not 
+                self.Ana_terminal(8)
+                self.Ana_expr_not()
+                self.res.append(131)
+            else : 
+                self.Ana_expr_comp() 
+                self.res.append(130)
+        return 
     
     def Ana_expr_comp(self) :
-        pass
+        """<expr_comp>  :  <exrp_add><expr_comp’> (32)"""
+        if self.erreur == False :
+            self.Ana_expr_add()
+            self.Ana_expr_comp()
+            self.res.append(132)
+        return
         
-    def Ana_expr_comp_prime(self) :
+    def Ana_expr_comp_prime(self) :    
+        """<expr_comp’> :   ^ (33)
+	                    |   <E <expr_comp> (34)
+	                    |   >E <expr_comp> (35)
+                        |   != <expr_comp> (36)
+                        |   == <expr_comp> (37)
+        """
+
         pass
-    
+
+    def Ana_E(self) :
+        """ E 	: 	= (38)
+                | 	^ (39)
+        """
+        
+        pass
+
+
     def Ana_expr_add(self) :
+        """ <expr_add>  :   <expr_mult><expr_add’> (40) 
+        """
+
         pass
     
     def Ana_expr_add_prime(self) :
