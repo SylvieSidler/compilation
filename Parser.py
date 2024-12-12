@@ -51,8 +51,13 @@ class Parser:
         pass
     
     def Ana_stmts(self) :
-        pass
-    
+        if not self.erreur:
+            self.Ana_stmt()
+            if self.erreur:
+                return # On est sur le espilon de stmts
+            else:
+                self.Ana_stmts()
+                
     def Ana_stmt(self) :
         pass
     
