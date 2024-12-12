@@ -481,7 +481,7 @@ class Parser:
             return n
                 
         else :
-            n = Node("145")
+            n = Node("mult_prime_epsilon")
             return n
     
     
@@ -533,7 +533,7 @@ class Parser:
             return n
                     
         else :
-            n = Node("154")
+            n = Node("expr_crochet_epsilon")
             return n
             
     
@@ -577,7 +577,7 @@ class Parser:
             return n
         
         else :
-            n = Node("159")
+            n = Node("C_epsilon")
             return n
     
     
