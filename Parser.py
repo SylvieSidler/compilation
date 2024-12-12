@@ -653,7 +653,7 @@ class Parser:
             self.erreur=True
             return Node("ERREUR")
 
-# if __name__=='__main__':
+if __name__=='__main__':
     
     #parser = Parser([28,1])
     #print(parser.Ana_const())
