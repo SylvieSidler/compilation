@@ -191,7 +191,7 @@ class Parser:
             n.add_children(c3)
             n.add_children(c4)
             return n
-        else: # Pourquoi c'est pas LL de beaucoup ?
+        else:
             c1=self.Ana_expr_or()
             c2=self.Ana_A()
             if self.erreur:
