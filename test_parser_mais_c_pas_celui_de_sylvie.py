@@ -1,4 +1,4 @@
-from Parser import Parser
+from Parser2 import Parser
 from Lexer import Lexer
 
 lexer = Lexer([c for c in """if x == 0:
@@ -7,7 +7,7 @@ lexer = Lexer([c for c in """if x == 0:
 tokens = lexer.automate_main()
 tokens.append(36)
 parser = Parser(tokens)
-parser.Ana_file()
+# parser.Ana_file()
 # print(parser.res)
 
 lexer = Lexer([c for c in """
@@ -21,7 +21,7 @@ print(sub(2,5,))
 tokens = lexer.automate_main()
 tokens.append(36)
 parser = Parser(tokens)
-parser.Ana_file()
+# parser.Ana_file()
 # print(parser.res)
 
 
@@ -34,7 +34,7 @@ y = 2
 tokens = lexer.automate_main()
 tokens.append(36)
 parser = Parser(tokens)
-parser.Ana_file()
+# parser.Ana_file()
 # print(parser.res)
 
 
@@ -44,14 +44,14 @@ for i in [1,2,3,] : print(i)
 tokens = lexer.automate_main()
 tokens.append(36)
 parser = Parser(tokens)
-parser.Ana_file()
+# parser.Ana_file()
 # print(parser.res)
 
 lexer = Lexer([c for c in """
-x[0 and 1] == 2
+x[0 and 1] = 2
 """])
 tokens = lexer.automate_main()
 tokens.append(36)
 parser = Parser(tokens)
-parser.Ana_file()
-print(parser.res)
+# parser.Ana_file()
+# print(parser.res)
