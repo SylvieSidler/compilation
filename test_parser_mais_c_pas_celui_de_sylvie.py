@@ -1,4 +1,4 @@
-from Parser2 import Parser
+from Parser import Parser
 from Lexer import Lexer
 
 lexer = Lexer([c for c in """if x == 0:
@@ -58,7 +58,7 @@ parser = Parser(tokens)
 
 
 lexer = Lexer([c for c in """
- 2 == x[0 and 1]
+x[0 and 1] == 2
 """])
 tokens = lexer.automate_main()
 tokens.append(36)
