@@ -63,7 +63,6 @@ class Parser:
         self.res.add_children(self.Ana_terminal(36))
         return
 
-        
     def Ana_def(self) :
         if self.tokens[self.current]==1:
             c1=self.Ana_terminal(1)
@@ -171,7 +170,7 @@ class Parser:
             n.add_children(c1)
             n.add_children(c2)
             return n
-        elif type(self.tokens[self.current])==tuple and self.tokens[self.current][0]==35 and self.tokens[self.current+1]==11 and self.tokens[self.current+2]!=11: #gérer les index out of bound possibles en cas d'erreur, en fait ce serait token 25 si il y avait 2 =
+        elif type(self.tokens[self.current])==tuple and self.tokens[self.current][0]==35 and self.tokens[self.current+1]==11: #gérer les index out of bound possibles en cas d'erreur, en fait ce serait token 25 si il y avait 2 =
             c1=self.Ana_terminal(35)
             c2=self.Ana_terminal(11)
             c3=self.Ana_expr_crochet()
@@ -192,41 +191,23 @@ class Parser:
             n.add_children(c4)
             return n
         else:
-            c1=self.Ana_expr_or()
-            c2=self.Ana_A()
-            c3=self.Ana_A_prime()
+            c1=self.Ana_expr_crochet()
             if self.erreur:
                 return Node("ERREUR")
             else:
                 n=Node("simple_stmt")
                 n.add_children(c1)
-                n.add_children(c2)
-                n.add_children(c3)
                 return n
     
     def Ana_A(self):
         if not self.erreur:
-            if self.tokens[self.current]==9:
-                n=Node("A")
-                n.add_children(self.Ana_terminal(9))
-                n.add_children(self.Ana_expr_crochet())
-                n.add_children(self.Ana_terminal(10))
-                n.add_children(self.Ana_crochet())
-                return n
-            else:
-                n=Node("A")
-                n.add_children(Node("epsilon"))
-                return n
-            
-    def Ana_A_prime(self):
-        if not self.erreur:
             if self.tokens[self.current]==11:
-                n=Node("A_prime")
+                n=Node("A")
                 n.add_children(self.Ana_terminal(11))
                 n.add_children(self.Ana_expr_crochet())
                 return n
             else:
-                n=Node("A_prime")
+                n=Node("A")
                 n.add_children(Node("epsilon"))
                 return n
 
@@ -246,26 +227,6 @@ class Parser:
                 n.add_children(c2)
                 n.add_children(c3)
                 return n
-    
-    # def Ana_A(self) : # sylvie
-    #     """ A 	:   [<expr_or>]=<expr_or> (15)
-    #             | 	^ (16)
-    #     """
-    #     if not self.erreur:
-    #         if self.tokens[self.current] == 9 : 
-    #             node115 = Node("<A>")
-    #             node115.add_children(self.Ana_terminal(9)) # [
-    #             node115.add_children(self.Ana_expr_or())
-    #             node115.add_children(self.Ana_terminal(10)) # ] TODO si erreurs ?
-    #             node115.add_children(self.Ana_terminal(11)) # =
-    #             node115.add_children(self.Ana_expr_or())
-    #             if self.erreur == True : # erreur true pdt enfants
-    #                 return Node("ERROR")
-    #             return node115
-    #         else : # si espilon 
-    #             nodeEpsilon = Node("epsilon")
-    #             return nodeEpsilon
-    #         return 
     
     def Ana_stmts(self) :
         if self.tokens[self.current] in [2, 6, 7, 8, 9, 12, 14, 16, 28, 29, 30] or (type(self.tokens[self.current]) == tuple and self.tokens[self.current][0] in [33, 34, 35]):
@@ -342,16 +303,6 @@ class Parser:
         else:
             node_res.add_children(self.Ana_suite())
         return node_res
-    
-    # def Ana_expr_crochet_force(self):
-    #     if not self.erreur:
-    #         n=Node("expr_crochet_force")
-    #         n.add_children(self.Ana_expr_or())
-    #         n.add_children(self.Ana_terminal(9))
-    #         n.add_children(self.Ana_expr_crochet())
-    #         n.add_children(self.Ana_terminal(10))
-    #         n.add_children(self.Ana_crochet())
-    #         return n
 
     def Ana_expr_crochet(self):
         if not self.erreur:
@@ -367,13 +318,28 @@ class Parser:
                 n.add_children(self.Ana_terminal(9))
                 n.add_children(self.Ana_expr_crochet())
                 n.add_children(self.Ana_terminal(10))
-                n.add_children(self.Ana_crochet())
+                n.add_children(self.Ana_crochet_prime())
+                n.add_children(self.Ana_A())
                 return n
             else:
                 n=Node("crochet")
                 n.add_children(Node("epsilon"))
                 return n
     
+    def Ana_crochet_prime(self):
+        if not self.erreur:
+            if self.tokens[self.current]==9:
+                n=Node("crochet")
+                n.add_children(self.Ana_terminal(9))
+                n.add_children(self.Ana_expr_crochet())
+                n.add_children(self.Ana_terminal(10))
+                n.add_children(self.Ana_crochet_prime())
+                return n
+            else:
+                n=Node("crochet")
+                n.add_children(Node("epsilon"))
+                return n
+
     def Ana_expr_or(self) :
         if not self.erreur :
             node_res = Node("expr_or")
@@ -583,27 +549,6 @@ class Parser:
                 n.add_children(self.Ana_expr_parenthese())
                 return n
             
-    
-    # def Ana_expr_parenthese(self) :
-    #     if not self.erreur :
-    #         if self.tokens[self.current] == 2 :
-    #             n = Node("PARENTHESE")
-    #             n.add_children(self.Ana_terminal(2))
-    #             n.add_children(self.Ana_expr_crochet())
-    #             if self.tokens[self.current] == 3 :
-    #                 n.add_children(self.Ana_terminal(3))
-    #             else :
-    #                 m = Node("ERREUR")
-    #                 self.erreur = True
-    #                 return m
-    #             n.add_children(self.Ana_expr_crochet())
-    #             return n
-                
-    #         else :
-    #             n = Node("expr_parenthese")
-    #             n.add_children(self.Ana_expr())
-    #             n.add_children(self.Ana_expr_crochet())
-    #             return n
     def Ana_expr_parenthese(self):
         if not self.erreur:
             if self.tokens[self.current]==2:
@@ -616,26 +561,7 @@ class Parser:
                 n=Node("expr_parenthese")
                 n.add_children(self.Ana_expr())
                 return n
-    
-    # def Ana_expr_crochet(self) :
-    #     if not self.erreur :
-    #         if self.tokens[self.current] == 9 :
-    #             n = Node("CROCHET")
-    #             n.add_children(self.Ana_terminal(9))
-    #             n.add_children(self.Ana_expr_or())
-    #             if self.tokens[self.current] == 10 :
-    #                 n.add_children(self.Ana_terminal(10))
-    #             else :
-    #                 m = Node("ERREUR")
-    #                 self.erreur = True
-    #                 return m
-    #             return n
-                        
-    #         else :
-    #             n = Node("expr_crochet_epsilon")
-    #             return n
-            
-    
+             
     def Ana_expr(self) :
         if not self.erreur :
             if self.tokens[self.current] == 9 :
