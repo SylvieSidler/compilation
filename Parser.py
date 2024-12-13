@@ -193,9 +193,7 @@ class Parser:
             return n
         else: # Pourquoi c'est pas LL de beaucoup ?
             c1=self.Ana_expr_or()
-            # print(c1)
             c2=self.Ana_A()
-            # print(c2)
             if self.erreur:
                 return Node("ERREUR")
             else:
