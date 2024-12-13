@@ -191,41 +191,23 @@ class Parser:
             n.add_children(c4)
             return n
         else:
-            c1=self.Ana_expr_or()
-            c2=self.Ana_A()
-            c3=self.Ana_A_prime()
+            c1=self.Ana_expr_crochet()
             if self.erreur:
                 return Node("ERREUR")
             else:
                 n=Node("simple_stmt")
                 n.add_children(c1)
-                n.add_children(c2)
-                n.add_children(c3)
                 return n
     
     def Ana_A(self):
         if not self.erreur:
-            if self.tokens[self.current]==9:
-                n=Node("A")
-                n.add_children(self.Ana_terminal(9))
-                n.add_children(self.Ana_expr_crochet())
-                n.add_children(self.Ana_terminal(10))
-                n.add_children(self.Ana_crochet())
-                return n
-            else:
-                n=Node("A")
-                n.add_children(Node("epsilon"))
-                return n
-            
-    def Ana_A_prime(self):
-        if not self.erreur:
             if self.tokens[self.current]==11:
-                n=Node("A_prime")
+                n=Node("A")
                 n.add_children(self.Ana_terminal(11))
                 n.add_children(self.Ana_expr_crochet())
                 return n
             else:
-                n=Node("A_prime")
+                n=Node("A")
                 n.add_children(Node("epsilon"))
                 return n
 
@@ -336,13 +318,28 @@ class Parser:
                 n.add_children(self.Ana_terminal(9))
                 n.add_children(self.Ana_expr_crochet())
                 n.add_children(self.Ana_terminal(10))
-                n.add_children(self.Ana_crochet())
+                n.add_children(self.Ana_crochet_prime())
+                n.add_children(self.Ana_A())
                 return n
             else:
                 n=Node("crochet")
                 n.add_children(Node("epsilon"))
                 return n
     
+    def Ana_crochet_prime(self):
+        if not self.erreur:
+            if self.tokens[self.current]==9:
+                n=Node("crochet")
+                n.add_children(self.Ana_terminal(9))
+                n.add_children(self.Ana_expr_crochet())
+                n.add_children(self.Ana_terminal(10))
+                n.add_children(self.Ana_crochet_prime())
+                return n
+            else:
+                n=Node("crochet")
+                n.add_children(Node("epsilon"))
+                return n
+
     def Ana_expr_or(self) :
         if not self.erreur :
             node_res = Node("expr_or")
