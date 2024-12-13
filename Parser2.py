@@ -170,7 +170,7 @@ class Parser:
             n.add_children(c1)
             n.add_children(c2)
             return n
-        elif type(self.tokens[self.current])==tuple and self.tokens[self.current][0]==35 and self.tokens[self.current+1]==11 and self.tokens[self.current+2]!=11: #gérer les index out of bound possibles en cas d'erreur, en fait ce serait token 25 si il y avait 2 =
+        elif type(self.tokens[self.current])==tuple and self.tokens[self.current][0]==35 and self.tokens[self.current+1]==11: #gérer les index out of bound possibles en cas d'erreur, en fait ce serait token 25 si il y avait 2 =
             c1=self.Ana_terminal(35)
             c2=self.Ana_terminal(11)
             c3=self.Ana_expr_crochet()
