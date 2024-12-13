@@ -228,7 +228,7 @@ class Parser:
                 return n
             else:
                 n=Node("A")
-                n.add_children("epsilon")
+                n.add_children(Node("epsilon"))
                 return n
 
     # def Ana_A(self) : # sylvie
