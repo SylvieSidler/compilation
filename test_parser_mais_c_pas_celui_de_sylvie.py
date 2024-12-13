@@ -45,13 +45,4 @@ tokens = lexer.automate_main()
 tokens.append(36)
 parser = Parser(tokens)
 parser.Ana_file()
-# print(parser.res)
-
-lexer = Lexer([c for c in """
-x[0 and 1] == 2
-"""])
-tokens = lexer.automate_main()
-tokens.append(36)
-parser = Parser(tokens)
-parser.Ana_file()
 print(parser.res)
