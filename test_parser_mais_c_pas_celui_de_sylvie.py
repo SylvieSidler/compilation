@@ -63,5 +63,5 @@ x[0 and 1] = 2
 tokens = lexer.automate_main()
 tokens.append(36)
 parser = Parser(tokens)
-# parser.Ana_file()
-# print(parser.res)
+parser.Ana_file()
+print(parser.res)
