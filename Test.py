@@ -17,3 +17,10 @@ print(parser.tokens)
 node = parser.Ana_file()
 node = parser.res
 print(node)
+
+assert parser.erreur == False
+
+if (parser.erreur == False) : 
+    print("\nPas d'erreur\n")
+    # faire l'arbre abstrait 
+    pass 

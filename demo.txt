@@ -1,6 +1,11 @@
 def fonction (x,y,) : 
+    a = fonction2(y,)
+    x = x + a
     return x
-x = 3
+def fonction2 (y,) :
+    return y*2
+list = [0,1,2,3,]
+x = list[2]
 y = 5
 z = fonction(x,y,)
 print(z)
