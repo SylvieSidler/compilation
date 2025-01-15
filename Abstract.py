@@ -54,20 +54,18 @@ class Abstract :
     
     def Ana_file(self):
         self.res = Node("Root")
-        #if self.tokens[self.current]==0:
-        #    self.res.add_children(self.Ana_terminal(0))
+        if self.tokens[self.current]==0:
+           self.Ana_terminal(0)
         c1=self.Ana_def()
         c2=self.Ana_stmt()
         c3=self.Ana_stmts()
-        c4=self.Ana_terminal(36)
+        self.Ana_terminal(36)
         if (c1.value!="epsilon"):
             self.res.add_children(c1)
         if (c2.value!="epsilon"):
             self.res.add_children(c2)
         if (c3.value!="epsilon"):
             self.res.add_children(c3)
-        if (c4.value!="espilon"):
-            self.res.add_children(c4)
         return
 
         
@@ -79,21 +77,24 @@ class Abstract :
             c4=self.Ana_P()
             c5=self.Ana_terminal(3)
             c6=self.Ana_terminal(5)
-            if self.erreur and 'ERREUR' in c6.value:
-                c7=self.Ana_suite(erreur=True)
-            else:
-                self.erreur = False
-                c7=self.Ana_suite()
+            #if self.erreur and 'ERREUR' in c6.value:
+            #    c7=self.Ana_suite(erreur=True)
+            #else:
+            #    self.erreur = False
+            #    c7=self.Ana_suite()
+            c7=self.Ana_suite()
             c8=self.Ana_def()
             n=Node("function")
-            n.add_children(c1)
+            #n.add_children(c1)
             n.add_children(c2)
-            n.add_children(c3)
-            n.add_children(c4)
-            n.add_children(c5)
-            n.add_children(c6)
+            #n.add_children(c3)
+            if (c4.value!="epsilon"):
+                n.add_children(c4)
+            #n.add_children(c5)
+            #n.add_children(c6)
             n.add_children(c7)
-            n.add_children(c8)
+            if (c8.value!="epsilon"):
+                n.add_children(c8)
             return n
         else:
             n=Node("<def>")
@@ -101,7 +102,7 @@ class Abstract :
             return n
 
     
-    def Ana_P(self) : # Sylvie
+    def Ana_P(self) :
         """ P   :   <ident>, P (regle n° 5)
 	            |	^ (regle n° 6)
         """
