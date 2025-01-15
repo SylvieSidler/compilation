@@ -255,10 +255,10 @@ class Abstract :
         return node_res
                 
     def Ana_stmt(self) :            
-        node_if = self.Ana_terminal(12)
+        self.Ana_terminal(12) # if
         if self.erreur:
             self.erreur = False
-            node_for = self.Ana_terminal(14)
+            self.Ana_terminal(14) # for
             if self.erreur:
                 self.erreur = False
                 node_simple_stmt = self.Ana_simple_stmt()
@@ -268,87 +268,78 @@ class Abstract :
             else:
                 # Règle 21
                 node_res = Node("For")
-                # A faire
-                node_res.add_children(node_for)
-                node_res.add_children(self.Ana_terminal(35))
-                node_res.add_children(self.Ana_terminal(37))
-                node_res.add_children(self.Ana_expr_or())
-                node_res.add_children(self.Ana_terminal(5))
-                if self.erreur:
-                    self.erreur = False
-                    # On a une erreur avant suite donc il faut partir dans suite et aller jusqu'au newline
-                    node_res.add_children(self.Ana_suite(erreur=True))
-                else:
-                    node_res.add_children(self.Ana_suite())
+                node_res.add_children(self.Ana_terminal(35)) # ident
+                self.Ana_terminal(37) # in
+                node_res.add_children(self.Ana_expr_or()) # Expression
+                self.Ana_terminal(5) # :
+                node_res.add_children(self.Ana_suite()) # Suite / Bloc
                 return node_res
         else:
             # Règle 20
             node_res = Node("If")
-            # A faire
-            node_res.add_children(node_if)
-            node_res.add_children(self.Ana_expr_or())
-            node_res.add_children(self.Ana_terminal(5)) # :
-            if self.erreur:
-                # On a une erreur avant suite donc il faut partir dans suite et aller jusqu'au newline
-                node_res.add_children(self.Ana_suite(erreur=True))
-            else:
-                node_res.add_children(self.Ana_suite())
-                node_res.add_children(self.Ana_B())
+            node_res.add_children(self.Ana_expr_or()) # Expression
+            self.Ana_terminal(5) # :
+            node_res.add_children(self.Ana_suite()) # Suite / Bloc
+            node_else = self.Ana_B() # Else
+            if node_else.value != "epsilon":
+                node_res.add_children(node_else)
             return node_res        
                 
     
-    def Ana_B(self) :
-        node_res = Node("B")
-        node_res.add_children(self.Ana_terminal(13)) # else
-        node_res.add_children(self.Ana_terminal(5)) # :
-        if self.erreur:
-            self.erreur = False
-            node_res = Node("B")
-            node_res.add_children(Node("epsilon"))
-            return node_res
+    def Ana_B(self) : # Else
+        node_res = Node("Else")
+        # En vrai je pense que il y a pas besoin de la node "Else"
+        # Parce que si on a un deuxième bloc dans if, c'est forcément un else
+        # à méditer
+        node_else = self.Ana_terminal(13) # else
+        if node_else.value == "ERREUR":
+            return Node("Epsilon")
         else:
-            node_res.add_children(self.Ana_suite())
-        return node_res
+            self.Ana_terminal(5) # :
+            self.Ana_suite()
+            return node_res
     
     def Ana_expr_or(self) :
-        if not self.erreur :
-            node_res = Node("expr_or")
-            node_res.add_children(self.Ana_expr_and())
-            node_res.add_children(self.Ana_expr_or_prime())
+        node1 = self.Ana_expr_and()
+        node2 = self.Ana_expr_or_prime()
+        if node2.value == "epsilon":
+            return node1
+        else:
+            node_res = Node("Or")
+            node_res.add_children(node1)
+            node_res.add_children(node2)
             return node_res
     
     def Ana_expr_or_prime(self) :
-        if not self.erreur :
-            node_res = Node("expr_or_prime")
-            node_or = self.Ana_terminal(27) # or
-            if self.erreur:
-                self.erreur = False
-                node_res.add_children(Node("epsilon"))
-                return node_res
-            else:
-                node_res.add_children(node_or)
-                node_res.add_children(self.Ana_expr_or())
-                return node_res
+        node_or = self.Ana_terminal(27) # or
+        if node_or.value == "ERREUR":
+            return Node("epsilon")
+        else:
+            node_res = Node("Or")
+            node_res.add_children(node_or)
+            node_res.add_children(self.Ana_expr_or())
+            return node_res
     
     def Ana_expr_and(self) :
-        if not self.erreur :
-            node_res = Node("expr_and")
-            node_res.add_children(self.Ana_expr_not())
-            node_res.add_children(self.Ana_expr_and_prime())
+        node1 = self.Ana_expr_not()
+        node2 = self.Ana_expr_and_prime()
+        if node2.value == "epsilon":
+            return node1
+        else:
+            node_res = Node("And")
+            node_res.add_children(node1)
+            node_res.add_children(node2)
             return node_res
     
     def Ana_expr_and_prime(self) :
-        if not self.erreur :
-            node_res = Node("expr_and_prime")
-            node_and = self.Ana_terminal(26) # and
-            if self.erreur:
-                self.erreur = False
-                node_res.add_children(Node("epsilon"))
-                return node_res
-            else:
-                node_res.add_children(node_and)
-                node_res.add_children(self.Ana_expr_and())
-                return node_res
+        node_and = self.Ana_terminal(26) # and
+        if node_and.value == "ERREUR":
+            return Node("epsilon")
+        else:
+            node_res = Node("And")
+            node_res.add_children(node_and)
+            node_res.add_children(self.Ana_expr_and())
+            return node_res
         
     def Ana_expr_not(self) : 
         """< expr_not >   :  < expr_comp > (30)
@@ -691,3 +682,5 @@ class Abstract :
         else:
             self.erreur=True
             return Node("ERREUR")
+            # Faut laisser la node ERREUR pour que le parent sache qu'il y a eu une erreur
+            # Genre c'est vraiment utile
