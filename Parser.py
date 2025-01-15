@@ -246,7 +246,7 @@ class Parser:
     #             if self.erreur == True : # erreur true pdt enfants
     #                 return Node("ERROR")
     #             return node115
-    #         else : # si espilon 
+    #         else : # si epsilon 
     #             nodeEpsilon = Node("epsilon")
     #             return nodeEpsilon
     #         return 
@@ -258,7 +258,7 @@ class Parser:
             node_res.add_children(self.Ana_stmts())
         else:
             node_res = Node("stmts")
-            node_res.add_children(Node("espilon"))
+            node_res.add_children(Node("epsilon"))
         return node_res
                 
     def Ana_stmt(self) :            
@@ -340,7 +340,7 @@ class Parser:
             node_or = self.Ana_terminal(27) # or
             if self.erreur:
                 self.erreur = False
-                node_res.add_children(Node("espilon"))
+                node_res.add_children(Node("epsilon"))
                 return node_res
             else:
                 node_res.add_children(node_or)
@@ -360,7 +360,7 @@ class Parser:
             node_and = self.Ana_terminal(26) # and
             if self.erreur:
                 self.erreur = False
-                node_res.add_children(Node("espilon"))
+                node_res.add_children(Node("epsilon"))
                 return node_res
             else:
                 node_res.add_children(node_and)
@@ -447,7 +447,7 @@ class Parser:
                 if self.erreur == True : # erreur true pdt enfants
                     return Node("ERROR")
                 return node37
-            else : # si espilon 
+            else : # si epsilon 
                 nodeEpsilon = Node("epsilon")
                 return nodeEpsilon
             return
@@ -463,7 +463,7 @@ class Parser:
     #             if self.erreur == True : # erreur true pdt enfants
     #                 return Node("ERROR")
     #             return node38
-    #         else : # si espilon 
+    #         else : # si epsilon 
     #             nodeEpsilon = Node("<E>")
     #             return nodeEpsilon
     #         return 
@@ -490,7 +490,7 @@ class Parser:
                 node_moins = self.Ana_terminal(16) # -
                 if self.erreur:
                     self.erreur = False
-                    node_res.add_children(Node("espilon"))
+                    node_res.add_children(Node("epsilon"))
                     return node_res
                 else:
                     node_res.add_children(node_moins)
