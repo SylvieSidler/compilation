@@ -66,6 +66,8 @@ class Abstract :
             self.res.add_children(c2)
         if (c3.value!="epsilon"):
             self.res.add_children(c3)
+        if (c4.value!="espilon"):
+            self.res.add_children(c4)
         return
 
         
@@ -241,12 +243,15 @@ class Abstract :
 
     def Ana_stmts(self) :
         if self.tokens[self.current] in [2, 6, 7, 8, 9, 12, 14, 16, 28, 29, 30] or (type(self.tokens[self.current]) == tuple and self.tokens[self.current][0] in [33, 34, 35]):
-            node_res = Node("stmts")
+            node_res = Node("Statements")
             node_res.add_children(self.Ana_stmt())
-            node_res.add_children(self.Ana_stmts())
+            node_stmts = self.Ana_stmts()
+            if (node_stmts.value != "epsilon"):
+                node_res.add_children(self.Ana_stmts())
+            node_res.add_children()
         else:
-            node_res = Node("stmts")
-            node_res.add_children(Node("espilon"))
+            node_res = Node("Statements")
+            node_res.add_children(Node("epsilon"))
         return node_res
                 
     def Ana_stmt(self) :            
@@ -328,7 +333,7 @@ class Abstract :
             node_or = self.Ana_terminal(27) # or
             if self.erreur:
                 self.erreur = False
-                node_res.add_children(Node("espilon"))
+                node_res.add_children(Node("epsilon"))
                 return node_res
             else:
                 node_res.add_children(node_or)
@@ -348,7 +353,7 @@ class Abstract :
             node_and = self.Ana_terminal(26) # and
             if self.erreur:
                 self.erreur = False
-                node_res.add_children(Node("espilon"))
+                node_res.add_children(Node("epsilon"))
                 return node_res
             else:
                 node_res.add_children(node_and)
@@ -435,7 +440,7 @@ class Abstract :
                 if self.erreur == True : # erreur true pdt enfants
                     return Node("ERROR")
                 return node37
-            else : # si espilon 
+            else : # si epsilon 
                 nodeEpsilon = Node("epsilon")
                 return nodeEpsilon
             return
@@ -461,7 +466,7 @@ class Abstract :
                 node_moins = self.Ana_terminal(16) # -
                 if self.erreur:
                     self.erreur = False
-                    node_res.add_children(Node("espilon"))
+                    node_res.add_children(Node("epsilon"))
                     return node_res
                 else:
                     node_res.add_children(node_moins)
