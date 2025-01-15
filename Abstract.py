@@ -58,7 +58,8 @@ class Abstract :
         c1=self.Ana_def()
         c2=self.Ana_stmt()
         c3=self.Ana_stmts()
-        self.Ana_terminal(36)
+        c4=self.Ana_terminal(36)
+        #self.Ana_terminal(36)
         if (c1.value!="epsilon"):
             self.res.add_children(c1)
         if (c2.value!="epsilon"):
@@ -535,8 +536,7 @@ class Abstract :
                 return n
                 
             else :
-                self.Ana_expr_parenthese()
-                return n
+                return self.Ana_expr_parenthese()
             
     
     def Ana_expr_parenthese(self) :
@@ -615,8 +615,7 @@ class Abstract :
                 return n
                         
             else :
-                self.Ana_const()
-                return n
+                return self.Ana_const()
             
     
     def Ana_C(self) :
