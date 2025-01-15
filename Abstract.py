@@ -115,7 +115,7 @@ class Abstract :
                 node5.add_children(self.Ana_terminal(4))
                 node5.add_children(self.Ana_P())
                 if self.erreur == True : # erreur true pdt enfants
-                    return Node("ERROR")
+                    return Node("ERREUR")
                 return  node5
             else : # epsilon
                 nodeEpsilon = Node("epsilon")
@@ -246,25 +246,20 @@ class Abstract :
             node_res = Node("Statements")
             node_res.add_children(self.Ana_stmt())
             node_stmts = self.Ana_stmts()
-            if (node_stmts.value != "epsilon"):
+            if node_stmts.value != "epsilon":
                 node_res.add_children(self.Ana_stmts())
-            node_res.add_children()
         else:
-            node_res = Node("Statements")
-            node_res.add_children(Node("epsilon"))
+            return Node("epsilon")
         return node_res
                 
     def Ana_stmt(self) :            
-        self.Ana_terminal(12) # if
-        if self.erreur:
-            self.erreur = False
-            self.Ana_terminal(14) # for
-            if self.erreur:
-                self.erreur = False
-                node_simple_stmt = self.Ana_simple_stmt()
+        node1 = self.Ana_terminal(12) # if
+        if node1.value == "ERREUR":
+            node1 = self.Ana_terminal(14) # for
+            if node1.value == "ERREUR":
                 # Règle 19
+                node_res = self.Ana_simple_stmt()
                 self.Ana_terminal(0) # newline
-                return node_simple_stmt
             else:
                 # Règle 21
                 node_res = Node("For")
@@ -273,17 +268,16 @@ class Abstract :
                 node_res.add_children(self.Ana_expr_or()) # Expression
                 self.Ana_terminal(5) # :
                 node_res.add_children(self.Ana_suite()) # Suite / Bloc
-                return node_res
         else:
             # Règle 20
             node_res = Node("If")
             node_res.add_children(self.Ana_expr_or()) # Expression
             self.Ana_terminal(5) # :
             node_res.add_children(self.Ana_suite()) # Suite / Bloc
-            node_else = self.Ana_B() # Else
-            if node_else.value != "epsilon":
+            node_else = self.Ana_Ana_B() # Else
+            if node_else.value != "Epsilon":
                 node_res.add_children(node_else)
-            return node_res        
+        return node_res
                 
     
     def Ana_B(self) : # Else
@@ -351,7 +345,7 @@ class Abstract :
                 node31.add_children(self.Ana_terminal(8))
                 nextNode = self.Ana_expr_not()
                 if self.erreur == True : # erreur true pdt enfants
-                    return Node("ERROR")
+                    return Node("ERREUR")
                 if nextNode.value == "epsilon" : # si on trouve epsilon on le remonte
                     return nextNode
                 node31.add_children(nextNode)
@@ -359,7 +353,7 @@ class Abstract :
             else : 
                 nextNode = self.Ana_expr_comp()
                 if self.erreur == True : # erreur true pdt enfants
-                    return Node("ERROR")
+                    return Node("ERREUR")
                 return nextNode
         return 
     
@@ -373,7 +367,7 @@ class Abstract :
             node32.add_children(nextNode)
 
             if self.erreur == True : # erreur true pdt enfants
-                return Node("ERROR")
+                return Node("ERREUR")
             return node32
 
     def Ana_expr_comp_prime(self) :    
@@ -388,42 +382,42 @@ class Abstract :
                 node34 = Node("LT")
                 node34.add_children(self.Ana_expr_comp())
                 if self.erreur == True : # erreur true pdt enfants
-                    return Node("ERROR")
+                    return Node("ERREUR")
                 return node34
             
             elif self.tokens[self.current] == 21 : # > regle 35
                 node35 = Node("GT")
                 node35.add_children(self.Ana_expr_comp())
                 if self.erreur == True : # erreur true pdt enfants
-                    return Node("ERROR")
+                    return Node("ERREUR")
                 return node35
             
             elif self.tokens[self.current] == 22 : # <= regle 34 bis
                 node35 = Node("LTE")
                 node35.add_children(self.Ana_expr_comp())
                 if self.erreur == True : # erreur true pdt enfants
-                    return Node("ERROR")
+                    return Node("ERREUR")
                 return node35
             
             elif self.tokens[self.current] == 23 : # >= regle 35 bis
                 node35 = Node("GTE")
                 node35.add_children(self.Ana_expr_comp())
                 if self.erreur == True : # erreur true pdt enfants
-                    return Node("ERROR")
+                    return Node("ERREUR")
                 return node35
             
             elif self.tokens[self.current] == 24: # '!=' regle 36
                 node36 = Node("NE")
                 node36.add_children(self.Ana_expr_comp())
                 if self.erreur == True : # erreur true pdt enfants 
-                    return Node("ERROR") 
+                    return Node("ERREUR") 
                 return node36 
             
             elif self.tokens[self.current] == 25: # '==' regle 37
                 node37 = Node("E")
                 node37.add_children(self.Ana_expr_comp())
                 if self.erreur == True : # erreur true pdt enfants
-                    return Node("ERROR")
+                    return Node("ERREUR")
                 return node37
             
             else : # si epsilon 
@@ -440,7 +434,7 @@ class Abstract :
             node40.add_children(self.Ana_expr_mult())
             node40.add_children(self.Ana_expr_add_prime())
             if self.erreur == True : # erreur true pdt enfants
-                return Node("ERROR")
+                return Node("ERREUR")
             return node40
 
     
