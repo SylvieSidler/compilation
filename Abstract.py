@@ -66,7 +66,7 @@ class Abstract :
             self.res.add_children(c2)
         if (c3.value!="epsilon"):
             self.res.add_children(c3)
-        if (c4.value!="espilon"):
+        if (c4.value!="epsilon"):
             self.res.add_children(c4)
         return
 
