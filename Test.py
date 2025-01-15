@@ -11,8 +11,8 @@ programme = [c for c in content]
 
 lexer = Lexer(programme)
 tokens = lexer.automate_main()
+tokens.append(36)
 parser = Parser(tokens)
-parser.tokens.append(36)
 print(parser.tokens)
 node = parser.Ana_file()
 node = parser.res
@@ -20,7 +20,10 @@ print(node)
 
 assert parser.erreur == False
 
-if (parser.erreur == False) : 
-    print("\nPas d'erreur\n")
-    # faire l'arbre abstrait 
-    pass 
+# faire l'arbre abstrait si pas d'erreur
+
+print("\nPas d'erreur\n")
+abstractTree = Abstract(tokens)
+node = abstractTree.Ana_file()
+node = abstractTree.res
+print(node)
