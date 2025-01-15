@@ -1,8 +1,6 @@
-def fonction (x,y) : 
+def fonction (x,y,) : 
     return x
-
 x = 3
 y = 5
-z = fonction(x,y)
-
+z = fonction(x,y,)
 print(z)
