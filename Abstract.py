@@ -351,12 +351,15 @@ class Abstract :
     
     def Ana_expr_comp(self) :
         """< expr_comp>  :  < exrp_add> < expr_comp’> (32)"""
-        node32 = Node("<expr_comp>")
-        nextNode = self.Ana_expr_add()
-        node32.add_children(nextNode)
+        addNode = self.Ana_expr_add()
         nextNode = self.Ana_expr_comp_prime()
-        node32.add_children(nextNode)
-        return node32
+        if nextNode.value == "epsilon":
+            return addNode
+        else:
+            node32 = Node("Comp")
+            node32.add_children(addNode)
+            node32.add_children(nextNode)
+            return node32
 
     def Ana_expr_comp_prime(self) :    
         """<expr_comp’> :   ^ (33)
