@@ -1,12 +1,12 @@
 from Lexer import Lexer
 from Abstract import Abstract
 
-lexer = Lexer([c for c in """x(y)
+lexer = Lexer([c for c in """x(y, z,)
 """])
 tokens = lexer.automate_main()
 tokens.append(36)
 abstract = Abstract(tokens)
-# print(abstract.Ana_stmts())
+print(abstract.Ana_stmts())
 
 
 lexer = Lexer([c for c in """2-3
@@ -21,4 +21,4 @@ lexer = Lexer([c for c in """if x == 0:
 tokens = lexer.automate_main()
 tokens.append(36)
 parser = Abstract(tokens)
-print(parser.Ana_stmts())
+# print(parser.Ana_stmts())
