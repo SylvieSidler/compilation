@@ -58,7 +58,7 @@ class Abstract :
         c1=self.Ana_def()
         c2=self.Ana_stmt()
         c3=self.Ana_stmts()
-        c4=self.Ana_terminal(36)
+        self.Ana_terminal(36)
         #self.Ana_terminal(36)
         if (c1.value!="epsilon"):
             self.res.add_children(c1)
