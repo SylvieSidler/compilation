@@ -516,10 +516,13 @@ class Abstract :
             
         else :
             n = Node("list_element")
-            n.add_children(self.Ana_expr())
+            node = self.Ana_expr()
+            n.add_children(node)
             m = self.Ana_expr_crochet()
             if (m.value != "epsilon") :
                 n.add_children(m)
+            else :
+                return node
             return n
 
     
@@ -535,6 +538,8 @@ class Abstract :
             else :
                 m = Node("ERREUR")
                 self.erreur = True
+                return m
+            if (m.value != "epsilon") :
                 return m
             return n
                     
@@ -575,9 +580,7 @@ class Abstract :
         if self.tokens[self.current] == 2 :
             n = Node("Parenthèses")
             self.Ana_terminal(2)
-            m = self.Ana_X()
-            if (m.value != "epsilon") :
-                n.add_children(m)
+            n.add_children(self.Ana_X())
             if self.tokens[self.current] != 3 :
                 m = Node("ERREUR")
                 self.erreur = True
