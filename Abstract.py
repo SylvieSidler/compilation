@@ -215,10 +215,8 @@ class Abstract :
     def Ana_X(self) :
         # if not self.erreur:
         c1=self.Ana_expr_or()
-        if self.erreur:
-            self.erreur=False
-            # n=Node("X")
-            # n.add_children(Node("epsilon"))
+        print(c1)
+        if c1.value=="ERREUR":
             return Node("epsilon")
         else:
             self.Ana_terminal(4)
@@ -270,7 +268,7 @@ class Abstract :
             node_res.add_children(self.Ana_expr_or()) # Expression
             self.Ana_terminal(5) # :
             node_res.add_children(self.Ana_suite()) # Suite / Bloc
-            node_else = self.Ana_Ana_B() # Else
+            node_else = self.Ana_B() # Else
             if node_else.value != "Epsilon":
                 node_res.add_children(node_else)
         return node_res
@@ -596,9 +594,7 @@ class Abstract :
         if self.tokens[self.current] == 2 :
             n = Node("Parenthèses")
             self.Ana_terminal(2)
-            m = self.Ana_X()
-            if (m.value != "epsilon") :
-                n.add_children(m)
+            n.add_children(self.Ana_X())
             if self.tokens[self.current] != 3 :
                 m = Node("ERREUR")
                 self.erreur = True
