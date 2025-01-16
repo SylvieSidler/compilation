@@ -305,10 +305,7 @@ class Abstract :
         if node_or.value == "ERREUR":
             return Node("epsilon")
         else:
-            node_res = Node("Or")
-            node_res.add_children(node_or)
-            node_res.add_children(self.Ana_expr_or())
-            return node_res
+            return self.Ana_expr_or()
     
     def Ana_expr_and(self) :
         node1 = self.Ana_expr_not()
@@ -326,10 +323,7 @@ class Abstract :
         if node_and.value == "ERREUR":
             return Node("epsilon")
         else:
-            node_res = Node("And")
-            node_res.add_children(node_and)
-            node_res.add_children(self.Ana_expr_and())
-            return node_res
+            return self.Ana_expr_and()
         
     def Ana_expr_not(self) : 
         """< expr_not >   :  < expr_comp > (30)
