@@ -105,19 +105,21 @@ class Abstract :
         """ P   :   <ident>, P (regle n° 5)
 	            |	^ (regle n° 6)
         """
-        if not self.erreur:
-            if (type(self.tokens[self.current])==tuple) and (self.tokens[self.current][0] == 35) : # ident -> tuple (35, id_ident)
-                node5 = Node("<P>")
-                node5.add_children(self.Ana_terminal(35))
-                node5.add_children(self.Ana_terminal(4))
-                node5.add_children(self.Ana_P())
-                if self.erreur == True : # erreur true pdt enfants
-                    return Node("ERREUR")
-                return  node5
-            else : # epsilon
-                nodeEpsilon = Node("epsilon")
-                return nodeEpsilon
-            return
+        #if not self.erreur:
+        if (type(self.tokens[self.current])==tuple) and (self.tokens[self.current][0] == 35) : # ident -> tuple (35, id_ident)
+            node5 = Node("Parameters")
+            node5.add_children(self.Ana_terminal(35))
+            self.Ana_terminal(4)
+            c=self.Ana_P()
+            if (c.value!="epsilon"):
+                node5.add_children(c)
+            #if self.erreur == True : # erreur true pdt enfants
+            #    return Node("ERREUR")
+            return  node5
+        else : # epsilon
+            nodeEpsilon = Node("epsilon")
+            return nodeEpsilon
+        #return
     
     def Ana_suite(self, erreur=False):
         if erreur:
