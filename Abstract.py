@@ -454,9 +454,9 @@ class Abstract :
         if multPrimeNode.value == "epsilon":
             return negNode
         else:
-            resNode = Node("Mult")
+            resNode = Node(multPrimeNode.value)
             resNode.add_children(negNode)
-            resNode.add_children(multPrimeNode)
+            resNode.add_children(multPrimeNode.children[0])
             return resNode
         
         
