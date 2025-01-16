@@ -213,33 +213,29 @@ class Abstract :
             
     
     def Ana_X(self) :
-        if not self.erreur:
-            c1=self.Ana_expr_or()
-            if self.erreur:
-                self.erreur=False
-                n=Node("X")
-                n.add_children(Node("epsilon"))
-                return n
-            else:
-                c2=self.Ana_terminal(4)
-                c3=self.Ana_X()
-                n=Node("X")
-                n.add_children(c1)
+        # if not self.erreur:
+        c1=self.Ana_expr_or()
+        if self.erreur:
+            self.erreur=False
+            # n=Node("X")
+            # n.add_children(Node("epsilon"))
+            return Node("epsilon")
+        else:
+            self.Ana_terminal(4)
+            c2=self.Ana_X()
+            n=Node("List_content")
+            n.add_children(c1)
+            if (c2.value!="epsilon"):
                 n.add_children(c2)
-                n.add_children(c3)
-                return n
+            return n
     
     def Ana_A(self):
-        if not self.erreur:
-            if self.tokens[self.current]==11:
-                n=Node("A")
-                n.add_children(self.Ana_terminal(11))
-                n.add_children(self.Ana_expr_or())
-                return n
-            else:
-                n=Node("A")
-                n.add_children(Node("epsilon"))
-                return n
+        # if not self.erreur:
+        if self.tokens[self.current]==11:
+            self.Ana_terminal(11)
+            return self.Ana_expr_or()
+        else:
+            return Node("epsilon")
 
     def Ana_stmts(self) :
         if self.tokens[self.current] in [2, 6, 7, 8, 9, 12, 14, 16, 28, 29, 30] or (type(self.tokens[self.current]) == tuple and self.tokens[self.current][0] in [33, 34, 35]):
