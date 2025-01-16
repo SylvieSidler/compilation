@@ -582,9 +582,7 @@ class Abstract :
         if self.tokens[self.current] == 2 :
             n = Node("Parenthèses")
             self.Ana_terminal(2)
-            m = self.Ana_X()
-            if (m.value != "epsilon") :
-                n.add_children(m)
+            n.add_children(self.Ana_X())
             if self.tokens[self.current] != 3 :
                 m = Node("ERREUR")
                 self.erreur = True
