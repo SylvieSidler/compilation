@@ -270,7 +270,7 @@ class Abstract :
             node_res.add_children(self.Ana_expr_or()) # Expression
             self.Ana_terminal(5) # :
             node_res.add_children(self.Ana_suite()) # Suite / Bloc
-            node_else = self.Ana_Ana_B() # Else
+            node_else = self.Ana_B() # Else
             if node_else.value != "Epsilon":
                 node_res.add_children(node_else)
         return node_res
