@@ -17,8 +17,9 @@ abstract = Abstract(tokens)
 # print(abstract.Ana_stmts())
 
 lexer = Lexer([c for c in """if x == 0:
-    x = 2"""])
+    x = 2
+else: print("test")"""])
 tokens = lexer.automate_main()
 tokens.append(36)
 parser = Abstract(tokens)
-# print(parser.Ana_stmts())
+print(parser.Ana_stmts())

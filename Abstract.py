@@ -296,7 +296,7 @@ class Abstract :
             return Node("Epsilon")
         else:
             self.Ana_terminal(5) # :
-            self.Ana_suite()
+            node_res.add_children(self.Ana_suite())
             return node_res
     
     def Ana_expr_or(self) :
