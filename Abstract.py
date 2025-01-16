@@ -451,7 +451,7 @@ class Abstract :
     def Ana_expr_mult_prime(self) :
         if self.tokens[self.current] == 17 :
             n = Node("Mult")
-            n.add_children(self.Ana_terminal(17))
+            self.Ana_terminal(17)
             m = self.Ana_expr_mult()
             if (m.value != "epsilon") :
                 n.add_children(m)
@@ -459,7 +459,7 @@ class Abstract :
                 
         elif self.tokens[self.current] == 18 :
             n = Node("Div")
-            n.add_children(self.Ana_terminal(18))
+            self.Ana_terminal(18)
             m = self.Ana_expr_mult()
             if (m.value != "epsilon") :
                 n.add_children(m)
@@ -467,7 +467,7 @@ class Abstract :
 
         elif self.tokens[self.current] == 19 :
             n = Node("Modulo")
-            n.add_children(self.Ana_terminal(19))
+            self.Ana_terminal(19)
             m = self.Ana_expr_mult()
             if (m.value != "epsilon") :
                 n.add_children(m)
@@ -481,7 +481,7 @@ class Abstract :
     def Ana_expr_neg(self) :
         if self.tokens[self.current] == 16 :
             n = Node("NEG")
-            n.add_children(self.Ana_terminal(16))
+            self.Ana_terminal(16)
             m = self.Ana_expr_neg()
             if (m.value != "epsilon") :
                 n.add_children(m)
@@ -495,13 +495,11 @@ class Abstract :
         if self.tokens[self.current] == 2 :
             n1 = Node("list_element")
             n = Node("Parenthèses")
-            n.add_children(self.Ana_terminal(2))
+            self.Ana_terminal(2)
             m = self.Ana_expr_or()
             if (m.value != "epsilon") :
                 n.add_children(m)
-            if self.tokens[self.current] == 3 :
-                n.add_children(self.Ana_terminal(3))
-            else :
+            if self.tokens[self.current] != 3 :
                 m = Node("ERREUR")
                 self.erreur = True
                 return m
@@ -523,12 +521,12 @@ class Abstract :
     def Ana_expr_crochet(self) :
         if self.tokens[self.current] == 9 :
             n = Node("Crochet")
-            n.add_children(self.Ana_terminal(9))
+            self.Ana_terminal(9)
             m = self.Ana_expr_or()
             if (m.value != "epsilon") :
                 n.add_children(m)
             if self.tokens[self.current] == 10 :
-                n.add_children(self.Ana_terminal(10))
+                self.Ana_terminal(10)
             else :
                 m = Node("ERREUR")
                 self.erreur = True
@@ -543,13 +541,11 @@ class Abstract :
     def Ana_expr(self) :
         if self.tokens[self.current] == 9 :
             n = Node("Crochet")
-            n.add_children(self.Ana_terminal(9))
+            self.Ana_terminal(9)
             m = self.Ana_X()
             if (m.value != "epsilon") :
                 n.add_children(m)
-            if self.tokens[self.current] == 10 :
-                n.add_children(self.Ana_terminal(10))
-            else :
+            if self.tokens[self.current] != 10 :
                 m = Node("ERREUR")
                 self.erreur = True
                 return m
@@ -571,13 +567,11 @@ class Abstract :
     def Ana_C(self) :
         if self.tokens[self.current] == 2 :
             n = Node("Parenthèses")
-            n.add_children(self.Ana_terminal(2))
+            self.Ana_terminal(2)
             m = self.Ana_X()
             if (m.value != "epsilon") :
                 n.add_children(m)
-            if self.tokens[self.current] == 3 :
-                n.add_children(self.Ana_terminal(3))
-            else :
+            if self.tokens[self.current] != 3 :
                 m = Node("ERREUR")
                 self.erreur = True
                 return m
