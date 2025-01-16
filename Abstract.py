@@ -55,7 +55,7 @@ class Abstract :
     def Ana_file(self):
         self.res = Node("Root")
         if self.tokens[self.current]==0:
-           self.Ana_terminal(0)
+               self.Ana_terminal(0)
         c1=self.Ana_def()
         c2=self.Ana_stmt()
         c3=self.Ana_stmts()
