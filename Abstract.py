@@ -449,10 +449,15 @@ class Abstract :
         
     
     def Ana_expr_mult(self) :
-        node_res = Node("expr_mult")
-        node_res.add_children(self.Ana_expr_neg())
-        node_res.add_children(self.Ana_expr_mult_prime())
-        return node_res
+        negNode = self.Ana_expr_neg()
+        multPrimeNode = self.Ana_expr_mult_prime()
+        if multPrimeNode.value == "epsilon":
+            return negNode
+        else:
+            resNode = Node("Mult")
+            resNode.add_children(negNode)
+            resNode.add_children(multPrimeNode)
+            return resNode
         
         
     def Ana_expr_mult_prime(self) :
