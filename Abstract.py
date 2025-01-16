@@ -418,10 +418,15 @@ class Abstract :
     def Ana_expr_add(self) :
         """ < expr_add>  :   < expr_mult> < expr_add’> (40) 
         """
-        node40 = Node("<expr_add>")
-        node40.add_children(self.Ana_expr_mult())
-        node40.add_children(self.Ana_expr_add_prime())
-        return node40
+        multNode = self.Ana_expr_mult()
+        addPrimeNode = self.Ana_expr_add_prime()
+        if addPrimeNode.value == "epsilon":
+            return multNode
+        else:
+            node40 = Node("Add")
+            node40.add_children(multNode)
+            node40.add_children(addPrimeNode)
+            return node40
 
     
     def Ana_expr_add_prime(self) :
@@ -432,8 +437,7 @@ class Abstract :
             node_moins = self.Ana_terminal(16) # -
             if node_moins.value == "ERREUR":
                 self.erreur = False
-                node_res.add_children(Node("epsilon"))
-                return node_res
+                return Node("epsilon")
             else:
                 node_res.add_children(node_moins)
                 node_res.add_children(self.Ana_expr_add())
