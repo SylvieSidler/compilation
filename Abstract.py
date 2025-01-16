@@ -519,6 +519,8 @@ class Abstract :
             m = self.Ana_expr_crochet()
             if (m.value != "epsilon") :
                 n1.add_children(m)
+            else :
+                return n
             return n1
             
         else :
