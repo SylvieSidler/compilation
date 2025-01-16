@@ -66,19 +66,17 @@ class Abstract :
             self.res.add_children(c2)
         if (c3.value!="epsilon"):
             self.res.add_children(c3)
-        if (c4.value!="epsilon"):
-            self.res.add_children(c4)
         return
 
         
     def Ana_def(self) :
         if self.tokens[self.current]==1:
-            c1=self.Ana_terminal(1)
+            self.Ana_terminal(1)
             c2=self.Ana_terminal(35)
-            c3=self.Ana_terminal(2)
+            self.Ana_terminal(2)
             c4=self.Ana_P()
-            c5=self.Ana_terminal(3)
-            c6=self.Ana_terminal(5)
+            self.Ana_terminal(3)
+            self.Ana_terminal(5)
             #if self.erreur and 'ERREUR' in c6.value:
             #    c7=self.Ana_suite(erreur=True)
             #else:
@@ -99,8 +97,7 @@ class Abstract :
                 n.add_children(c8)
             return n
         else:
-            n=Node("<def>")
-            n.add_children(Node("epsilon"))
+            n=Node("epsilon")
             return n
 
     
