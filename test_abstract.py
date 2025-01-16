@@ -1,7 +1,7 @@
 from Lexer import Lexer
 from Abstract import Abstract
 
-lexer = Lexer([c for c in """x[0 and 1] = 2
+lexer = Lexer([c for c in """x(y)
 """])
 tokens = lexer.automate_main()
 tokens.append(36)

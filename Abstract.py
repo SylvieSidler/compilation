@@ -561,10 +561,12 @@ class Abstract :
         elif type(self.tokens[self.current])==tuple and self.tokens[self.current][0] == 35 :
             
             n = Node("Call")
-            n.add_children(self.Ana_terminal(35))
+            node35 = self.Ana_terminal(35)
+            n.add_children(node35)
             m = self.Ana_C()
-            if (m.value != "epsilon") :
-                n.add_children(m)
+            if (m.value == "epsilon") :
+                return node35
+            n.add_children(m)
             return n
                     
         else :
