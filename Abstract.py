@@ -214,17 +214,29 @@ class Abstract :
     
     def Ana_X(self) :
         # if not self.erreur:
+        # c1=self.Ana_expr_or()
+        # print(c1)
+        # if c1.value=="ERREUR":
+        #     return Node("epsilon")
+        # else:
+        #     self.Ana_terminal(4)
+        #     c2=self.Ana_X()
+        #     n=Node("List_content")
+        #     n.add_children(c1)
+        #     if (c2.value!="epsilon"):
+        #         n.add_children(c2)
+        #     return n
+        return self.Ana_X_bis(Node("epsilon"))
+        
+    def Ana_X_bis(self,n):
         c1=self.Ana_expr_or()
-        print(c1)
         if c1.value=="ERREUR":
-            return Node("epsilon")
+            return n
         else:
             self.Ana_terminal(4)
-            c2=self.Ana_X()
-            n=Node("List_content")
+            n.value="List_content"
             n.add_children(c1)
-            if (c2.value!="epsilon"):
-                n.add_children(c2)
+            n=self.Ana_X_bis(n)
             return n
     
     def Ana_A(self):
