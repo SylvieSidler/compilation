@@ -9,7 +9,7 @@ abstract = Abstract(tokens)
 # print(abstract.Ana_stmts())
 
 
-lexer = Lexer([c for c in """2*3
+lexer = Lexer([c for c in """2-3
 """])
 tokens = lexer.automate_main()
 tokens.append(36)

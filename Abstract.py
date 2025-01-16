@@ -423,27 +423,26 @@ class Abstract :
         if addPrimeNode.value == "epsilon":
             return multNode
         else:
-            node40 = Node("Add")
+            node40 = Node(addPrimeNode.value)
             node40.add_children(multNode)
-            node40.add_children(addPrimeNode)
+            node40.add_children(addPrimeNode.children[0])
             return node40
 
     
     def Ana_expr_add_prime(self) :
-        node_res = Node("expr_add_prime")
         node_plus = self.Ana_terminal(15) # +
-        if self.erreur:
+        if node_plus.value == "ERREUR":
             self.erreur = False
             node_moins = self.Ana_terminal(16) # -
             if node_moins.value == "ERREUR":
                 self.erreur = False
                 return Node("epsilon")
             else:
-                node_res.add_children(node_moins)
+                node_res = Node("Sub")
                 node_res.add_children(self.Ana_expr_add())
                 return node_res
         else:
-            node_res.add_children(node_plus)
+            node_res = Node("Add")
             node_res.add_children(self.Ana_expr_add())
             return node_res
         
