@@ -215,10 +215,8 @@ class Abstract :
     def Ana_X(self) :
         # if not self.erreur:
         c1=self.Ana_expr_or()
-        if self.erreur:
-            self.erreur=False
-            # n=Node("X")
-            # n.add_children(Node("epsilon"))
+        print(c1)
+        if c1.value=="ERREUR":
             return Node("epsilon")
         else:
             self.Ana_terminal(4)
