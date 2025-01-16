@@ -579,7 +579,7 @@ class Abstract :
             self.Ana_terminal(9)
             m = self.Ana_X()
             if (m.value != "epsilon") :
-                m.value() = "List"
+                m.value = "List"
             if self.tokens[self.current] != 10 :
                 n = Node("ERREUR")
                 return n
