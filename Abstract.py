@@ -122,55 +122,57 @@ class Abstract :
         #return
     
     def Ana_suite(self, erreur=False):
-        if erreur:
-            self.avance_newline()
-            if self.tokens[self.current] == 36:
-                # On est au bout du fichier
-                return Node("ERREUR")
-            elif self.tokens[self.current+1] == 31: # 31 pour begin
-                # On est à la règle 8
-                node_res = Node("suite")
-                node_res.add_children(self.Ana_terminal(0)) # newline
-                node_res.add_children(self.Ana_terminal(31)) # begin
-                node_res.add_children(self.Ana_stmt())
-                node_res.add_children(self.Ana_stmts())
-                node_res.add_children(self.Ana_terminal(32)) # end
-            else:
-                # On est à la règle 7
-                node_res = Node("suite")
-                node_res.add_children(Node("ERREUR"))
-                node_res.add_children(self.Ana_terminal(0)) # newline
+        # if erreur:
+        #     self.avance_newline()
+        #     if self.tokens[self.current] == 36:
+        #         # On est au bout du fichier
+        #         return Node("ERREUR")
+        #     elif self.tokens[self.current+1] == 31: # 31 pour begin
+        #         # On est à la règle 8
+        #         node_res = Node("suite")
+        #         node_res.add_children(self.Ana_terminal(0)) # newline
+        #         node_res.add_children(self.Ana_terminal(31)) # begin
+        #         node_res.add_children(self.Ana_stmt())
+        #         node_res.add_children(self.Ana_stmts())
+        #         node_res.add_children(self.Ana_terminal(32)) # end
+        #     else:
+        #         # On est à la règle 7
+        #         node_res = Node("suite")
+        #         node_res.add_children(Node("ERREUR"))
+        #         node_res.add_children(self.Ana_terminal(0)) # newline
+        #     return node_res
+        # else:
+        #node_newline = self.Ana_terminal(0)
+        if self.tokens[self.current]!=0:
+            # self.erreur = False
+            node_simple_stmt = self.Ana_simple_stmt()
+            # if self.erreur:
+            #     # Erreur
+            #     return Node("ERREUR")
+            # else:
+            # Règle 7
+            node_res = Node("suite")
+            node_res.add_children(node_simple_stmt)
+            # if self.erreur:
+            #     self.erreur = False
+            #     # On avance jusqu'au prochain newline pour reprendre le parcours à la ligne suivante
+            #     self.avance_newline()
+            self.Ana_terminal(0)
             return node_res
         else:
-            node_newline = self.Ana_terminal(0)
-            if self.erreur:
-                self.erreur = False
-                node_simple_stmt = self.Ana_simple_stmt()
-                if self.erreur:
-                    # Erreur
-                    return Node("ERREUR")
-                else:
-                    # Règle 7
-                    node_res = Node("suite")
-                    node_res.add_children(node_simple_stmt)
-                    if self.erreur:
-                        self.erreur = False
-                        # On avance jusqu'au prochain newline pour reprendre le parcours à la ligne suivante
-                        self.avance_newline()
-                    node_res.add_children(self.Ana_terminal(0))
-                    return node_res
-            else:
-                # Règle 8
-                node_res = Node("suite")
-                node_res.add_children(node_newline)
-                node_res.add_children(self.Ana_terminal(31)) # begin
-                node_res.add_children(self.Ana_stmt())
-                node_res.add_children(self.Ana_stmts())
-                node_res.add_children(self.Ana_terminal(32)) # end
-                if self.erreur:
-                    # Erreur
-                    return Node("ERREUR")
-                return node_res
+            # Règle 8
+            self.Ana_terminal(0)
+            node_res = Node("bloc")
+            self.Ana_terminal(31) # begin
+            node_res.add_children(self.Ana_stmt())
+            c1=self.Ana_stmts()
+            if (c1.value!="epsilon"):
+                node_res.add_children(c1)
+            self.Ana_terminal(32) # end
+            # if self.erreur:
+            #     # Erreur
+            #     return Node("ERREUR")
+            return node_res
     
     def Ana_simple_stmt(self) :
         if self.tokens[self.current]==6: # return
