@@ -576,16 +576,14 @@ class Abstract :
     
     def Ana_expr(self) :
         if self.tokens[self.current] == 9 :
-            n = Node("Crochet")
             self.Ana_terminal(9)
             m = self.Ana_X()
             if (m.value != "epsilon") :
-                n.add_children(m)
+                m.value() = "List"
             if self.tokens[self.current] != 10 :
-                m = Node("ERREUR")
-                self.erreur = True
-                return m
-            return n
+                n = Node("ERREUR")
+                return n
+            return m
         
         elif type(self.tokens[self.current])==tuple and self.tokens[self.current][0] == 35 :
             
