@@ -21,6 +21,9 @@ class Syntax_analysis:
         """
         self.lexer = Lexer([c for c in self.code])
         self.tokens = self.lexer.automate_main()
+        if None in self.tokens:
+            self.erreur = True
+            return # Erreur dans le lexer donc on va pas dans le parser
         if self.add_eof:
             self.tokens.append(36)
         self.parser = Parser(self.tokens)
@@ -28,16 +31,19 @@ class Syntax_analysis:
         if not self.parser.erreur:
             self.abstract = Abstract(self.tokens)
             self.abstract.Ana_file()
+        else:
+            self.erreur = True
             
     def print_parser(self):
         """Affiche le résultat du parser. Utile pour le debuggage.
         """
-        print(self.parser.res)
+        if not self.erreur:
+            print(self.parser.res)
     
     def print(self):
         """Affiche le résultat de l'abstract. Moins bien que draw_tree.
         """
-        if not self.parser.erreur:
+        if not self.erreur:
             print(self.abstract.res)
         else:
             print("Impossible d'afficher l'abstract suite à une erreur dans le parser.")
@@ -45,7 +51,7 @@ class Syntax_analysis:
     def draw_tree(self):
         """Dessine l'arbre de l'abstract.
         """
-        if not self.parser.erreur:
+        if not self.erreur:
             draw_tree(self.abstract.res, self.lexer.lexique)
         else:
             print("Impossible de dessiner l'arbre suite à une erreur dans le parser.")

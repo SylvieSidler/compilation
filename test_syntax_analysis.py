@@ -96,6 +96,15 @@ print(y)
     sa.draw_tree()
     sa.print_parser()
     
+def test():
+    sa = Syntax_analysis("""y = "test
+"
+
+print(y)""", add_eof=True)
+    sa.run()
+    sa.draw_tree()
+    sa.print_parser()
+    
 if __name__ == '__main__':
     # test_syntax_analysis_error_parser()
     # test_syntax_analysis_without_error()
@@ -104,4 +113,5 @@ if __name__ == '__main__':
     # test_erreur()
     # test_lots_of_errrors_in_parameters()
     # test_missing_statement()
-    test_pour_tester()
+    # test_pour_tester()
+    test()

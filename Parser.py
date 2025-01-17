@@ -269,6 +269,7 @@ class Parser:
         if self.tokens[self.current] in [2, 6, 7, 8, 9, 12, 14, 16, 28, 29, 30] or (type(self.tokens[self.current]) == tuple and self.tokens[self.current][0] in [33, 34, 35]):
             node_res = Node("stmts")
             node_res.add_children(self.Ana_stmt())
+            print(self.tokens[self.current])
             node_res.add_children(self.Ana_stmts())
         else:
             node_res = Node("stmts")

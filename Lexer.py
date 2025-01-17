@@ -89,7 +89,7 @@ class Lexer:
                     res += [32]*self.current_indentation
                     return res
                 case _:
-                    print(f"error : ligne {self.numLigne} : caractère inconnu")
+                    print(f"ERREUR : ligne {self.numLigne} : caractère inconnu")
                     res.append(None)
                     self.nbErreurs += 1
                     self.avance()
@@ -102,7 +102,7 @@ class Lexer:
         self.avance()
         while self.code[self.cursor] != '"' : 
             if self.code[self.cursor] == '\n' : 
-                print(f"error : ligne {self.numLigne} : retour à la ligne dans une chaîne de caractères")
+                print(f"ERREUR : ligne {self.numLigne} : retour à la ligne dans une chaîne de caractères")
                 self.nbErreurs += 1
                 return
             elif self.code[self.cursor] == '\\' :
@@ -164,7 +164,7 @@ class Lexer:
                 self.avance()
                 return 24
             else :
-                print(f"error : ligne {self.numLigne} : il n'y a pas de '=' après le '!'")
+                print(f"ERREUR : ligne {self.numLigne} : il n'y a pas de '=' après le '!'")
                 self.nbErreurs += 1
                 return
                 
@@ -174,7 +174,7 @@ class Lexer:
                 self.avance()
                 return 18
             else :
-                print(f"error : ligne {self.numLigne} : il n'y a pas de '/' après le '/'")
+                print(f"ERREUR : ligne {self.numLigne} : il n'y a pas de '/' après le '/'")
             
         else :
             op = self.code[self.cursor]
@@ -206,11 +206,11 @@ class Lexer:
                 self.current_indentation+=1
                 return [0,31]
             else :
-                print("error : à la ligne "+str(self.numLigne)+" problème d'indentation")
+                print("ERREUR : à la ligne "+str(self.numLigne)+" problème d'indentation")
                 return [0,None]
         else :
             # gérer l'erreur (nombre d'espace impossible), gérer le cas où il y a plusieurs indentations
-            print(f"error : à la ligne {self.numLigne} nombre d'espaces interdit")
+            print(f"ERREUR : à la ligne {self.numLigne} nombre d'espaces interdit")
             return [0,None]
     
     def automate_comment(self):
