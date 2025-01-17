@@ -72,6 +72,8 @@ class Parser:
         if self.tokens[self.current]==1:
             c1=self.Ana_terminal(1)
             c2=self.Ana_terminal(35)
+            if self.erreur:
+                print("ERREUR : La fonction n'a pas de nom.")
             c3=self.Ana_terminal(2)
             c4=self.Ana_P()
             c5=self.Ana_terminal(3)
