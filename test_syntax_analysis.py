@@ -55,9 +55,19 @@ if x == 0:""", add_eof=True)
     sa.run()
     sa.draw_tree()
     sa.print_parser()
+
+def test_erreur():
+    sa = Syntax_analysis("""
+def (t,):
+    [1,2]=2
+""", add_eof=True)
+    sa.run()
+    sa.draw_tree()
+    sa.print_parser()
     
 if __name__ == '__main__':
     # test_syntax_analysis_error_parser()
     # test_syntax_analysis_without_error()
     # test_range()
-    test_miss_indented_bloc()
+    # test_miss_indented_bloc()
+    test_erreur()
