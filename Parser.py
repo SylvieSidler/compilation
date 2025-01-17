@@ -60,8 +60,8 @@ class Parser:
             self.res.add_children(self.Ana_terminal(0))
         self.res.add_children(self.Ana_def())
         node_stmt = self.Ana_stmt()
-        if node_stmt.children[0].value == "ERREUR":
-            print(f"ERREUR: Il manque une instruction à la ligne {self.line_number}.")
+        # if node_stmt.children[0].value == "ERREUR":
+            # print(f"ERREUR: Il y a une erreur dans l'instruction à la ligne {self.line_number}.")
         self.res.add_children(node_stmt)
         self.res.add_children(self.Ana_stmts())
         self.res.add_children(self.Ana_terminal(36))
@@ -290,6 +290,7 @@ class Parser:
                     self.avance_newline()
                     node_res = Node("stmt")
                     node_res.add_children(Node("ERREUR"))
+                    print(f"ERREUR : Instruction non valide à la ligne {self.line_number}.")
                     node_newline = self.Ana_terminal(0) # newline
                     if node_newline.value == "ERREUR":
                         print(f"ERREUR : Il manque un retour à la ligne à la ligne {self.line_number}")

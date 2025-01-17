@@ -86,6 +86,16 @@ def test_missing_statement():
     sa.draw_tree()
     sa.print_parser()
     
+def test_pour_tester():
+    sa = Syntax_analysis("""y = [1, 2, 3, 4]
+for x in y :
+    x--
+print(y)
+""", add_eof=True)
+    sa.run()
+    sa.draw_tree()
+    sa.print_parser()
+    
 if __name__ == '__main__':
     # test_syntax_analysis_error_parser()
     # test_syntax_analysis_without_error()
@@ -93,4 +103,5 @@ if __name__ == '__main__':
     # test_miss_indented_bloc()
     # test_erreur()
     # test_lots_of_errrors_in_parameters()
-    test_missing_statement()
+    # test_missing_statement()
+    test_pour_tester()
