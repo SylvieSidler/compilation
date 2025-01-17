@@ -1,5 +1,9 @@
+from graphviz import Digraph
+
 class Node:
     """A class to represent a node in a tree"""
+    
+    _id_counter = 0 # Counter to give a unique id to each node
 
     def __init__(self, value):
         """Initializes the Tree object
@@ -8,6 +12,8 @@ class Node:
             value (string): The value of the node
         """
         self.value = value
+        self.id = Node._id_counter
+        Node._id_counter += 1
         self.level = 0 # Gérer dans __str__ c'est pour l'indentation
         self.children = []
 
@@ -28,3 +34,20 @@ class Node:
                 child.level = self.level + 1
                 result += child.__str__()
         return result
+    
+    def add_to_graph(self, dot, lexique, parent_id=None):
+        if "Ident:" in self.value:
+            dot.node(str(self.id), label=self.value + f" ({lexique[int(self.value.split(' ')[1])]})")
+        elif "Str:" in self.value:
+            dot.node(str(self.id), label=self.value + f" ({lexique[int(self.value.split(' ')[1])][1:-1]})")
+        else:
+            dot.node(str(self.id), label=self.value)
+        if parent_id is not None:
+            dot.edge(str(parent_id), str(self.id))
+        for child in self.children:
+            child.add_to_graph(dot, lexique, self.id)
+            
+def draw_tree(root, lexique):
+    dot = Digraph(comment='Tree', format='png')
+    root.add_to_graph(dot, lexique) # On inverse le lexique parce qu'en vrai on l'a codé à l'envers
+    dot.render('tree', view=True)

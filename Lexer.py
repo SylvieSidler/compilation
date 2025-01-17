@@ -131,10 +131,13 @@ class Lexer:
             self.avance()
         if ident in self.table_tokens.keys():
             return self.table_tokens[ident]
-        if ident not in self.lexique.keys():
-            self.lexique[ident] = self.valeur_prochain_lexique
+        if ident not in self.lexique.values():
+            self.lexique[self.valeur_prochain_lexique] = ident
             self.valeur_prochain_lexique += 1
-        return (35, self.lexique[ident])
+        for key in self.lexique.keys():
+            if self.lexique[key] == ident:
+                return (35, key)
+        raise Exception("Erreur dans l'automate_ident")
     
     def automate_integer(self):
         if (self.code[self.cursor]=='0'):

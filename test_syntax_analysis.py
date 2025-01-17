@@ -1,0 +1,40 @@
+from Syntax_analysis import Syntax_analysis
+
+def test_syntax_analysis_error_parser():
+    sa = Syntax_analysis("""
+def add(x,y z ijgrn 0 4 + - 4 e):
+    return 
+x = [1,2,
+y = 2
+""", add_eof=True)
+    sa.run()
+    assert sa.parser.erreur == True
+    sa.print_parser()
+    
+def test_syntax_analysis_without_error():
+    sa = Syntax_analysis("""
+def sum_10_except_3(a,b,c,):
+    sum = 0
+    for i in [1,2,3,4,5,6,7,8,9,10,]:
+        if i != a and i != b and i != c:
+            sum = sum + i
+        else:
+            print(i + " n'a pas été ajouté.")
+    return sum
+def modulo_3(x,):
+    return x % 3
+def get_i_elt(l,i,):
+    if l[(((i+1)*2)%2)//2] == 4:
+        print("Bravo ! Tu as trouvé un secret.")
+    return -l[i] # On retourne l'opposé de l'élément i de la liste l.
+print(sum_10_except_3(4,2,7,))
+print(modulo_3(4,))
+l = [1,2,3,4,]
+print(get_i_elt(l,2,))
+""", add_eof=True)
+    sa.run()
+    sa.draw_tree()
+    
+if __name__ == '__main__':
+    # test_syntax_analysis_error_parser()
+    test_syntax_analysis_without_error()

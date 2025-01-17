@@ -63,9 +63,19 @@ class Abstract :
         if (c1.value!="epsilon"):
             self.res.add_children(c1)
         if (c2.value!="epsilon"):
-            self.res.add_children(c2)
-        if (c3.value!="epsilon"):
-            self.res.add_children(c3)
+            if c3.value=="epsilon":
+                # On met statements dans tous les cas pour que ça soit cohérent et plus pratique pour la suite
+                node_statements = Node("Statements")
+                node_statements.add_children(c2)
+                self.res.add_children(node_statements)
+            else:
+                # Si on a au moins un statement après le statement obligatoire, on regroupe tout
+                # On recrée une nouvelle node pour qu'ils soient dans le bon ordre
+                new_statements = Node("Statements")
+                new_statements.add_children(c2)
+                for child in c3.children:
+                    new_statements.add_children(child)
+                self.res.add_children(new_statements)
         return
 
         
@@ -84,7 +94,7 @@ class Abstract :
             #    c7=self.Ana_suite()
             c7=self.Ana_suite()
             c8=self.Ana_def()
-            n=Node("function")
+            n=Node("def")
             #n.add_children(c1)
             n.add_children(c2)
             #n.add_children(c3)
@@ -94,8 +104,21 @@ class Abstract :
             #n.add_children(c6)
             n.add_children(c7)
             if (c8.value!="epsilon"):
-                n.add_children(c8)
-            return n
+                m=Node("functions") # On regroupe les fonctions pour qu'elles soients au même niveau de l'arbre après
+                m.add_children(n)
+                if c8.value=="functions":
+                    # S'il y a plusieurs fonctions après celle-ci, on les ajoute toutes, pour être au même niveau
+                    for child in c8.children:
+                        m.add_children(child)
+                else:
+                    # Il y a une seule fonction après celle-ci et on l'ajoute
+                    m.add_children(c8)
+                return m
+            else:
+                # On met functions dans tous les cas pour que ça soit cohérent et plus pratique pour la suite
+                res = Node("functions")
+                res.add_children(n)
+                return res
         else:
             n=Node("epsilon")
             return n
@@ -112,7 +135,9 @@ class Abstract :
             self.Ana_terminal(4)
             c=self.Ana_P()
             if (c.value!="epsilon"):
-                node5.add_children(c)
+                # On récupère les enfants de c pour les ajouter à node5, plutôt qu'avoir pleins de parameters imbriqués
+                for child in c.children:
+                    node5.add_children(child)
             #if self.erreur == True : # erreur true pdt enfants
             #    return Node("ERREUR")
             return  node5
@@ -167,7 +192,9 @@ class Abstract :
             node_res.add_children(self.Ana_stmt())
             c1=self.Ana_stmts()
             if (c1.value!="epsilon"):
-                node_res.add_children(c1)
+                # On récupère tous les statements plutôt que d'avoir un noeud statements imbriqué évitable
+                for child in c1.children:
+                    node_res.add_children(child)
             self.Ana_terminal(32) # end
             # if self.erreur:
             #     # Erreur
@@ -205,8 +232,8 @@ class Abstract :
             # else:
             if (c2.value=="epsilon"): #expression
                 return c1
-            else: #affect
-                n=Node("affect")
+            else: #set
+                n=Node("set")
                 n.add_children(c1)
                 n.add_children(c2)
                 return n
@@ -253,7 +280,8 @@ class Abstract :
             node_res.add_children(self.Ana_stmt())
             node_stmts = self.Ana_stmts()
             if node_stmts.value != "epsilon":
-                node_res.add_children(self.Ana_stmts())
+                for child in node_stmts.children:
+                    node_res.add_children(child)
         else:
             return Node("epsilon")
         return node_res
@@ -277,7 +305,8 @@ class Abstract :
         else:
             # Règle 20
             node_res = Node("If")
-            node_res.add_children(self.Ana_expr_or()) # Expression
+            node_expr = self.Ana_expr_or()
+            node_res.add_children(node_expr) # Expression
             self.Ana_terminal(5) # :
             node_res.add_children(self.Ana_suite()) # Suite / Bloc
             node_else = self.Ana_B() # Else
@@ -306,8 +335,9 @@ class Abstract :
             return node1
         else:
             node_res = Node("Or")
-            node_res.add_children(node1)
+            # On met les enfants dans l'ordre inverse pour pencher vers la gauche
             node_res.add_children(node2)
+            node_res.add_children(node1)
             return node_res
     
     def Ana_expr_or_prime(self) :
@@ -324,8 +354,9 @@ class Abstract :
             return node1
         else:
             node_res = Node("And")
-            node_res.add_children(node1)
+            # On met les enfants dans l'ordre inverse pour pencher vers la gauche
             node_res.add_children(node2)
+            node_res.add_children(node1)
             return node_res
     
     def Ana_expr_and_prime(self) :
@@ -442,8 +473,14 @@ class Abstract :
             return multNode
         else:
             node40 = Node(addPrimeNode.value)
-            node40.add_children(multNode)
-            node40.add_children(addPrimeNode.children[0])
+            if addPrimeNode.value == addPrimeNode.children[0].value == "Add":
+                # On met les enfants dans l'ordre inverse pour pencher vers la gauche
+                # Parce qu'on a plusieurs fois des Add imbriqués (fonctionne pas avec Sub parce que pas symétrique)
+                node40.add_children(addPrimeNode.children[0])
+                node40.add_children(multNode)
+            else:
+                node40.add_children(multNode)
+                node40.add_children(addPrimeNode.children[0])
             return node40
 
     
@@ -472,8 +509,15 @@ class Abstract :
             return negNode
         else:
             resNode = Node(multPrimeNode.value)
-            resNode.add_children(negNode)
-            resNode.add_children(multPrimeNode.children[0])
+            if  multPrimeNode.value == multPrimeNode.children[0].value == "Mult" :
+                # On met les enfants dans l'ordre inverse pour pencher vers la gauche
+                # Parce qu'on a plusieurs fois des Mult imbriqués (fonctionne pas avec Div et Modulo parce que pas symétrique)
+                resNode.add_children(multPrimeNode.children[0])
+                resNode.add_children(negNode)
+            else:
+                # On peut pas inverser
+                resNode.add_children(negNode)
+                resNode.add_children(multPrimeNode.children[0])            
             return resNode
         
         
@@ -532,6 +576,8 @@ class Abstract :
                 m = Node("ERREUR")
                 self.erreur = True
                 return m
+            else:
+                self.Ana_terminal(3)
             n1.add_children(n)
             m = self.Ana_expr_crochet()
             if (m.value != "epsilon") :
@@ -583,6 +629,8 @@ class Abstract :
             if self.tokens[self.current] != 10 :
                 n = Node("ERREUR")
                 return n
+            else:
+                self.Ana_terminal(10) # Pour avancer
             return m
         
         elif type(self.tokens[self.current])==tuple and self.tokens[self.current][0] == 35 :
@@ -593,6 +641,7 @@ class Abstract :
             m = self.Ana_C()
             if (m.value == "epsilon") :
                 return node35
+            m.value = "Parameters" # On renomme en parameters plutôt que parenthèses
             n.add_children(m)
             return n
                     
@@ -610,6 +659,8 @@ class Abstract :
                 m = Node("ERREUR")
                 self.erreur = True
                 return m
+            else:
+                self.Ana_terminal(3) # Pour avancer
             return n
         
         else :

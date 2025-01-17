@@ -61,8 +61,11 @@ class Parser:
         self.res.add_children(self.Ana_stmt())
         self.res.add_children(self.Ana_stmts())
         self.res.add_children(self.Ana_terminal(36))
+        
+        # A la fin, on regarde s'il y a une node ERREUR et s'il y a on met self.erreur à True
+        # Comme ça on passe pas à Abstract si on a une erreur
+        self.erreur = test_erreur(self.res)
         return
-
         
     def Ana_def(self) :
         if self.tokens[self.current]==1:
@@ -105,7 +108,7 @@ class Parser:
                 node5.add_children(self.Ana_terminal(4))
                 node5.add_children(self.Ana_P())
                 if self.erreur == True : # erreur true pdt enfants
-                    return Node("ERROR")
+                    return Node("ERREUR")
                 return  node5
             else : # epsilon
                 nodeEpsilon = Node("epsilon")
@@ -244,7 +247,7 @@ class Parser:
     #             node115.add_children(self.Ana_terminal(11)) # =
     #             node115.add_children(self.Ana_expr_or())
     #             if self.erreur == True : # erreur true pdt enfants
-    #                 return Node("ERROR")
+    #                 return Node("ERREUR")
     #             return node115
     #         else : # si epsilon 
     #             nodeEpsilon = Node("epsilon")
@@ -377,13 +380,13 @@ class Parser:
                 node31.add_children(self.Ana_terminal(8))
                 node31.add_children(self.Ana_expr_not())
                 if self.erreur == True : # erreur true pdt enfants
-                    return Node("ERROR")
+                    return Node("ERREUR")
                 return node31
             else : 
                 node30 = Node("<expr_not>")
                 node30.add_children(self.Ana_expr_comp())
                 if self.erreur == True : # erreur true pdt enfants
-                    return Node("ERROR")
+                    return Node("ERREUR")
                 return node30
             return 
     
@@ -394,7 +397,7 @@ class Parser:
             node32.add_children(self.Ana_expr_add())
             node32.add_children(self.Ana_expr_comp_prime())
             if self.erreur == True : # erreur true pdt enfants
-                return Node("ERROR")
+                return Node("ERREUR")
             return node32
         
     def Ana_expr_comp_prime(self) :    
@@ -410,42 +413,42 @@ class Parser:
                 node34.add_children(self.Ana_terminal(20))
                 node34.add_children(self.Ana_expr_comp())
                 if self.erreur == True : # erreur true pdt enfants
-                    return Node("ERROR")
+                    return Node("ERREUR")
                 return node34
             elif self.tokens[self.current] == 21 : # > regle 35
                 node35 = Node("<expr_comp’>")
                 node35.add_children(self.Ana_terminal(21))
                 node35.add_children(self.Ana_expr_comp())
                 if self.erreur == True : # erreur true pdt enfants
-                    return Node("ERROR")
+                    return Node("ERREUR")
                 return node35
             elif self.tokens[self.current] == 22 : # > regle 35
                 node35 = Node("<expr_comp’>")
                 node35.add_children(self.Ana_terminal(22))
                 node35.add_children(self.Ana_expr_comp())
                 if self.erreur == True : # erreur true pdt enfants
-                    return Node("ERROR")
+                    return Node("ERREUR")
                 return node35
             elif self.tokens[self.current] == 23 : # > regle 35
                 node35 = Node("<expr_comp’>")
                 node35.add_children(self.Ana_terminal(23))
                 node35.add_children(self.Ana_expr_comp())
                 if self.erreur == True : # erreur true pdt enfants
-                    return Node("ERROR")
+                    return Node("ERREUR")
                 return node35
             elif self.tokens[self.current] == 24: # '!=' regle 36
                 node36 = Node("<expr_comp’>")
                 node36.add_children(self.Ana_terminal(24))
                 node36.add_children(self.Ana_expr_comp())
                 if self.erreur == True : # erreur true pdt enfants
-                    return Node("ERROR")
+                    return Node("ERREUR")
                 return node36 
             elif self.tokens[self.current] == 25: # '==' regle 37
                 node37 = Node("<expr_comp’>")
                 node37.add_children(self.Ana_terminal(25))
                 node37.add_children(self.Ana_expr_comp())
                 if self.erreur == True : # erreur true pdt enfants
-                    return Node("ERROR")
+                    return Node("ERREUR")
                 return node37
             else : # si epsilon 
                 nodeEpsilon = Node("epsilon")
@@ -461,7 +464,7 @@ class Parser:
     #             node38 = Node("<E>")
     #             node38.add_children(self.Ana_terminal(11))
     #             if self.erreur == True : # erreur true pdt enfants
-    #                 return Node("ERROR")
+    #                 return Node("ERREUR")
     #             return node38
     #         else : # si epsilon 
     #             nodeEpsilon = Node("<E>")
@@ -477,7 +480,7 @@ class Parser:
             node40.add_children(self.Ana_expr_mult())
             node40.add_children(self.Ana_expr_add_prime())
             if self.erreur == True : # erreur true pdt enfants
-                return Node("ERROR")
+                return Node("ERREUR")
             return node40
 
     
@@ -699,6 +702,18 @@ class Parser:
         else:
             self.erreur=True
             return Node("ERREUR")
+
+def test_erreur(node):
+    """Fonction récursive qui parcourt l'arbre et retourne True si on trouve un noeud ERREUR, utile à la fin de l'analyse pour ne pas passer à l'abstract s'il y a une erreur."""
+    if node.value == "ERREUR":
+        res = True
+    else:
+        res = False
+        for child in node.children:
+            if test_erreur(child):
+                res = True
+                break
+    return res
 
 if __name__=='__main__':
     
