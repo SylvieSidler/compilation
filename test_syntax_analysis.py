@@ -47,7 +47,6 @@ def range_bis(i,n,):
 for i in range(10,): print(i)
 """, add_eof=True)
     sa.run()
-    sa.print_parser()
     sa.draw_tree()
     
 if __name__ == '__main__':

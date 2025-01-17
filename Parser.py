@@ -42,6 +42,7 @@ class Parser:
         self.current = 0
         self.res = None
         self.erreur = False
+        self.line_number = 1
         
     def avance(self):
         if self.current < len(self.tokens)-1:
@@ -108,6 +109,7 @@ class Parser:
                 node5.add_children(self.Ana_terminal(4))
                 node5.add_children(self.Ana_P())
                 if self.erreur == True : # erreur true pdt enfants
+                    print(f"Erreur dans les paramètres de la fonction à la ligne {self.line_number}")
                     return Node("ERREUR")
                 return  node5
             else : # epsilon
@@ -689,6 +691,7 @@ class Parser:
             elif token == 36:
                 return Node("EOF")
             elif token == 0:
+                self.line_number += 1
                 return Node("NEWLINE")
             elif type(token) == tuple:
                 if token[0] == 33:
