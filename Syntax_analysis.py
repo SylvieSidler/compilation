@@ -39,12 +39,18 @@ class Syntax_analysis:
     def print(self):
         """Affiche le résultat de l'abstract. Moins bien que draw_tree.
         """
-        print(self.abstract.res)
+        if not self.parser.erreur:
+            print(self.abstract.res)
+        else:
+            print("Impossible d'afficher l'abstract suite à une erreur dans le parser.")
         
     def draw_tree(self):
         """Dessine l'arbre de l'abstract.
         """
-        draw_tree(self.abstract.res, self.lexer.lexique)
+        if not self.parser.erreur:
+            draw_tree(self.abstract.res, self.lexer.lexique)
+        else:
+            print("Impossible de dessiner l'arbre suite à une erreur dans le parser.")
         
     def __str__(self):
         self.print()

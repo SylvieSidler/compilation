@@ -35,6 +35,22 @@ print(get_i_elt(l,2,))
     sa.run()
     sa.draw_tree()
     
+def test_range():
+    sa = Syntax_analysis("""
+def range(n,):
+    return range_bis(0,n,)
+def range_bis(i,n,):
+    if i == n:
+        return []
+    else:
+        return [i,] + range_bis(i+1,n,)
+for i in range(10,): print(i)
+""", add_eof=True)
+    sa.run()
+    sa.print_parser()
+    sa.draw_tree()
+    
 if __name__ == '__main__':
     # test_syntax_analysis_error_parser()
-    test_syntax_analysis_without_error()
+    # test_syntax_analysis_without_error()
+    test_range()

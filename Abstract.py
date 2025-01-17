@@ -626,6 +626,9 @@ class Abstract :
             m = self.Ana_X()
             if (m.value != "epsilon") :
                 m.value = "List"
+            else:
+                # Dans ce cas, c'est une liste vide logiquement
+                m = Node("List")
             if self.tokens[self.current] != 10 :
                 n = Node("ERREUR")
                 return n
