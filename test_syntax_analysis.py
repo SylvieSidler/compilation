@@ -133,6 +133,16 @@ def test_invalid_instruction():
     sa.draw_tree()
     sa.print_parser()
 
+def test_specials_characters():
+    sa = Syntax_analysis("""$ = 123
+def & ($)
+    return 0
+@ = &($)
+print(@)""", add_eof=True)
+    sa.run()
+    sa.draw_tree()
+    sa.print_parser()
+
 if __name__ == '__main__':
     # test_syntax_analysis_error_parser()
     # test_syntax_analysis_without_error()
@@ -145,4 +155,5 @@ if __name__ == '__main__':
     # test_str_on_multiple_lines()
     # test_erreur_nom_fonction()
     # test_erreur_deux_points()
-    test_invalid_instruction()
+    # test_invalid_instruction()
+    test_specials_characters()
