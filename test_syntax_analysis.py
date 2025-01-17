@@ -97,7 +97,7 @@ print()
     sa.draw_tree()
     sa.print_parser()
     
-def test():
+def test_str_on_multiple_lines():
     sa = Syntax_analysis("""y = "test
 "
 
@@ -136,6 +136,6 @@ if __name__ == '__main__':
     # test_lots_of_errrors_in_parameters()
     # test_missing_statement()
     # test_pour_tester()
-    # test()
+    # test_str_on_multiple_lines()
     # test_erreur_nom_fonction()
     test_erreur_deux_points()
