@@ -81,7 +81,6 @@ y = 2
 def test_missing_statement():
     sa = Syntax_analysis("""def fonction (x,y,) : 
     return x
-x = 3
 """, add_eof=True)
     sa.run()
     sa.draw_tree()
