@@ -290,13 +290,19 @@ class Parser:
                     self.avance_newline()
                     node_res = Node("stmt")
                     node_res.add_children(Node("ERREUR"))
-                    node_res.add_children(self.Ana_terminal(0)) # newline
+                    node_newline = self.Ana_terminal(0) # newline
+                    if node_newline.value == "ERREUR":
+                        print(f"ERREUR : Il manque un retour à la ligne à la ligne {self.line_number}")
+                    node_res.add_children(node_newline)
                     return node_res
                 else:
                     # Règle 19
                     node_res = Node("stmt")
                     node_res.add_children(node_simple_stmt)
-                    node_res.add_children(self.Ana_terminal(0)) # newline
+                    node_newline = self.Ana_terminal(0) # newline
+                    if node_newline.value == "ERREUR":
+                        print(f"ERREUR : Il manque un retour à la ligne à la ligne {self.line_number}")
+                    node_res.add_children(node_newline)
                     return node_res   
             else:
                 # Règle 21
