@@ -58,7 +58,7 @@ def add(x,:
     sa.draw_tree()
     sa.print_parser()
 
-def test_erreur():
+def test_erreur_nom_fonction():
     sa = Syntax_analysis("""
 def (t,):
     [1,2]=2
@@ -91,6 +91,7 @@ def test_pour_tester():
 for x in y :
     x--
 print(y)
+print()
 """, add_eof=True)
     sa.run()
     sa.draw_tree()
@@ -105,6 +106,27 @@ print(y)""", add_eof=True)
     sa.draw_tree()
     sa.print_parser()
     
+
+def test_erreur_deux_points():
+    sa = Syntax_analysis("""
+def y(t,)
+    [1,2,]=2
+for i in [1,2,]
+    a=2
+if 2==2 :
+    x=5
+else:
+    g=2
+if a==b
+    g=2
+if a==b
+    g=2
+y(5,)
+""", add_eof=True)
+    sa.run()
+    sa.draw_tree()
+    sa.print_parser()
+
 if __name__ == '__main__':
     # test_syntax_analysis_error_parser()
     # test_syntax_analysis_without_error()
@@ -114,4 +136,6 @@ if __name__ == '__main__':
     # test_lots_of_errrors_in_parameters()
     # test_missing_statement()
     # test_pour_tester()
-    test()
+    # test()
+    # test_erreur_nom_fonction()
+    test_erreur_deux_points()
