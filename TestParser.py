@@ -1,4 +1,4 @@
-from Parser2 import Parser
+from Parser import Parser
 from Lexer import Lexer
 
 ### Ana_def et Ana_P

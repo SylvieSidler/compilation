@@ -78,10 +78,17 @@ y = 2
     sa.draw_tree()
     sa.print_parser()
     
+def test_missing_statement():
+    sa = Syntax_analysis("""""", add_eof=True)
+    sa.run()
+    sa.draw_tree()
+    sa.print_parser()
+    
 if __name__ == '__main__':
     # test_syntax_analysis_error_parser()
     # test_syntax_analysis_without_error()
     # test_range()
     # test_miss_indented_bloc()
     # test_erreur()
-    test_lots_of_errrors_in_parameters()
+    # test_lots_of_errrors_in_parameters()
+    test_missing_statement()

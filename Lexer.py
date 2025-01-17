@@ -65,6 +65,8 @@ class Lexer:
         # TODO : Gérer les cas où on arrive à la fin du code
     
     def automate_main(self):
+        if self.code == []:
+            return []
         res = []
         while True:
             match self.code[self.cursor]:

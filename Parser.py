@@ -59,7 +59,10 @@ class Parser:
         if self.tokens[self.current]==0:
             self.res.add_children(self.Ana_terminal(0))
         self.res.add_children(self.Ana_def())
-        self.res.add_children(self.Ana_stmt())
+        node_stmt = self.Ana_stmt()
+        if node_stmt.children[0].value == "ERREUR":
+            print(f"ERREUR: Il manque une instruction à la ligne {self.line_number}.")
+        self.res.add_children(node_stmt)
         self.res.add_children(self.Ana_stmts())
         self.res.add_children(self.Ana_terminal(36))
         
