@@ -124,7 +124,6 @@ class Parser:
             self.avance_newline()
             if self.tokens[self.current] == 36:
                 # On est au bout du fichier
-                print("Erreur, bloc indenté manquant à la ligne ", self.line_number) # Normalement c la bonne erreur mais je sais pas comment la tester
                 return Node("ERREUR")
             elif self.tokens[self.current+1] == 31: # 31 pour begin
                 # On est à la règle 8
@@ -153,10 +152,6 @@ class Parser:
                     # Règle 7
                     node_res = Node("suite")
                     node_res.add_children(node_simple_stmt)
-                    if self.erreur:
-                        self.erreur = False
-                        # On avance jusqu'au prochain newline pour reprendre le parcours à la ligne suivante
-                        self.avance_newline()
                     node_res.add_children(self.Ana_terminal(0))
                     return node_res
             else:
@@ -164,11 +159,13 @@ class Parser:
                 node_res = Node("suite")
                 node_res.add_children(node_newline)
                 node_res.add_children(self.Ana_terminal(31)) # begin
+                if self.erreur:
+                    print(f"ERREUR : Il manque un bloc indenté à la ligne {self.line_number}.")
                 node_res.add_children(self.Ana_stmt())
                 node_res.add_children(self.Ana_stmts())
                 node_res.add_children(self.Ana_terminal(32)) # end
                 if self.erreur:
-                    # Erreur, je crois qu'il y a pas besoin de print
+                    
                     return Node("ERREUR")
                 return node_res
     
@@ -322,8 +319,6 @@ class Parser:
                 node_res.add_children(self.Ana_suite(erreur=True))
             else:
                 node_res.add_children(self.Ana_suite())
-                if self.erreur:
-                    print(f"ERREUR : Il manque un bloc indenté après le if à la ligne {self.line_number}.")
                 node_res.add_children(self.Ana_B())
             return node_res        
                 
