@@ -126,6 +126,12 @@ y(5,)
     sa.run()
     sa.draw_tree()
     sa.print_parser()
+    
+def test_invalid_instruction():
+    sa = Syntax_analysis("""x =!= 5""", add_eof=True)
+    sa.run()
+    sa.draw_tree()
+    sa.print_parser()
 
 if __name__ == '__main__':
     # test_syntax_analysis_error_parser()
@@ -138,4 +144,5 @@ if __name__ == '__main__':
     # test_pour_tester()
     # test_str_on_multiple_lines()
     # test_erreur_nom_fonction()
-    test_erreur_deux_points()
+    # test_erreur_deux_points()
+    test_invalid_instruction()
