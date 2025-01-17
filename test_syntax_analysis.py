@@ -67,9 +67,21 @@ def (t,):
     sa.draw_tree()
     sa.print_parser()
     
+def test_lots_of_errrors_in_parameters():
+    sa = Syntax_analysis("""
+def (x,y z ijgrn 0 4 + - 4 e):
+    return 
+x = [1,2,
+y = 2
+""", add_eof=True)
+    sa.run()
+    sa.draw_tree()
+    sa.print_parser()
+    
 if __name__ == '__main__':
     # test_syntax_analysis_error_parser()
     # test_syntax_analysis_without_error()
     # test_range()
     # test_miss_indented_bloc()
-    test_erreur()
+    # test_erreur()
+    test_lots_of_errrors_in_parameters()

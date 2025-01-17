@@ -25,9 +25,7 @@ class Syntax_analysis:
             self.tokens.append(36)
         self.parser = Parser(self.tokens)
         self.parser.Ana_file()
-        if self.parser.erreur == True:
-            print("Erreur dans le Parser")
-        else:
+        if not self.parser.erreur:
             self.abstract = Abstract(self.tokens)
             self.abstract.Ana_file()
             
