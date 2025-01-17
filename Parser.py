@@ -202,7 +202,7 @@ class Parser:
             c1=self.Ana_expr_or()
             c2=self.Ana_A()
             if self.erreur:
-                print(f"ERREUR : Il manque une instruction indentée à la ligne {self.line_number}.")
+                # Faut pas faire le message d'erreur d'ici parce qu'on sait pas identifier l'erreur
                 return Node("ERREUR")
             else:
                 n=Node("simple_stmt")
@@ -220,6 +220,8 @@ class Parser:
                 return n
             else:
                 c2=self.Ana_terminal(4)
+                if self.erreur:
+                    print(f"ERREUR : Il manque une virgule à la ligne {self.line_number}.")
                 c3=self.Ana_X()
                 n=Node("X")
                 n.add_children(c1)
@@ -318,6 +320,8 @@ class Parser:
                 node_res.add_children(self.Ana_suite(erreur=True))
             else:
                 node_res.add_children(self.Ana_suite())
+                if self.erreur:
+                    print(f"ERREUR : Il manque un bloc indenté après le if à la ligne {self.line_number}.")
                 node_res.add_children(self.Ana_B())
             return node_res        
                 
@@ -607,6 +611,7 @@ class Parser:
                 if self.tokens[self.current] == 10 :
                     n.add_children(self.Ana_terminal(10))
                 else :
+                    print(f"ERREUR : Crochet fermant manquant à la ligne {self.line_number}.")
                     m = Node("ERREUR")
                     self.erreur = True
                     return m
