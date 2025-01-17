@@ -135,7 +135,7 @@ class Parser:
             else:
                 # On est à la règle 7
                 node_res = Node("suite")
-                node_res.add_children(Node("ERREUR"))
+                node_res.add_children(Node("ERREUR")) # Il y a pas de print parce que ça doit être une erreur qui est gérer au-dessus 
                 node_res.add_children(self.Ana_terminal(0)) # newline
             return node_res
         else:
@@ -145,6 +145,7 @@ class Parser:
                 node_simple_stmt = self.Ana_simple_stmt()
                 if self.erreur:
                     # Erreur
+                    # Ce message d'erreur est fait plus haut dans le code donc pas besoin d'en afficher ici
                     return Node("ERREUR")
                 else:
                     # Règle 7
@@ -165,7 +166,7 @@ class Parser:
                 node_res.add_children(self.Ana_stmts())
                 node_res.add_children(self.Ana_terminal(32)) # end
                 if self.erreur:
-                    # Erreur
+                    # Erreur, je crois qu'il y a pas besoin de print
                     return Node("ERREUR")
                 return node_res
     
