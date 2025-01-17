@@ -75,6 +75,8 @@ class Parser:
             c3=self.Ana_terminal(2)
             c4=self.Ana_P()
             c5=self.Ana_terminal(3)
+            if c5.value == "ERREUR":
+                print(f"ERREUR : Il manque la parenthèse fermante dans les paramètres de la fonction à la ligne {self.line_number}.")
             c6=self.Ana_terminal(5)
             if self.erreur and 'ERREUR' in c6.value:
                 c7=self.Ana_suite(erreur=True)
@@ -109,7 +111,7 @@ class Parser:
                 node5.add_children(self.Ana_terminal(4))
                 node5.add_children(self.Ana_P())
                 if self.erreur == True : # erreur true pdt enfants
-                    print(f"ERREUR : Dans les paramètres de la fonction à la ligne {self.line_number}.")
+                    print(f"ERREUR : Il manque une virgule dans les paramètres de la fonction à la ligne {self.line_number}.")
                     return Node("ERREUR")
                 return  node5
             else : # epsilon

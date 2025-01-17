@@ -51,12 +51,8 @@ for i in range(10,): print(i)
     
 def test_miss_indented_bloc():
     sa = Syntax_analysis("""
-if x == 2:
-    [x, y,] = 2
-else:
-print("coucou")
-for i in [1,]:
-print("salut")
+def add(x,:
+    print()"coucou")
 """, add_eof=True)
     sa.run()
     sa.draw_tree()
