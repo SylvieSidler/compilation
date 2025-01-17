@@ -372,7 +372,7 @@ class Abstract :
         """
         if self.tokens[self.current] == 8 : # not 
             node31 = Node("Not")
-            node31.add_children(self.Ana_terminal(8))
+            self.Ana_terminal(8) # not
             nextNode = self.Ana_expr_not()
             if nextNode.value == "epsilon" : # si on trouve epsilon on le remonte
                 return nextNode
@@ -673,19 +673,16 @@ class Abstract :
     
     def Ana_const(self) :
         if self.tokens[self.current] == 28 :
-            n = Node("True")
-            n.add_children(self.Ana_terminal(28))
-            return n
+            self.Ana_terminal(28) # True
+            return Node("True")
             
         elif self.tokens[self.current] == 29 :
-            n = Node("False")
-            n.add_children(self.Ana_terminal(29))
-            return n
+            self.Ana_terminal(29) # False
+            return Node("False")
             
         elif self.tokens[self.current] == 30 :
-            n = Node("None")
-            n.add_children(self.Ana_terminal(30))
-            return n
+            self.Ana_terminal(30) # None
+            return Node("None")
         
         elif type(self.tokens[self.current])==tuple :
             if self.tokens[self.current][0] == 33 :

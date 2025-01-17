@@ -271,9 +271,10 @@ class Parser:
         if self.tokens[self.current] in [2, 6, 7, 8, 9, 12, 14, 16, 28, 29, 30] or (type(self.tokens[self.current]) == tuple and self.tokens[self.current][0] in [33, 34, 35]):
             node_res = Node("stmts")
             node_res.add_children(self.Ana_stmt())
-            print(self.tokens[self.current])
             node_res.add_children(self.Ana_stmts())
         else:
+            if self.tokens[self.current] != 32: # des fois on se retrouve ici avec end sans trop de raison donc on check si c'est pas end
+                print(f"ERREUR : Instruction non valide à la ligne {self.line_number}.")
             node_res = Node("stmts")
             node_res.add_children(Node("epsilon"))
         return node_res
@@ -344,14 +345,15 @@ class Parser:
     
     def Ana_B(self) :
         node_res = Node("B")
-        node_res.add_children(self.Ana_terminal(13)) # else
-        node_res.add_children(self.Ana_terminal(5)) # :
+        node_else = self.Ana_terminal(13) # else
+        node_res.add_children(node_else)
         if self.erreur:
             self.erreur = False
             node_res = Node("B")
             node_res.add_children(Node("epsilon"))
             return node_res
         else:
+            node_res.add_children(self.Ana_terminal(5)) # :
             node_res.add_children(self.Ana_suite())
         return node_res
     

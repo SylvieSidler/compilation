@@ -143,6 +143,49 @@ print(@)""", add_eof=True)
     sa.draw_tree()
     sa.print_parser()
 
+def test_specials_characters():
+    sa = Syntax_analysis("""$ = 123
+def & ($)
+    return 0
+@ = &($)
+print(@)""", add_eof=True)
+    sa.run()
+    sa.draw_tree()
+    sa.print_parser()
+    
+def test_too_much_else():
+    sa = Syntax_analysis("""if 5 < 4 : 
+    print(-1) # correct
+else : 
+    print(1) # correct
+else : 
+    print(-1) # y’a déjà un else
+""", add_eof=True)
+    sa.run()
+    sa.draw_tree()
+    sa.print_parser()
+    
+def test_else_if():
+    sa = Syntax_analysis("""if 6 > 5 : 
+    print(-1) # correct
+else if : 
+    print(-1) # else if existe pas
+""", add_eof=True)
+    sa.run()
+    sa.draw_tree()
+    sa.print_parser()
+    
+def test_a_last_one():
+    sa = Syntax_analysis("""def superfonction() : return - 3
+test = None
+bool = not True
+if bool == False and True : 
+    print(1) # 3 espaces
+""", add_eof=True)
+    sa.run()
+    sa.draw_tree()
+    sa.print_parser()
+
 if __name__ == '__main__':
     # test_syntax_analysis_error_parser()
     # test_syntax_analysis_without_error()
@@ -156,4 +199,7 @@ if __name__ == '__main__':
     # test_erreur_nom_fonction()
     # test_erreur_deux_points()
     # test_invalid_instruction()
-    test_specials_characters()
+    # test_specials_characters()
+    # test_too_much_else()
+    # test_else_if()
+    test_a_last_one()
