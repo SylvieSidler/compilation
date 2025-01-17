@@ -109,7 +109,7 @@ class Parser:
                 node5.add_children(self.Ana_terminal(4))
                 node5.add_children(self.Ana_P())
                 if self.erreur == True : # erreur true pdt enfants
-                    print(f"Erreur dans les paramètres de la fonction à la ligne {self.line_number}")
+                    print(f"ERREUR : Dans les paramètres de la fonction à la ligne {self.line_number}.")
                     return Node("ERREUR")
                 return  node5
             else : # epsilon
@@ -122,6 +122,7 @@ class Parser:
             self.avance_newline()
             if self.tokens[self.current] == 36:
                 # On est au bout du fichier
+                print("Erreur, bloc indenté manquant à la ligne ", self.line_number) # Normalement c la bonne erreur mais je sais pas comment la tester
                 return Node("ERREUR")
             elif self.tokens[self.current+1] == 31: # 31 pour begin
                 # On est à la règle 8
@@ -200,6 +201,7 @@ class Parser:
             c1=self.Ana_expr_or()
             c2=self.Ana_A()
             if self.erreur:
+                print(f"ERREUR : Il manque une instruction indentée à la ligne {self.line_number}.")
                 return Node("ERREUR")
             else:
                 n=Node("simple_stmt")

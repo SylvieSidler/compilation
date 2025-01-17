@@ -49,7 +49,15 @@ for i in range(10,): print(i)
     sa.run()
     sa.draw_tree()
     
+def test_miss_indented_bloc():
+    sa = Syntax_analysis("""
+if x == 0:""", add_eof=True)
+    sa.run()
+    sa.draw_tree()
+    sa.print_parser()
+    
 if __name__ == '__main__':
     # test_syntax_analysis_error_parser()
     # test_syntax_analysis_without_error()
-    test_range()
+    # test_range()
+    test_miss_indented_bloc()
