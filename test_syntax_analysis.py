@@ -62,18 +62,40 @@ print("salut")
     sa.draw_tree()
     sa.print_parser()
 
-def test_erreur():
+def test_erreur_nom_fonction():
     sa = Syntax_analysis("""
 def (t,):
     [1,2]=2
+print()
 """, add_eof=True)
     sa.run()
     sa.draw_tree()
     sa.print_parser()
-    
+
+def test_erreur_deux_points():
+    sa = Syntax_analysis("""
+def y(t,)
+    [1,2,]=2
+for i in [1,2,]
+    a=2
+if 2==2 :
+    x=5
+else:
+    g=2
+if a==b
+    g=2
+if a==b
+    g=2
+y(5,)
+""", add_eof=True)
+    sa.run()
+    sa.draw_tree()
+    sa.print_parser()
+
 if __name__ == '__main__':
     # test_syntax_analysis_error_parser()
     # test_syntax_analysis_without_error()
     # test_range()
     # test_miss_indented_bloc()
-    test_erreur()
+    # test_erreur_nom_fonction()
+    test_erreur_deux_points()

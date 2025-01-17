@@ -73,11 +73,13 @@ class Parser:
             c1=self.Ana_terminal(1)
             c2=self.Ana_terminal(35)
             if self.erreur:
-                print("ERREUR : La fonction n'a pas de nom.")
+                print(f"ERREUR : La fonction à la ligne {self.line_number} n'a pas de nom.")
             c3=self.Ana_terminal(2)
             c4=self.Ana_P()
             c5=self.Ana_terminal(3)
             c6=self.Ana_terminal(5)
+            if (c6.value=="ERREUR"):
+                print(f"ERREUR : Il manque les deux points à la ligne {self.line_number}.")
             if self.erreur and 'ERREUR' in c6.value:
                 c7=self.Ana_suite(erreur=True)
             else:
@@ -301,6 +303,8 @@ class Parser:
                 node_res.add_children(self.Ana_terminal(37))
                 node_res.add_children(self.Ana_expr_or())
                 node_res.add_children(self.Ana_terminal(5))
+                if node_res.children[4].value=="ERREUR":
+                    print(f"ERREUR : Il manque les deux points à la ligne {self.line_number}.")
                 if self.erreur:
                     self.erreur = False
                     # On a une erreur avant suite donc il faut partir dans suite et aller jusqu'au newline
@@ -314,6 +318,8 @@ class Parser:
             node_res.add_children(node_if)
             node_res.add_children(self.Ana_expr_or())
             node_res.add_children(self.Ana_terminal(5)) # :
+            if (node_res.children[2].value=="ERREUR"):
+                print(f"ERREUR : Il manque les deux points à la ligne {self.line_number}.")
             if self.erreur:
                 # On a une erreur avant suite donc il faut partir dans suite et aller jusqu'au newline
                 node_res.add_children(self.Ana_suite(erreur=True))
