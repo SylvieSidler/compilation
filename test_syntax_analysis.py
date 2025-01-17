@@ -51,12 +51,8 @@ for i in range(10,): print(i)
     
 def test_miss_indented_bloc():
     sa = Syntax_analysis("""
-if x == 2:
-    [x, y,] = 2
-else:
-print("coucou")
-for i in [1,]:
-print("salut")
+def add(x,:
+    print()"coucou")
 """, add_eof=True)
     sa.run()
     sa.draw_tree()
@@ -66,6 +62,35 @@ def test_erreur_nom_fonction():
     sa = Syntax_analysis("""
 def (t,):
     [1,2]=2
+""", add_eof=True)
+    sa.run()
+    sa.draw_tree()
+    sa.print_parser()
+    
+def test_lots_of_errrors_in_parameters():
+    sa = Syntax_analysis("""
+def (x,y z ijgrn 0 4 + - 4 e):
+    return 
+x = [1,2,
+y = 2
+""", add_eof=True)
+    sa.run()
+    sa.draw_tree()
+    sa.print_parser()
+    
+def test_missing_statement():
+    sa = Syntax_analysis("""def fonction (x,y,) : 
+    return x
+""", add_eof=True)
+    sa.run()
+    sa.draw_tree()
+    sa.print_parser()
+    
+def test_pour_tester():
+    sa = Syntax_analysis("""y = [1, 2, 3, 4]
+for x in y :
+    x--
+print(y)
 print()
 """, add_eof=True)
     sa.run()
@@ -97,5 +122,9 @@ if __name__ == '__main__':
     # test_syntax_analysis_without_error()
     # test_range()
     # test_miss_indented_bloc()
+    # test_erreur()
+    # test_lots_of_errrors_in_parameters()
+    # test_missing_statement()
+    # test_pour_tester()
     # test_erreur_nom_fonction()
     test_erreur_deux_points()

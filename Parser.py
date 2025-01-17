@@ -59,7 +59,10 @@ class Parser:
         if self.tokens[self.current]==0:
             self.res.add_children(self.Ana_terminal(0))
         self.res.add_children(self.Ana_def())
-        self.res.add_children(self.Ana_stmt())
+        node_stmt = self.Ana_stmt()
+        # if node_stmt.children[0].value == "ERREUR":
+            # print(f"ERREUR: Il y a une erreur dans l'instruction à la ligne {self.line_number}.")
+        self.res.add_children(node_stmt)
         self.res.add_children(self.Ana_stmts())
         self.res.add_children(self.Ana_terminal(36))
         
@@ -77,6 +80,8 @@ class Parser:
             c3=self.Ana_terminal(2)
             c4=self.Ana_P()
             c5=self.Ana_terminal(3)
+            if c5.value == "ERREUR":
+                print(f"ERREUR : Il manque la parenthèse fermante dans les paramètres de la fonction à la ligne {self.line_number}.")
             c6=self.Ana_terminal(5)
             if (c6.value=="ERREUR"):
                 print(f"ERREUR : Il manque les deux points à la ligne {self.line_number}.")
@@ -113,7 +118,7 @@ class Parser:
                 node5.add_children(self.Ana_terminal(4))
                 node5.add_children(self.Ana_P())
                 if self.erreur == True : # erreur true pdt enfants
-                    print(f"ERREUR : Dans les paramètres de la fonction à la ligne {self.line_number}.")
+                    print(f"ERREUR : Il manque une virgule dans les paramètres de la fonction à la ligne {self.line_number}.")
                     return Node("ERREUR")
                 return  node5
             else : # epsilon
@@ -287,13 +292,20 @@ class Parser:
                     self.avance_newline()
                     node_res = Node("stmt")
                     node_res.add_children(Node("ERREUR"))
-                    node_res.add_children(self.Ana_terminal(0)) # newline
+                    print(f"ERREUR : Instruction non valide à la ligne {self.line_number}.")
+                    node_newline = self.Ana_terminal(0) # newline
+                    if node_newline.value == "ERREUR":
+                        print(f"ERREUR : Il manque un retour à la ligne à la ligne {self.line_number}")
+                    node_res.add_children(node_newline)
                     return node_res
                 else:
                     # Règle 19
                     node_res = Node("stmt")
                     node_res.add_children(node_simple_stmt)
-                    node_res.add_children(self.Ana_terminal(0)) # newline
+                    node_newline = self.Ana_terminal(0) # newline
+                    if node_newline.value == "ERREUR":
+                        print(f"ERREUR : Il manque un retour à la ligne à la ligne {self.line_number}")
+                    node_res.add_children(node_newline)
                     return node_res   
             else:
                 # Règle 21
