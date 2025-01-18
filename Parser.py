@@ -354,6 +354,8 @@ class Parser:
             return node_res
         else:
             node_res.add_children(self.Ana_terminal(5)) # :
+            if node_res.children[1].value=="ERREUR":
+                print(f"ERREUR : Il manque les deux points à la ligne {self.line_number}.")
             node_res.add_children(self.Ana_suite())
         return node_res
     

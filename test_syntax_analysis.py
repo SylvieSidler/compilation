@@ -113,19 +113,17 @@ def y(t,)
     [1,2,]=2
 for i in [1,2,]
     a=2
-if 2==2 :
-    x=5
-else:
-    g=2
 if a==b
     g=2
-if a==b
+if a==b:
     g=2
-y(5,)
+else 
+    g=5
+print(a)
 """, add_eof=True)
     sa.run()
     sa.draw_tree()
-    sa.print_parser()
+    # sa.print_parser()
     
 def test_invalid_instruction():
     sa = Syntax_analysis("""x =!= 5""", add_eof=True)
@@ -188,8 +186,8 @@ if bool == False and True :
 
 if __name__ == '__main__':
     # test_syntax_analysis_error_parser()
-    # test_syntax_analysis_without_error()
-    # test_range()
+    # test_syntax_analysis_without_error() ##
+    # test_range() ##
     # test_miss_indented_bloc()
     # test_erreur()
     # test_lots_of_errrors_in_parameters()
@@ -197,9 +195,9 @@ if __name__ == '__main__':
     # test_pour_tester()
     # test_str_on_multiple_lines()
     # test_erreur_nom_fonction()
-    # test_erreur_deux_points()
+    test_erreur_deux_points()
     # test_invalid_instruction()
     # test_specials_characters()
     # test_too_much_else()
     # test_else_if()
-    test_a_last_one()
+    # test_a_last_one()
