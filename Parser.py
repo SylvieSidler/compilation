@@ -80,10 +80,10 @@ class Parser:
             c3=self.Ana_terminal(2)
             c4=self.Ana_P()
             c5=self.Ana_terminal(3)
-            if c5.value == "ERREUR":
+            if c5.value == "ERREUR" and c2.value!="ERREUR":
                 print(f"ERREUR : Il manque la parenthèse fermante dans les paramètres de la fonction à la ligne {self.line_number}.")
             c6=self.Ana_terminal(5)
-            if (c6.value=="ERREUR"):
+            if (c6.value=="ERREUR" and c2.value!="ERREUR"):
                 print(f"ERREUR : Il manque les deux points à la ligne {self.line_number}.")
             if self.erreur and 'ERREUR' in c6.value:
                 c7=self.Ana_suite(erreur=True)
@@ -273,7 +273,7 @@ class Parser:
             node_res.add_children(self.Ana_stmt())
             node_res.add_children(self.Ana_stmts())
         else:
-            if self.tokens[self.current] != 32: # des fois on se retrouve ici avec end sans trop de raison donc on check si c'est pas end
+            if self.tokens[self.current] != 32 : # des fois on se retrouve ici avec end sans trop de raison donc on check si c'est pas end
                 print(f"ERREUR : Instruction non valide à la ligne {self.line_number}.")
             node_res = Node("stmts")
             node_res.add_children(Node("epsilon"))

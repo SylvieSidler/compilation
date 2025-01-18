@@ -61,7 +61,8 @@ def add(x,:
 def test_erreur_nom_fonction():
     sa = Syntax_analysis("""
 def (t,):
-    [1,2]=2
+    [1,2,]=2
+print(a)
 """, add_eof=True)
     sa.run()
     sa.draw_tree()
@@ -76,7 +77,7 @@ y = 2
 """, add_eof=True)
     sa.run()
     sa.draw_tree()
-    sa.print_parser()
+    # sa.print_parser()
     
 def test_missing_statement():
     sa = Syntax_analysis("""def fonction (x,y,) : 
@@ -123,20 +124,10 @@ print(a)
 """, add_eof=True)
     sa.run()
     sa.draw_tree()
-    # sa.print_parser()
+    sa.print_parser()
     
 def test_invalid_instruction():
     sa = Syntax_analysis("""x =!= 5""", add_eof=True)
-    sa.run()
-    sa.draw_tree()
-    sa.print_parser()
-
-def test_specials_characters():
-    sa = Syntax_analysis("""$ = 123
-def & ($)
-    return 0
-@ = &($)
-print(@)""", add_eof=True)
     sa.run()
     sa.draw_tree()
     sa.print_parser()
@@ -178,7 +169,7 @@ def test_a_last_one():
 test = None
 bool = not True
 if bool == False and True : 
-    print(1) # 3 espaces
+   print(1) # 3 espaces
 """, add_eof=True)
     sa.run()
     sa.draw_tree()
@@ -186,16 +177,15 @@ if bool == False and True :
 
 if __name__ == '__main__':
     # test_syntax_analysis_error_parser()
-    # test_syntax_analysis_without_error() ##
-    # test_range() ##
+    test_syntax_analysis_without_error() ##
+    test_range() ##
     # test_miss_indented_bloc()
-    # test_erreur()
     # test_lots_of_errrors_in_parameters()
     # test_missing_statement()
     # test_pour_tester()
     # test_str_on_multiple_lines()
     # test_erreur_nom_fonction()
-    test_erreur_deux_points()
+    # test_erreur_deux_points()
     # test_invalid_instruction()
     # test_specials_characters()
     # test_too_much_else()

@@ -206,11 +206,11 @@ class Lexer:
                 self.current_indentation+=1
                 return [0,31]
             else :
-                print("ERREUR : à la ligne "+str(self.numLigne)+" problème d'indentation")
+                print("ERREUR : ligne "+str(self.numLigne)+" : problème d'indentation")
                 return [0,None]
         else :
             # gérer l'erreur (nombre d'espace impossible), gérer le cas où il y a plusieurs indentations
-            print(f"ERREUR : à la ligne {self.numLigne} nombre d'espaces interdit")
+            print(f"ERREUR : ligne {self.numLigne} : nombre d'espaces interdit")
             return [0,None]
     
     def automate_comment(self):
