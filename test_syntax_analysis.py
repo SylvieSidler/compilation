@@ -149,6 +149,7 @@ else :
     print(1) # correct
 else : 
     print(-1) # y’a déjà un else
+print("test")
 """, add_eof=True)
     sa.run()
     sa.draw_tree()
@@ -157,8 +158,23 @@ else :
 def test_else_if():
     sa = Syntax_analysis("""if 6 > 5 : 
     print(-1) # correct
-else if : 
+else if :
     print(-1) # else if existe pas
+print(1)
+""", add_eof=True)
+    sa.run()
+    sa.draw_tree()
+    sa.print_parser()
+    
+def test_error_in_else():
+    sa = Syntax_analysis("""if 6 > 5 : 
+    print(-1) # correct
+else :
+    print(-1) # else if existe pas
+    print(
+    print("coucou")
+    print("test")
+print(1)
 """, add_eof=True)
     sa.run()
     sa.draw_tree()
@@ -177,8 +193,8 @@ if bool == False and True :
 
 if __name__ == '__main__':
     # test_syntax_analysis_error_parser()
-    test_syntax_analysis_without_error() ##
-    test_range() ##
+    # test_syntax_analysis_without_error()
+    # test_range()
     # test_miss_indented_bloc()
     # test_lots_of_errrors_in_parameters()
     # test_missing_statement()
@@ -190,4 +206,5 @@ if __name__ == '__main__':
     # test_specials_characters()
     # test_too_much_else()
     # test_else_if()
+    test_error_in_else()
     # test_a_last_one()
