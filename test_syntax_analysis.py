@@ -173,7 +173,7 @@ if bool == False and True :
 """, add_eof=True)
     sa.run()
     sa.draw_tree()
-    # sa.print_parser()
+    sa.print_parser()
 
 if __name__ == '__main__':
     # test_syntax_analysis_error_parser()
