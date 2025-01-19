@@ -184,7 +184,7 @@ else :
     print(-1) # y’a déjà un else
 
 if 6 > 5 : 
-   print(-1) # 4 espaces
+   print(-1) # 3 espaces
 else if : 
     print(-1) # else if existe pas"""]
     lexer = Lexer(programme10)

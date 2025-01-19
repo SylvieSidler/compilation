@@ -1,0 +1,6 @@
+def test(x,y,):
+    if x ! y : # ! au lieu de !=
+        return $ # symbole interdit
+    else :
+       return y + 2 #7 espaces au lieu de 4
+test(2,5)

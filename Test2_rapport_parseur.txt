@@ -1,0 +1,14 @@
+def (x,y,):
+    if x < y < 5 :
+        return x[2]
+    return x
+test(2,5,)
+a =  [1,2,
+x--
+if 2<=5:
+    a=[1,2,3,]
+if 2==5 :
+    a=[1,2,4]
+else 
+    test(2,3,)
+print(a)

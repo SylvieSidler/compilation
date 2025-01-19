@@ -1,0 +1,9 @@
+
+def range(n,):
+    return range_bis(0,n,)
+def range_bis(i,n,):
+    if i == n:
+        return []
+    else:
+        return [i,] + range_bis(i+1,n,)
+for i in range(10,): print(i)
