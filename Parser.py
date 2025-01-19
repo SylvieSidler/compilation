@@ -153,7 +153,11 @@ class Parser:
                 # On est à la règle 8
                 node_res = Node("suite")
                 node_res.add_children(self.Ana_terminal(0)) # newline
-                node_res.add_children(self.Ana_terminal(31)) # begin
+                node_begin = Ana_terminal(31)
+                if node_begin.value == "ERREUR":
+                    print(f"ERREUR : Il manque un bloc indenté à la ligne {self.line_number}.")
+                    return Node("ERREUR")
+                node_res.add_children(node_begin)
                 node_res.add_children(self.Ana_stmt())
                 node_stmts = self.Ana_stmts()
                 # Si on est pas au end, on a une erreur, il faut continuer à parser jusqu'à la fin du bloc
@@ -203,7 +207,11 @@ class Parser:
                 # Règle 8
                 node_res = Node("suite")
                 node_res.add_children(node_newline)
-                node_res.add_children(self.Ana_terminal(31)) # begin
+                node_begin = Ana_terminal(31)
+                if node_begin.value == "ERREUR":
+                    print(f"ERREUR : Il manque un bloc indenté à la ligne {self.line_number}.")
+                    return Node("ERREUR")
+                node_res.add_children(node_begin)
                 if self.erreur:
                     print(f"ERREUR : Il manque un bloc indenté à la ligne {self.line_number}.")
                 node_res.add_children(self.Ana_stmt())
