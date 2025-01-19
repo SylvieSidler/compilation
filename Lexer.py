@@ -53,7 +53,7 @@ class Lexer:
         self.valeur_prochain_lexique = 0
         self.current_indentation = 0
         self.nbErreurs = 0 
-        self.numLigne = 0
+        self.numLigne = 1
     
     # Methods
     def avance(self):
