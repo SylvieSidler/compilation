@@ -160,7 +160,7 @@ class Parser:
                 while self.tokens[self.current] != 32:
                     self.avance_newline() # On avance jusqu'au newline parce qu'il y a une erreur
                     self.Ana_terminal(0) # On consomme le newline
-                    if self.tokens[self.current] == 32:
+                    if self.tokens[self.current] in [32,36]:
                         break # On est arrivé au bout du bloc
                     new_stmts = self.Ana_stmts()
                     if new_stmts.children[0].value == "epsilon":
@@ -212,7 +212,7 @@ class Parser:
                 while self.tokens[self.current] != 32:
                     self.avance_newline() # On avance jusqu'au newline parce qu'il y a une erreur
                     self.Ana_terminal(0) # On consomme le newline
-                    if self.tokens[self.current] == 32:
+                    if self.tokens[self.current] in [32,36]:
                         break # On est arrivé au bout du bloc
                     new_stmts = self.Ana_stmts()
                     if new_stmts.children[0].value == "epsilon":
