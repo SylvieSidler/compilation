@@ -166,6 +166,20 @@ print(1)
     sa.draw_tree()
     sa.print_parser()
     
+def test_error_in_else():
+    sa = Syntax_analysis("""if 6 > 5 : 
+    print(-1) # correct
+else :
+    print(-1) # else if existe pas
+    print(
+    print("coucou")
+    print("test")
+print(1)
+""", add_eof=True)
+    sa.run()
+    sa.draw_tree()
+    sa.print_parser()
+    
 def test_a_last_one():
     sa = Syntax_analysis("""def superfonction() : return - 3
 test = None
@@ -190,6 +204,7 @@ if __name__ == '__main__':
     # test_erreur_deux_points()
     # test_invalid_instruction()
     # test_specials_characters()
-    test_too_much_else()
+    # test_too_much_else()
     # test_else_if()
+    test_error_in_else()
     # test_a_last_one()

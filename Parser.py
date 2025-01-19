@@ -155,7 +155,28 @@ class Parser:
                 node_res.add_children(self.Ana_terminal(0)) # newline
                 node_res.add_children(self.Ana_terminal(31)) # begin
                 node_res.add_children(self.Ana_stmt())
-                node_res.add_children(self.Ana_stmts())
+                node_stmts = self.Ana_stmts()
+                # Si on est pas au end, on a une erreur, il faut continuer à parser jusqu'à la fin du bloc
+                while self.tokens[self.current] != 32:
+                    self.avance_newline() # On avance jusqu'au newline parce qu'il y a une erreur
+                    self.Ana_terminal(0) # On consomme le newline
+                    if self.tokens[self.current] == 32:
+                        break # On est arrivé au bout du bloc
+                    new_stmts = self.Ana_stmts()
+                    if new_stmts.children[0].value == "epsilon":
+                        new_stmts.children[0].value = "ERREUR"
+                    node_parcours = node_stmts
+                    continuer = True
+                    while continuer:
+                        if node_parcours.children[0].value == "epsilon":
+                            node_parcours.children[0].value = "ERREUR" # On met ERREUR pour pas avoir de epsilon au milieu des stmts
+                        # On ajoute les stmts qu'on trouve au bon endroit
+                        if len(node_parcours.children) == 1:
+                            node_parcours.add_children(new_stmts)
+                            continuer = False
+                        else:
+                            node_parcours = node_parcours.children[1]
+                node_res.add_children(node_stmts)
                 node_res.add_children(self.Ana_terminal(32)) # end
             else:
                 # On est à la règle 7
@@ -186,7 +207,28 @@ class Parser:
                 if self.erreur:
                     print(f"ERREUR : Il manque un bloc indenté à la ligne {self.line_number}.")
                 node_res.add_children(self.Ana_stmt())
-                node_res.add_children(self.Ana_stmts())
+                node_stmts = self.Ana_stmts()
+                # Si on est pas au end, on a une erreur, il faut continuer à parser jusqu'à la fin du bloc
+                while self.tokens[self.current] != 32:
+                    self.avance_newline() # On avance jusqu'au newline parce qu'il y a une erreur
+                    self.Ana_terminal(0) # On consomme le newline
+                    if self.tokens[self.current] == 32:
+                        break # On est arrivé au bout du bloc
+                    new_stmts = self.Ana_stmts()
+                    if new_stmts.children[0].value == "epsilon":
+                        new_stmts.children[0].value = "ERREUR"
+                    node_parcours = node_stmts
+                    continuer = True
+                    while continuer:
+                        if node_parcours.children[0].value == "epsilon":
+                            node_parcours.children[0].value = "ERREUR" # On met ERREUR pour pas avoir de epsilon au milieu des stmts
+                        # On ajoute les stmts qu'on trouve au bon endroit
+                        if len(node_parcours.children) == 1:
+                            node_parcours.add_children(new_stmts)
+                            continuer = False
+                        else:
+                            node_parcours = node_parcours.children[1]
+                node_res.add_children(node_stmts)
                 node_res.add_children(self.Ana_terminal(32)) # end
                 if self.erreur:
                     return Node("ERREUR")
