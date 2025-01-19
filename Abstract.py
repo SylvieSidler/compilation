@@ -76,6 +76,7 @@ class Abstract :
                 for child in c3.children:
                     new_statements.add_children(child)
                 self.res.add_children(new_statements)
+        self.transform_to_left_associative(self.res)
         return
 
         
@@ -335,9 +336,8 @@ class Abstract :
             return node1
         else:
             node_res = Node("Or")
-            # On met les enfants dans l'ordre inverse pour pencher vers la gauche
-            node_res.add_children(node2)
             node_res.add_children(node1)
+            node_res.add_children(node2)
             return node_res
     
     def Ana_expr_or_prime(self) :
@@ -354,9 +354,8 @@ class Abstract :
             return node1
         else:
             node_res = Node("And")
-            # On met les enfants dans l'ordre inverse pour pencher vers la gauche
-            node_res.add_children(node2)
             node_res.add_children(node1)
+            node_res.add_children(node2)
             return node_res
     
     def Ana_expr_and_prime(self) :
@@ -473,14 +472,8 @@ class Abstract :
             return multNode
         else:
             node40 = Node(addPrimeNode.value)
-            if addPrimeNode.value == addPrimeNode.children[0].value == "Add":
-                # On met les enfants dans l'ordre inverse pour pencher vers la gauche
-                # Parce qu'on a plusieurs fois des Add imbriqués (fonctionne pas avec Sub parce que pas symétrique)
-                node40.add_children(addPrimeNode.children[0])
-                node40.add_children(multNode)
-            else:
-                node40.add_children(multNode)
-                node40.add_children(addPrimeNode.children[0])
+            node40.add_children(multNode)
+            node40.add_children(addPrimeNode.children[0])
             return node40
 
     
@@ -509,15 +502,8 @@ class Abstract :
             return negNode
         else:
             resNode = Node(multPrimeNode.value)
-            if  multPrimeNode.value == multPrimeNode.children[0].value == "Mult" :
-                # On met les enfants dans l'ordre inverse pour pencher vers la gauche
-                # Parce qu'on a plusieurs fois des Mult imbriqués (fonctionne pas avec Div et Modulo parce que pas symétrique)
-                resNode.add_children(multPrimeNode.children[0])
-                resNode.add_children(negNode)
-            else:
-                # On peut pas inverser
-                resNode.add_children(negNode)
-                resNode.add_children(multPrimeNode.children[0])            
+            resNode.add_children(negNode)
+            resNode.add_children(multPrimeNode.children[0])            
             return resNode
         
         
@@ -733,3 +719,15 @@ class Abstract :
             return Node("ERREUR")
             # Faut laisser la node ERREUR pour que le parent sache qu'il y a eu une erreur
             # Genre c'est vraiment utile
+
+    def transform_to_left_associative(self, node: Node):
+        if node.value in ["Add", "Sub", "Mult", "Div", "Modulo", "And", "Or"]:
+            if node.children[1].value == node.value:
+                # On a un noeud de même type à droite, on le met à gauche
+                new_node = Node(node.children[1].value)
+                new_node.add_children(node.children[0])
+                new_node.add_children(node.children[1].children[0])
+                node.children[0] = new_node
+                node.children[1] = node.children[1].children[1]
+        for child in node.children:
+            self.transform_to_left_associative(child)

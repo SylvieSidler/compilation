@@ -199,6 +199,14 @@ if x < y < z:
     sa.run()
     sa.draw_tree()
     sa.print_parser()
+    
+def test_left_associativity():
+    sa = Syntax_analysis("""
+if a and b and c:
+    x = 1 - 2 - 3
+""", add_eof=True)
+    sa.run()
+    sa.draw_tree()
 
 if __name__ == '__main__':
     # test_syntax_analysis_error_parser()
@@ -217,4 +225,5 @@ if __name__ == '__main__':
     # test_else_if()
     # test_error_in_else()
     # test_a_last_one()
-    test_nested_condition()
+    # test_nested_condition()
+    test_left_associativity()
