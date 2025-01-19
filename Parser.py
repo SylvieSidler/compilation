@@ -273,7 +273,7 @@ class Parser:
             node_res.add_children(self.Ana_stmt())
             node_res.add_children(self.Ana_stmts())
         else:
-            if self.tokens[self.current] != 32 : # des fois on se retrouve ici avec end sans trop de raison donc on check si c'est pas end
+            if self.tokens[self.current] != 32 and self.tokens[self.current] != 36 : # des fois on se retrouve ici avec end sans trop de raison donc on check si c'est pas end
                 print(f"ERREUR : Instruction non valide à la ligne {self.line_number}.")
             node_res = Node("stmts")
             node_res.add_children(Node("epsilon"))
