@@ -478,17 +478,17 @@ class Parser:
                 return node30
             return 
     
-    def Ana_expr_comp(self) :
+    def Ana_expr_comp(self, is_a_right_member=False) :
         """< expr_comp>  :  < exrp_add> < expr_comp’> (32)"""
         if not self.erreur :
             node32 = Node("<expr_comp>")
             node32.add_children(self.Ana_expr_add())
-            node32.add_children(self.Ana_expr_comp_prime())
+            node32.add_children(self.Ana_expr_comp_prime(is_a_right_member=is_a_right_member))
             if self.erreur == True : # erreur true pdt enfants
                 return Node("ERREUR")
             return node32
         
-    def Ana_expr_comp_prime(self) :    
+    def Ana_expr_comp_prime(self, is_a_right_member=False) :    
         """<expr_comp’> :   ^ (33)
 	                    |   <E <expr_comp> (34)
 	                    |   >E <expr_comp> (35)
@@ -499,42 +499,54 @@ class Parser:
             if self.tokens[self.current] == 20 : # < regle 34
                 node34 = Node("<expr_comp’>")
                 node34.add_children(self.Ana_terminal(20))
-                node34.add_children(self.Ana_expr_comp())
+                node34.add_children(self.Ana_expr_comp(is_a_right_member=True))
+                if is_a_right_member:
+                    print(f"ERREUR : Condition imbriquée à la ligne {self.line_number}.")
+                    return Node("ERREUR")
                 if self.erreur == True : # erreur true pdt enfants
                     return Node("ERREUR")
                 return node34
             elif self.tokens[self.current] == 21 : # > regle 35
                 node35 = Node("<expr_comp’>")
                 node35.add_children(self.Ana_terminal(21))
-                node35.add_children(self.Ana_expr_comp())
+                node35.add_children(self.Ana_expr_comp(is_a_right_member=True))
+                if is_a_right_member:
+                    print(f"ERREUR : Condition imbriquée à la ligne {self.line_number}.")
+                    return Node("ERREUR")
                 if self.erreur == True : # erreur true pdt enfants
                     return Node("ERREUR")
                 return node35
             elif self.tokens[self.current] == 22 : # > regle 35
                 node35 = Node("<expr_comp’>")
                 node35.add_children(self.Ana_terminal(22))
-                node35.add_children(self.Ana_expr_comp())
+                node35.add_children(self.Ana_expr_comp(is_a_right_member=True))
+                if is_a_right_member:
+                    print(f"ERREUR : Condition imbriquée à la ligne {self.line_number}.")
+                    return Node("ERREUR")
                 if self.erreur == True : # erreur true pdt enfants
                     return Node("ERREUR")
                 return node35
             elif self.tokens[self.current] == 23 : # > regle 35
                 node35 = Node("<expr_comp’>")
                 node35.add_children(self.Ana_terminal(23))
-                node35.add_children(self.Ana_expr_comp())
+                node35.add_children(self.Ana_expr_comp(is_a_right_member=True))
+                if is_a_right_member:
+                    print(f"ERREUR : Condition imbriquée à la ligne {self.line_number}.")
+                    return Node("ERREUR")
                 if self.erreur == True : # erreur true pdt enfants
                     return Node("ERREUR")
                 return node35
             elif self.tokens[self.current] == 24: # '!=' regle 36
                 node36 = Node("<expr_comp’>")
                 node36.add_children(self.Ana_terminal(24))
-                node36.add_children(self.Ana_expr_comp())
+                node36.add_children(self.Ana_expr_comp(is_a_right_member=True))
                 if self.erreur == True : # erreur true pdt enfants
                     return Node("ERREUR")
                 return node36 
             elif self.tokens[self.current] == 25: # '==' regle 37
                 node37 = Node("<expr_comp’>")
                 node37.add_children(self.Ana_terminal(25))
-                node37.add_children(self.Ana_expr_comp())
+                node37.add_children(self.Ana_expr_comp(is_a_right_member=True))
                 if self.erreur == True : # erreur true pdt enfants
                     return Node("ERREUR")
                 return node37

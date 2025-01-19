@@ -190,6 +190,15 @@ if bool == False and True :
     sa.run()
     sa.draw_tree()
     # sa.print_parser()
+    
+def test_nested_condition():
+    sa = Syntax_analysis("""
+if x < y < z:
+    print("test")
+""", add_eof=True)
+    sa.run()
+    sa.draw_tree()
+    sa.print_parser()
 
 if __name__ == '__main__':
     # test_syntax_analysis_error_parser()
@@ -206,5 +215,6 @@ if __name__ == '__main__':
     # test_specials_characters()
     # test_too_much_else()
     # test_else_if()
-    test_error_in_else()
+    # test_error_in_else()
     # test_a_last_one()
+    test_nested_condition()
