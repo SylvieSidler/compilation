@@ -204,6 +204,8 @@ def test_left_associativity():
     sa = Syntax_analysis("""
 if a and b and c:
     x = 1 - 2 - 3
+else:
+    print("test")
 """, add_eof=True)
     sa.run()
     sa.draw_tree()
