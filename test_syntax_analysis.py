@@ -202,10 +202,10 @@ if x < y < z:
     
 def test_left_associativity():
     sa = Syntax_analysis("""
-if a and b and c:
-    x = 1 - 2 - 3
+if a and b and c or d and e:
+    x = 2 * 3 % 4 // 2
 else:
-    print("test")
+    x = 1 + 2 + 3 - 4 - 5 * 2
 """, add_eof=True)
     sa.run()
     sa.draw_tree()

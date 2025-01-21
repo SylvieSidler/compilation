@@ -721,13 +721,49 @@ class Abstract :
             # Genre c'est vraiment utile
 
     def transform_to_left_associative(self, node: Node):
-        if node.value in ["Add", "Sub", "Mult", "Div", "Modulo", "And", "Or"]:
-            if node.children[1].value == node.value:
-                # On a un noeud de même type à droite, on le met à gauche
-                new_node = Node(node.children[1].value)
-                new_node.add_children(node.children[0])
-                new_node.add_children(node.children[1].children[0])
-                node.children[0] = new_node
-                node.children[1] = node.children[1].children[1]
-        for child in node.children:
-            self.transform_to_left_associative(child)
+        if len(node.children) == 0:
+            return node
+
+        # Check if the current node is one of the operations to be transformed
+        if node.value in {"Add", "Sub", "Mult", "Div", "Modulo", "And", "Or"}:
+            # List to accumulate nodes in the current right-skewed chain
+            nodes_chain = []
+            nodes_chain_name = []
+            # Traverse to collect all nodes in the chain of the same operation
+            current = node
+            while current and (current.value == node.value or
+                               (node.value == "Add" and current.value == "Sub") or
+                               (node.value == "Sub" and current.value == "Add") or
+                               (node.value == "Mult" and current.value in ["Mult", "Div", "Modulo"]) or
+                               (node.value == "Div" and current.value in ["Mult", "Div", "Modulo"]) or
+                               (node.value == "Modulto" and current.value in ["Mult", "Div", "Modulo"])):
+                if len(current.children) == 2:
+                    nodes_chain.append(current.children[0])
+                    nodes_chain_name.append(current.value)
+                    current = current.children[1]
+                else:
+                    break
+            
+            # Add the last node (which might not have been added in the loop)
+            nodes_chain.append(current)
+            
+            # Reconstruct the left-associative tree from the accumulated nodes
+            new_root = nodes_chain.pop(0)
+            while nodes_chain:
+                left_node = new_root
+                right_node = nodes_chain.pop(0)
+                new_root = Node(nodes_chain_name.pop(0))
+                new_root.add_children(left_node)
+                new_root.add_children(right_node)
+            
+            # Recursively transform the new left-associative tree
+            for i, child in enumerate(new_root.children):
+                new_root.children[i] = self.transform_to_left_associative(child)
+            
+            return new_root
+        
+        # Recursively transform children of the current node
+        for i, child in enumerate(node.children):
+            node.children[i] = self.transform_to_left_associative(child)
+        
+        return node
