@@ -1,0 +1,26 @@
+
+def test1(a,b,c,l,):
+    x = a+ b -c - a*b + (2-a)*5
+    y= l[1] + l[a+b]
+    if a<=b and a==c and c<2 or b>=c and a>2:
+        for i in l :
+            x = x+2
+            print(x)
+        if a==c :
+            return None
+        else :
+            return x//y
+def test2(val_bool, a,):
+    if val_bool and a<=5 :
+        print("le test est correct")
+    else :
+        print("le test ne fonctionne pas")
+    return not val_bool
+a=2 # partie test des fonctions
+b=3*(5-a)
+l=[1,2,3,a+b,]
+c=-l[3]
+x = test1(a,b,c,l,)
+print(x)
+print("\n affichage test 2 : \n")
+test2(True,a,) # vérifie le test
