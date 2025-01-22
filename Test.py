@@ -1,36 +1,9 @@
-from Lexer import Lexer
-from Node import Node
-from Parser import Parser
-from Abstract import Abstract
+import argparse
 from Syntax_analysis import Syntax_analysis
 
-# f = open("demo.txt", "rt")
-# content = f.read()
-# print (content)
-
-# programme = [c for c in content]
-
-# lexer = Lexer(programme)
-# tokens = lexer.automate_main()
-# tokens.append(36)
-# parser = Parser(tokens)
-# print(parser.tokens)
-# node = parser.Ana_file()
-# node = parser.res
-# print(node)
-
-# assert parser.erreur == False
-
-# # faire l'arbre abstrait si pas d'erreur
-
-# print("\nPas d'erreur\n")
-# abstractTree = Abstract(tokens)
-# node = abstractTree.Ana_file()
-# node = abstractTree.res
-# print(node)
 
 
-def Test(fileName, treeName):
+def Test(fileName, treeName="tree"):
     # récupère le texte
     f = open(fileName, "rt")
     content = f.read()
@@ -59,27 +32,14 @@ def Test(fileName, treeName):
     sa.draw_tree(filename=treeName)
     return
 
-if __name__=='__main__':
-    # print("Test lexeur")
-    # Test("Test2_rapport_lexeur.txt")
-    # print("Test parseur")
-    # Test("Test2_rapport_parseur.txt")
-    # print("petit test parseur")
-    # Test("mini_test.txt")
-    # print("Test 1 AST")
-    # Test("Test1_rapport_AST.txt")
-    # print("Test 2 AST")
-    # Test("Test2_rapport_AST.txt")
+if __name__ == '__main__':
+    # Configuration des arguments
+    parser = argparse.ArgumentParser(description="Script pour lancer des tests.")
+    parser.add_argument('test', type=str, help="Nom du fichier de test à utiliser.")
 
-    ## demo soutenance
+    # Parsing des arguments
+    args = parser.parse_args()
+
+    # Exécution du test correspondant
     print("Démo affichage erreurs lexicales : \n")
-    Test("Test2_rapport_lexeur.txt")
-
-    # print("Démo affichage erreurs syntaxiques : \n")
-    # Test("Test2_rapport_parseur.txt")
-
-    # print("Démo construction de l'arbre abstrait : \n")
-    # Test("Test1_rapport_AST.txt")
-
-    # print("Démo construction de l'arbre abstrait : \n")
-    # Test("Demo_longue.txt")
+    Test(args.test)
