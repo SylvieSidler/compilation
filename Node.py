@@ -47,7 +47,7 @@ class Node:
         for child in self.children:
             child.add_to_graph(dot, lexique, self.id)
             
-def draw_tree(root, lexique):
-    dot = Digraph(comment='Tree', format='png')
+def draw_tree(root, lexique, filename="tree"):
+    dot = Digraph(comment=filename, format='png')
     root.add_to_graph(dot, lexique) # On inverse le lexique parce qu'en vrai on l'a codé à l'envers
-    dot.render('tree', view=True)
+    dot.render(filename, view=True)

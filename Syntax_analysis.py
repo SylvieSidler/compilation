@@ -54,11 +54,11 @@ class Syntax_analysis:
         else:
             print("Impossible d'afficher l'abstract suite à une erreur dans le parser.")
         
-    def draw_tree(self):
+    def draw_tree(self, filename="tree"):
         """Dessine l'arbre de l'abstract.
         """
         if not self.erreur:
-            draw_tree(self.abstract.res, self.lexer.lexique)
+            draw_tree(self.abstract.res, self.lexer.lexique, filename=filename)
         else:
             print("Impossible de dessiner l'arbre suite à une erreur dans le parser.")
         
