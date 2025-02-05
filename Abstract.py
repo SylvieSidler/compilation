@@ -553,11 +553,10 @@ class Abstract :
     def Ana_expr_parenthese(self) :
         if self.tokens[self.current] == 2 :
             n1 = Node("list_element")
-            n = Node("Parenthèses")
             self.Ana_terminal(2)
             m = self.Ana_expr_or()
             if (m.value != "epsilon") :
-                n.add_children(m)
+                n = m
             if self.tokens[self.current] != 3 :
                 m = Node("ERREUR")
                 self.erreur = True
