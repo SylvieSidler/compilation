@@ -211,7 +211,7 @@ class Abstract :
             self.Ana_terminal(6)
             c2=self.Ana_expr_or()
 
-            # ajout de la valeur de retour de la fonction à la tds
+            # ajout du type de la valeur de retour de la fonction à la tds
             tds0 = self.tds[0] #tds principale
             ids = tds0.identifiants #liste des éléments de la tds principale
             identifiant=self.tds[self.region].identifiant# le nom de la fonction actuelle
@@ -226,6 +226,12 @@ class Abstract :
             c1=self.Ana_terminal(35)
             self.Ana_terminal(11)
             c3=self.Ana_expr_or()
+
+            # ajout du type à l'ident concerné
+            tds_actuelle=self.tds[self.region] # la tds actuelle
+            symbole = tds_actuelle.identifiants[c1.value] #symbole associé à l'ident
+            symbole.type=self.type_expression
+
             n=Node("set")
             n.add_children(c1)
             n.add_children(c3)
