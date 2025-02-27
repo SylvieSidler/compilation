@@ -50,6 +50,7 @@ class Abstract :
         self.line_number = 1
         self.fun_def = False
         self.set_ident = False
+        self.new_for = False
         self.current_indentation = 0
         
     def avance(self):
@@ -334,12 +335,14 @@ class Abstract :
                 self.Ana_terminal(0) # newline
             else:
                 # Règle 21
+                self.new_for = True
                 node_res = Node("For")
                 c=self.Ana_terminal(35)
                 node_res.add_children(c) # ident
 
                 # ajout de l'ident à la TDS
                 tds_actuelle=self.tds[self.region] # la tds actuelle
+                
                 if self.region==0:
                     utilite="variable globale"
                 else :
@@ -348,6 +351,7 @@ class Abstract :
 
 
                 self.Ana_terminal(37) # in
+                self.new_for = False
                 node_res.add_children(self.Ana_expr_or()) # Expression
                 self.Ana_terminal(5) # :
                 node_res.add_children(self.Ana_suite()) # Suite / Bloc
@@ -780,7 +784,7 @@ class Abstract :
                     self.type_expression = str
                     return Node(f"Str: {token[1]}")
                 elif token[0] == 35:
-                    if not self.fun_def and not self.set_ident:
+                    if not self.fun_def and not self.set_ident and not self.new_for:
                         self.type_expression = self.tds[0].identifiants[f"{token[1]}"].type
                     return Node(f"Ident: {token[1]}")
             else:
