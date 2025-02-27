@@ -97,7 +97,7 @@ class Abstract :
             self.Ana_terminal(1)
             c2=self.Ana_terminal(35)
             self.tds[self.region] = TDS(self.region, c2.value.split(': ')[1])
-            symbole = Symbole(c2.value, None, "function", 0, self.line_number,0)
+            symbole = Symbole(c2.value.split(': ')[1], None, "function", 0, self.line_number,0)
             (self.tds[0]).identifiants[c2.value.split(': ')[1]] = symbole
             self.Ana_terminal(2)
             c4=self.Ana_P()
