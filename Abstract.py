@@ -48,6 +48,8 @@ class Abstract :
         self.region = 0
         self.type_expression = None
         self.line_number = 1
+        self.fun_def = False
+        self.set_ident = False
         
     def avance(self):
         if self.current < len(self.tokens)-1:
@@ -88,12 +90,13 @@ class Abstract :
         
     def Ana_def(self) :
         if self.tokens[self.current]==1:
-            self.region = len(self.std) + 1
-            self.tds[self.region] = TDS(self.region)
+            self.fun_def = True
+            self.region = len(self.tds) + 1
             self.Ana_terminal(1)
             c2=self.Ana_terminal(35)
+            self.tds[self.region] = TDS(self.region, c2.value.split(': ')[1])
             symbole = Symbole(c2.value, None, "function", 0, self.line_number,0)
-            (self.tds[0]).identifiants[c2.value.split(': ')] = symbole
+            (self.tds[0]).identifiants[c2.value.split(': ')[1]] = symbole
             self.Ana_terminal(2)
             c4=self.Ana_P()
             for child in c4.children :
@@ -126,11 +129,13 @@ class Abstract :
                 else:
                     # Il y a une seule fonction après celle-ci et on l'ajoute
                     m.add_children(c8)
+                self.fun_def = False
                 return m
             else:
                 # On met functions dans tous les cas pour que ça soit cohérent et plus pratique pour la suite
                 res = Node("functions")
                 res.add_children(n)
+                self.fun_def = False
                 return res
         else:
             n=Node("epsilon")
@@ -220,17 +225,13 @@ class Abstract :
             c2=self.Ana_expr_or()
 
             # ajout du type de la valeur de retour de la fonction à la tds
-            tds0 = self.tds[0] #tds principale
-            ids = tds0.identifiants.split(': ') #liste des éléments de la tds principale
-            identifiant=self.tds[self.region].identifiant# le nom de la fonction actuelle
-            symbole=ids[identifiant] #le symbole correspondant à la fonction actuelle
-            symbole.type=self.type_expression #met la valeur de retour de la fonction
+            symbole = self.tds[0].identifiants[self.tds[self.region].fun_name] #le symbole correspondant à la fonction actuelle
+            symbole.type = self.type_expression #met la valeur de retour de la fonction
             self.region=0 #on retourne dans le programme principal (on sort de la fonction)
 
             n=Node("return")
-            n.add_children(c2)
-            return n
         elif type(self.tokens[self.current])==tuple and self.tokens[self.current][0]==35 and self.tokens[self.current+1]==11: # ident =
+            self.set_ident = True
             c1=self.Ana_terminal(35)
             self.Ana_terminal(11)
             c3=self.Ana_expr_or()
@@ -241,11 +242,12 @@ class Abstract :
                 utilite="variable globale"
             else :
                 utilite="variable locale"
-            tds_actuelle.identifiants[c1.value.split(': ')]= Symbole(c1.value.split(': '),self.type_expression,"variable",utilite,0,self.line_number,0) # TODO : gérer la taille et le déplacement
+            tds_actuelle.identifiants[c1.value.split(': ')[1]]= Symbole(c1.value.split(': ')[1],self.type_expression,"variable",utilite,0,self.line_number,0) # TODO : gérer la taille et le déplacement
 
             n=Node("set")
             n.add_children(c1)
             n.add_children(c3)
+            self.set_ident = False
             return n
         elif self.tokens[self.current]==7: # print
             self.Ana_terminal(7)
@@ -672,7 +674,7 @@ class Abstract :
                 return node35
             m.value = "Parameters" # On renomme en parameters plutôt que parenthèses
             n.add_children(m)
-            self.type_expression = self.tds[0].identifiants[node35.children[0].value.split(': ')[1]].type
+            self.type_expression = self.tds[0].identifiants[node35.value.split(': ')[1]].type
             return n
                     
         else :
@@ -760,9 +762,10 @@ class Abstract :
                     self.type_expression = str
                     return Node(f"Str: {token[1]}")
                 elif token[0] == 35:
-                    print(self.tds[0].identifiants)
-                    print(self.tds[1].identifiants)
-                    self.type_expression = self.tds[0].identifiants[f"{token[1]}"].type
+                    if not self.fun_def and not self.set_ident:
+                        print(self.line_number)
+                        print(self.tds[0].identifiants)
+                        self.type_expression = self.tds[0].identifiants[f"{token[1]}"].type
                     return Node(f"Ident: {token[1]}")
             else:
                 return Node(list(self.table_tokens.keys())[list(self.table_tokens.values()).index(token)])
