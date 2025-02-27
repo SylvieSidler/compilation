@@ -92,7 +92,7 @@ class Abstract :
     def Ana_def(self) :
         if self.tokens[self.current]==1:
             self.fun_def = True
-            self.region = len(self.tds) + 1
+            self.region = len(self.tds)
             self.Ana_terminal(1)
             c2=self.Ana_terminal(35)
             self.tds[self.region] = TDS(self.region, c2.value.split(': ')[1])
@@ -245,7 +245,7 @@ class Abstract :
                 utilite="variable globale"
             else :
                 utilite="variable locale"
-            tds_actuelle.identifiants[c1.value.split(': ')[1]]= Symbole(c1.value.split(': ')[1],self.type_expression,"variable",utilite,0,self.line_number,0) # TODO : gérer la taille et le déplacement
+            tds_actuelle.identifiants[c1.value.split(': ')[1]]= Symbole(c1.value.split(': ')[1],self.type_expression,utilite,0,self.line_number,0) # TODO : gérer la taille et le déplacement
 
             n=Node("set")
             n.add_children(c1)
@@ -335,7 +335,18 @@ class Abstract :
             else:
                 # Règle 21
                 node_res = Node("For")
-                node_res.add_children(self.Ana_terminal(35)) # ident
+                c=self.Ana_terminal(35)
+                node_res.add_children(c) # ident
+
+                # ajout de l'ident à la TDS
+                tds_actuelle=self.tds[self.region] # la tds actuelle
+                if self.region==0:
+                    utilite="variable globale"
+                else :
+                    utilite="variable locale"
+                tds_actuelle.identifiants[c.value.split(': ')[1]]= Symbole(c.value.split(': ')[1],self.type_expression,utilite,0,self.line_number,0) # TODO : gérer la taille et le déplacement
+
+
                 self.Ana_terminal(37) # in
                 node_res.add_children(self.Ana_expr_or()) # Expression
                 self.Ana_terminal(5) # :
