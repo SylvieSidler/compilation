@@ -1,5 +1,6 @@
 from Node import Node
 from TDS import TDS
+from Symbole import Symbole
 
 class Abstract :
     
@@ -46,6 +47,7 @@ class Abstract :
         self.tds = {0: TDS(0)}
         self.region = 0
         self.type_expression = None
+        self.line_number = 1
         
     def avance(self):
         if self.current < len(self.tokens)-1:
@@ -86,10 +88,17 @@ class Abstract :
         
     def Ana_def(self) :
         if self.tokens[self.current]==1:
+            self.region += 1
+            self.tds[self.region] = TDS(self.region)
+            tds2 = self.tds[self.region]
             self.Ana_terminal(1)
             c2=self.Ana_terminal(35)
+            symbole = Symbole(c2.value, None, "function", 0, self.line_number,0)
+            (self.tds[0]).identifiants[c2.value] = symbole
             self.Ana_terminal(2)
             c4=self.Ana_P()
+            for child in c4.children :
+                symbole.parametres.append(child.value)
             self.Ana_terminal(3)
             self.Ana_terminal(5)
             #if self.erreur and 'ERREUR' in c6.value:
@@ -210,6 +219,15 @@ class Abstract :
         if self.tokens[self.current]==6: # return
             self.Ana_terminal(6)
             c2=self.Ana_expr_or()
+
+            # ajout de la valeur de retour de la fonction à la tds
+            tds0 = self.tds[0] #tds principale
+            ids = tds0.identifiants #liste des éléments de la tds principale
+            identifiant=self.tds[self.region].identifiant# le nom de la fonction actuelle
+            symbole=ids[identifiant] #le symbole correspondant à la fonction actuelle
+            symbole.type=self.type_expression #met la valeur de retour de la fonction
+            self.region=0 #on retourne dans le programme principal (on sort de la fonction)
+
             n=Node("return")
             n.add_children(c2)
             return n
@@ -724,6 +742,7 @@ class Abstract :
             elif token == 36:
                 return Node("EOF")
             elif token == 0:
+                self.line_number += 1
                 return Node("NEWLINE")
             elif type(token) == tuple:
                 if token[0] == 33:
