@@ -92,7 +92,7 @@ class Abstract :
     def Ana_def(self) :
         if self.tokens[self.current]==1:
             self.fun_def = True
-            self.region = len(self.tds) + 1
+            self.region = len(self.tds)
             self.Ana_terminal(1)
             c2=self.Ana_terminal(35)
             self.tds[self.region] = TDS(self.region, c2.value.split(': ')[1])
