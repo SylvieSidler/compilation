@@ -43,7 +43,9 @@ class Abstract :
         self.current = 0
         self.res = None
         self.erreur = False
-        self.tds = TDS(0)
+        self.tds = {0: TDS(0)}
+        self.region = 0
+        self.type_expression = None
         
     def avance(self):
         if self.current < len(self.tokens)-1:
@@ -717,10 +719,13 @@ class Abstract :
                 return Node("NEWLINE")
             elif type(token) == tuple:
                 if token[0] == 33:
+                    self.type_expression = int
                     return Node(f"Int: {token[1]}")
                 elif token[0] == 34:
+                    self.type_expression = str
                     return Node(f"Str: {token[1]}")
                 elif token[0] == 35:
+                    # self.type_expression = 
                     return Node(f"Ident: {token[1]}")
             else:
                 return Node(list(self.table_tokens.keys())[list(self.table_tokens.values()).index(token)])
