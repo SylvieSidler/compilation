@@ -88,7 +88,7 @@ class Abstract :
         
     def Ana_def(self) :
         if self.tokens[self.current]==1:
-            self.region += 1
+            self.region = len(self.std) + 1
             self.tds[self.region] = TDS(self.region)
             self.Ana_terminal(1)
             c2=self.Ana_terminal(35)
