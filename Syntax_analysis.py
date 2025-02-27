@@ -29,7 +29,6 @@ class Syntax_analysis:
             self.lexer_erreur = False
         if self.add_eof:
             self.tokens.append(36)
-        print(self.lexer.lexique)
         self.parser = Parser(self.tokens)
         self.parser.Ana_file()
         if not self.parser.erreur:
