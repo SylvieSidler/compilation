@@ -31,7 +31,10 @@ def Test(fileName, treeName="tree"):
     # créé l'affichage de l'arbre abstrait
     # sa.draw_tree(filename=treeName)
     
-    print(sa.abstract.tds)
+    print("\nTDS : \n")
+    
+    for value in sa.abstract.tds.values():
+        print(value)
     return
 
 if __name__ == '__main__':

@@ -207,7 +207,8 @@ class Abstract :
             self.Ana_terminal(0)
             node_res = Node("bloc")
             self.Ana_terminal(31) # begin
-            node_res.add_children(self.Ana_stmt())
+            pamplemouse = self.Ana_stmt()
+            node_res.add_children(pamplemouse)
             c1=self.Ana_stmts()
             if (c1.value!="epsilon"):
                 # On récupère tous les statements plutôt que d'avoir un noeud statements imbriqué évitable
@@ -230,6 +231,8 @@ class Abstract :
             self.region=0 #on retourne dans le programme principal (on sort de la fonction)
 
             n=Node("return")
+            n.add_children(c2)
+            return n
         elif type(self.tokens[self.current])==tuple and self.tokens[self.current][0]==35 and self.tokens[self.current+1]==11: # ident =
             self.set_ident = True
             c1=self.Ana_terminal(35)
@@ -321,7 +324,7 @@ class Abstract :
             return Node("epsilon")
         return node_res
                 
-    def Ana_stmt(self) :            
+    def Ana_stmt(self) :
         node1 = self.Ana_terminal(12) # if
         if node1.value == "ERREUR":
             node1 = self.Ana_terminal(14) # for
@@ -814,7 +817,6 @@ class Abstract :
                 new_root.children[i] = self.transform_to_left_associative(child)
             
             return new_root
-        
         # Recursively transform children of the current node
         for i, child in enumerate(node.children):
             node.children[i] = self.transform_to_left_associative(child)
