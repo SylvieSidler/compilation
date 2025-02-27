@@ -8,4 +8,5 @@ class Symbole:
         self.deplacement = deplacement
         self.parametres = parametres if parametres else [] # Changer le else si besoin
         
-        
+    def __str__(self):
+        return f"Symbole(identifiant={self.identifiant}, type={self.type}, utilite={self.utilite}, taille={self.taille}, ligne_declaration={self.ligne_declaration}, deplacement={self.deplacement}, parametres={self.parametres})"
