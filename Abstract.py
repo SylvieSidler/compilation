@@ -1,4 +1,5 @@
 from Node import Node
+from TDS import TDS
 
 class Abstract :
     
@@ -42,6 +43,7 @@ class Abstract :
         self.current = 0
         self.res = None
         self.erreur = False
+        self.tds = TDS(0)
         
     def avance(self):
         if self.current < len(self.tokens)-1:

@@ -1,5 +1,6 @@
 class TDS:
 
-    def __init__(self, region,identifiants):
+    def __init__(self, region):
         self.region=region # entier correspondant au numéro de région
-        self.identifiants=identifiants # dictionnaire avec pour clé le nom de l'identifiant et pour valeur la liste des informations correspondantes
+        self.identifiants={} # dictionnaire avec pour clé le nom de l'identifiant et pour valeur la liste des informations correspondantes
+        
