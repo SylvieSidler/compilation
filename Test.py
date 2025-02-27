@@ -33,8 +33,8 @@ def Test(fileName, treeName="tree"):
     
     print("\nTDS : \n")
     
-    for value in sa.abstract.tds.values():
-        print(value)
+    for key, value in sa.abstract.tds.items():
+        print(f"{key} : {value}")
     return
 
 if __name__ == '__main__':

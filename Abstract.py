@@ -50,6 +50,7 @@ class Abstract :
         self.line_number = 1
         self.fun_def = False
         self.set_ident = False
+        self.current_indentation = 0
         
     def avance(self):
         if self.current < len(self.tokens)-1:
@@ -228,7 +229,6 @@ class Abstract :
             # ajout du type de la valeur de retour de la fonction à la tds
             symbole = self.tds[0].identifiants[self.tds[self.region].fun_name] #le symbole correspondant à la fonction actuelle
             symbole.type = self.type_expression #met la valeur de retour de la fonction
-            self.region=0 #on retourne dans le programme principal (on sort de la fonction)
 
             n=Node("return")
             n.add_children(c2)
@@ -749,8 +749,12 @@ class Abstract :
         if token == terminal or (type(token) == tuple and token[0] == terminal):
             self.avance()
             if token == 31:
+                self.current_indentation += 1
                 return Node("BEGIN")
             elif token == 32:
+                self.current_indentation -= 1
+                if self.current_indentation == 0:
+                    self.region = 0
                 return Node("END")
             elif token == 36:
                 return Node("EOF")
