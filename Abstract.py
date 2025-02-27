@@ -235,10 +235,13 @@ class Abstract :
             self.Ana_terminal(11)
             c3=self.Ana_expr_or()
 
-            # ajout du type à l'ident concerné
+            # ajout de l'ident à la TDS
             tds_actuelle=self.tds[self.region] # la tds actuelle
-            symbole = tds_actuelle.identifiants[c1.value.split(': ')] #symbole associé à l'ident
-            symbole.type=self.type_expression
+            if self.region==0:
+                utilite="variable globale"
+            else :
+                utilite="variable locale"
+            tds_actuelle.identifiants[c1.value.split(': ')]= Symbole(c1.value.split(': '),self.type_expression,"variable",utilite,0,self.line_number,0) # TODO : gérer la taille et le déplacement
 
             n=Node("set")
             n.add_children(c1)
