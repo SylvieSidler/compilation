@@ -1,5 +1,6 @@
 from Node import Node
 from TDS import TDS
+from Symbole import Symbole
 
 class Abstract :
     
@@ -46,6 +47,7 @@ class Abstract :
         self.tds = {0: TDS(0)}
         self.region = 0
         self.type_expression = None
+        self.line_number = 1
         
     def avance(self):
         if self.current < len(self.tokens)-1:
@@ -86,10 +88,17 @@ class Abstract :
         
     def Ana_def(self) :
         if self.tokens[self.current]==1:
+            self.region += 1
+            self.tds[self.region] = TDS(self.region)
+            tds2 = self.tds[self.region]
             self.Ana_terminal(1)
             c2=self.Ana_terminal(35)
+            symbole = Symbole(c2.value, None, "function", 0, self.line_number,0)
+            (self.tds[0]).identifiants[c2.value] = symbole
             self.Ana_terminal(2)
             c4=self.Ana_P()
+            for child in c4.children :
+                symbole.parametres.append(child.value)
             self.Ana_terminal(3)
             self.Ana_terminal(5)
             #if self.erreur and 'ERREUR' in c6.value:
@@ -273,15 +282,17 @@ class Abstract :
         #     if (c2.value!="epsilon"):
         #         n.add_children(c2)
         #     return n
-        return self.Ana_X_bis(Node("epsilon"))
+        return self.Ana_X_bis(Node("epsilon"), change_type=True)
         
-    def Ana_X_bis(self,n):
+    def Ana_X_bis(self,n,change_type=False):
         c1=self.Ana_expr_or()
         if c1.value=="ERREUR":
             return n
         else:
             self.Ana_terminal(4)
             n.value="List_content"
+            if change_type:
+                self.type_expression = list[self.type_expression]
             n.add_children(c1)
             n=self.Ana_X_bis(n)
             return n
@@ -357,6 +368,7 @@ class Abstract :
             node_res = Node("Or")
             node_res.add_children(node1)
             node_res.add_children(node2)
+            self.type_expression = bool
             return node_res
     
     def Ana_expr_or_prime(self) :
@@ -375,6 +387,7 @@ class Abstract :
             node_res = Node("And")
             node_res.add_children(node1)
             node_res.add_children(node2)
+            self.type_expression = bool
             return node_res
     
     def Ana_expr_and_prime(self) :
@@ -395,6 +408,7 @@ class Abstract :
             if nextNode.value == "epsilon" : # si on trouve epsilon on le remonte
                 return nextNode
             node31.add_children(nextNode)
+            self.type_expression = bool
             return node31
         else : 
             nextNode = self.Ana_expr_comp()
@@ -430,6 +444,7 @@ class Abstract :
             if nodeComp.value == "ERREUR":
                 return Node("ERREUR")
             node34.add_children(nodeComp)
+            self.type_expression = bool
             return node34
         
         elif self.tokens[self.current] == 21 : # > regle 35
@@ -439,6 +454,7 @@ class Abstract :
             if nodeComp.value == "ERREUR":
                 return Node("ERREUR")
             node35.add_children(nodeComp)
+            self.type_expression = bool
             return node35
         
         elif self.tokens[self.current] == 22 : # <= regle 34 bis
@@ -448,6 +464,7 @@ class Abstract :
             if nodeComp.value == "ERREUR":
                 return Node("ERREUR")
             node35.add_children(nodeComp)
+            self.type_expression = bool
             return node35
         
         elif self.tokens[self.current] == 23 : # >= regle 35 bis
@@ -457,6 +474,7 @@ class Abstract :
             if nodeComp.value == "ERREUR":
                 return Node("ERREUR")
             node35.add_children(nodeComp)
+            self.type_expression = bool
             return node35
         
         elif self.tokens[self.current] == 24: # '!=' regle 36
@@ -466,6 +484,7 @@ class Abstract :
             if nodeComp.value == "ERREUR":
                 return Node("ERREUR")
             node36.add_children(nodeComp)
+            self.type_expression = bool
             return node36 
         
         elif self.tokens[self.current] == 25: # '==' regle 37
@@ -475,6 +494,7 @@ class Abstract :
             if nodeComp.value == "ERREUR":
                 return Node("ERREUR")
             node37.add_children(nodeComp)
+            self.type_expression = bool
             return node37
         
         else : # si epsilon 
@@ -650,6 +670,7 @@ class Abstract :
                 return node35
             m.value = "Parameters" # On renomme en parameters plutôt que parenthèses
             n.add_children(m)
+            self.type_expression = self.tds[0].identifiants[node35.children[0].value].type
             return n
                     
         else :
@@ -678,24 +699,29 @@ class Abstract :
     def Ana_const(self) :
         if self.tokens[self.current] == 28 :
             self.Ana_terminal(28) # True
+            self.type_expression = bool
             return Node("True")
             
         elif self.tokens[self.current] == 29 :
             self.Ana_terminal(29) # False
+            self.type_expression = bool
             return Node("False")
             
         elif self.tokens[self.current] == 30 :
             self.Ana_terminal(30) # None
+            self.type_expression = None
             return Node("None")
         
         elif type(self.tokens[self.current])==tuple :
             if self.tokens[self.current][0] == 33 :
                 n = Node("Integer")
+                # Le type d'expression est changé dans terminal
                 n.add_children(self.Ana_terminal(33))
                 return n
             
             elif self.tokens[self.current][0] == 34 :
                 n = Node("String")
+                # Le type d'expression est changé dans terminal
                 n.add_children(self.Ana_terminal(34))
                 return n
             
@@ -722,6 +748,7 @@ class Abstract :
             elif token == 36:
                 return Node("EOF")
             elif token == 0:
+                self.line_number += 1
                 return Node("NEWLINE")
             elif type(token) == tuple:
                 if token[0] == 33:
@@ -731,7 +758,7 @@ class Abstract :
                     self.type_expression = str
                     return Node(f"Str: {token[1]}")
                 elif token[0] == 35:
-                    # self.type_expression = 
+                    self.type_expression = self.tds[self.region].identifiants[token[1]].type
                     return Node(f"Ident: {token[1]}")
             else:
                 return Node(list(self.table_tokens.keys())[list(self.table_tokens.values()).index(token)])
