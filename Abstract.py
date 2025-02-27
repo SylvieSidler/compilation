@@ -90,11 +90,10 @@ class Abstract :
         if self.tokens[self.current]==1:
             self.region += 1
             self.tds[self.region] = TDS(self.region)
-            tds2 = self.tds[self.region]
             self.Ana_terminal(1)
             c2=self.Ana_terminal(35)
             symbole = Symbole(c2.value, None, "function", 0, self.line_number,0)
-            (self.tds[0]).identifiants[c2.value] = symbole
+            (self.tds[0]).identifiants[c2.value.split(': ')] = symbole
             self.Ana_terminal(2)
             c4=self.Ana_P()
             for child in c4.children :
@@ -222,7 +221,7 @@ class Abstract :
 
             # ajout du type de la valeur de retour de la fonction à la tds
             tds0 = self.tds[0] #tds principale
-            ids = tds0.identifiants #liste des éléments de la tds principale
+            ids = tds0.identifiants.split(': ') #liste des éléments de la tds principale
             identifiant=self.tds[self.region].identifiant# le nom de la fonction actuelle
             symbole=ids[identifiant] #le symbole correspondant à la fonction actuelle
             symbole.type=self.type_expression #met la valeur de retour de la fonction
@@ -238,7 +237,7 @@ class Abstract :
 
             # ajout du type à l'ident concerné
             tds_actuelle=self.tds[self.region] # la tds actuelle
-            symbole = tds_actuelle.identifiants[c1.value] #symbole associé à l'ident
+            symbole = tds_actuelle.identifiants[c1.value.split(': ')] #symbole associé à l'ident
             symbole.type=self.type_expression
 
             n=Node("set")
@@ -670,7 +669,7 @@ class Abstract :
                 return node35
             m.value = "Parameters" # On renomme en parameters plutôt que parenthèses
             n.add_children(m)
-            self.type_expression = self.tds[0].identifiants[node35.children[0].value].type
+            self.type_expression = self.tds[0].identifiants[node35.children[0].value.split(': ')[1]].type
             return n
                     
         else :
@@ -758,7 +757,7 @@ class Abstract :
                     self.type_expression = str
                     return Node(f"Str: {token[1]}")
                 elif token[0] == 35:
-                    self.type_expression = self.tds[self.region].identifiants[token[1]].type
+                    self.type_expression = self.tds[self.region].identifiants[f"{token[1]}"].type
                     return Node(f"Ident: {token[1]}")
             else:
                 return Node(list(self.table_tokens.keys())[list(self.table_tokens.values()).index(token)])

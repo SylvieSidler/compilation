@@ -29,7 +29,9 @@ def Test(fileName, treeName="tree"):
     # sa.print_parser()
 
     # créé l'affichage de l'arbre abstrait
-    sa.draw_tree(filename=treeName)
+    # sa.draw_tree(filename=treeName)
+    
+    print(sa.abstract.tds)
     return
 
 if __name__ == '__main__':
