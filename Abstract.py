@@ -763,8 +763,6 @@ class Abstract :
                     return Node(f"Str: {token[1]}")
                 elif token[0] == 35:
                     if not self.fun_def and not self.set_ident:
-                        print(self.line_number)
-                        print(self.tds[0].identifiants)
                         self.type_expression = self.tds[0].identifiants[f"{token[1]}"].type
                     return Node(f"Ident: {token[1]}")
             else:
