@@ -208,6 +208,15 @@ class Abstract :
         if self.tokens[self.current]==6: # return
             self.Ana_terminal(6)
             c2=self.Ana_expr_or()
+
+            # ajout de la valeur de retour de la fonction à la tds
+            tds0 = self.tds[0] #tds principale
+            ids = tds0.identifiants #liste des éléments de la tds principale
+            identifiant=self.tds[self.region].identifiant# le nom de la fonction actuelle
+            symbole=ids[identifiant] #le symbole correspondant à la fonction actuelle
+            symbole.type=self.type_expression #met la valeur de retour de la fonction
+            self.region=0 #on retourne dans le programme principal (on sort de la fonction)
+
             n=Node("return")
             n.add_children(c2)
             return n
