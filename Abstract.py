@@ -757,7 +757,9 @@ class Abstract :
                     self.type_expression = str
                     return Node(f"Str: {token[1]}")
                 elif token[0] == 35:
-                    self.type_expression = self.tds[self.region].identifiants[f"{token[1]}"].type
+                    print(self.tds[0].identifiants)
+                    print(self.tds[1].identifiants)
+                    self.type_expression = self.tds[0].identifiants[f"{token[1]}"].type
                     return Node(f"Ident: {token[1]}")
             else:
                 return Node(list(self.table_tokens.keys())[list(self.table_tokens.values()).index(token)])
