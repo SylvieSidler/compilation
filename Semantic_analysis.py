@@ -42,6 +42,9 @@ class SemanticAnalyzer:
         if node.value == "return":  
             self.check_return_statement(node, current_region)
 
+        if node.value == "Or" or node.value == "And" or node.value == "Not" or node.value == "LT" or node.value == "GT" or node.value == "LTE" or node.value == "GTE" or node.value == "Not Equal" or node.value == "Equal" or node.value == "Add" or node.value == "Sub" or node.value == "Mult" or node.value == "Div" or node.value == "Modulo" :
+            self.check_type_OP(node, current_region)
+
         # Marquer les variables comme utilisées
         if node.value.startswith("Ident: "):
             var_name = node.value.split(": ")[1]
@@ -113,3 +116,72 @@ class SemanticAnalyzer:
                 if var_name in self.tds[region].identifiants:
                     return self.tds[region].identifiants[var_name].type
         return None  # Type inconnu
+    
+
+    def check_type_OP(self, node: Node, current_region):
+        if node.value == "Or" or node.value == "And" or node.value == "Not" :
+            return self.check_type_op(node, current_region)
+            
+        if node.value == "LT" or node.value == "GT" or node.value == "LTE" or node.value == "GTE" :
+            return self.check_type_comp(node, current_region)
+
+        if node.value == "Not Equal" or node.value == "Equal" :
+            return self.check_type_equal(node, current_region)
+
+        if node.value == "Add" :
+            return self.check_type_add(node, current_region)
+        
+        if node.value == "Sub" or node.value == "Mult" or node.value == "Div" or node.value == "Modulo" :
+            return self.check_type_op2(node, current_region)
+        
+        else :
+            return self.get_node_type
+
+
+    def check_type_op(self, node: Node):
+        children = node.children
+        type_g = self.get_node_type(children[0])
+        if len(children) == 1:
+            return type_g
+        type_d = self.check_type_OP(children[1])
+        return type_g == type_d
+
+
+    def check_type_comp(self, node: Node):
+        children = node.children
+        type_g = self.get_node_type(children[0])
+        if len(children) == 1:
+            return type_g
+        type_d = self.check_type_OP(children[1])
+        return type_g == type_d
+
+    def check_type_equal(self, node: Node):
+        children = node.children
+        self.check_type_OP(children[1])
+        return bool
+    
+    def check_type_add(self, node: Node):
+        children = node.children
+        type_g = self.get_node_type(children[0])
+        if type_g != int and type_g != str :
+            self.errors.append(f"Error: Type de '{children[0].value.split(': ')[1]}' : int ou str attendu {type_g} donné.")
+        if len(children) == 1:
+            return type_g
+        type_d = self.check_type_OP(children[1])
+        if type_d != int and type_d != str :
+            self.errors.append(f"Error: Type de '{children[1].value.split(': ')[1]}' : int ou str attendu {type_d} donné.")
+        if type_d != type_g :
+            self.errors.append(f"Error: Type '{children[0].value.split(': ')[1]}' et {children[1].value.split(': ')[1]} n'ont pas le même type.")
+        return type_g
+    
+
+    def check_type_op2(self, node: Node):
+        children = node.children
+        type_g = self.get_node_type(children[0])
+        if len(children) == 1:
+            return type_g
+        type_d = self.check_type_OP(children[1])
+        return type_g == type_d
+
+
+
