@@ -313,7 +313,6 @@ class Abstract :
             if call:
                 old_type = self.tds[0].identifiants[fun_name].parametres[nb_param][1]
                 self.tds[0].identifiants[fun_name].parametres[nb_param] = [self.tds[0].identifiants[fun_name].parametres[nb_param][0], self.type_expression]
-                print(f"Je change le type du paramètre {nb_param} de type {old_type} de {fun_name} en {self.type_expression}")
                 self.change_type_variable(old_type, self.type_expression)
                 n.add_children(c1)
                 n = self.Ana_X_bis(n, call=call, fun_name=fun_name, nb_param=nb_param+1)
