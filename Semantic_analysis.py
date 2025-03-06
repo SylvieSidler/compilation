@@ -30,6 +30,9 @@ class SemanticAnalyzer:
         if not node:
             return
         
+        if node.value == "def":
+            self.check_function_def(node,current_region)
+
         # Vérification des déclarations de variables
         if node.value == "set":  
             self.check_variable_declaration(node, current_region)
@@ -51,7 +54,10 @@ class SemanticAnalyzer:
 
         # Vérification récursive des noeuds enfants
         for child in node.children:
-            self.traverse(child, current_region)
+            self.traverse(child, child.region)
+
+    def check_function_def(self,node:Node,current_region:int):
+        pass
 
     def check_variable_declaration(self, node: Node, current_region: int):
         """
