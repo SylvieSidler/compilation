@@ -5,7 +5,7 @@ class Node:
     
     _id_counter = 0 # Counter to give a unique id to each node
 
-    def __init__(self, value):
+    def __init__(self, value, region=0):
         """Initializes the Tree object
 
         Args:
@@ -16,6 +16,7 @@ class Node:
         Node._id_counter += 1
         self.level = 0 # Gérer dans __str__ c'est pour l'indentation
         self.children = []
+        self.region=region # numéro de région pour lier à la TDS 
 
     def add_children(self, children):
         """Adds a child to the node
