@@ -1,7 +1,6 @@
 from Node import Node
 from TDS import TDS
 from Symbole import Symbole
-from Semantic_analysis import SemanticAnalyzer
 
 class Abstract :
     
@@ -89,15 +88,6 @@ class Abstract :
                     new_statements.add_children(child)
                 self.res.add_children(new_statements)
         self.transform_to_left_associative(self.res)
-        
-        # Relier partie analyse sématique (à voir et confirmer si c'est bon ou pas)
-        analyzer = SemanticAnalyzer(self.res, self.tds)
-        semantic_errors = analyzer.analyze()
-
-        # Print/ gestion des erreurs sémantiques
-        if semantic_errors:
-            for error in semantic_errors:
-                print(error)  # On pourrait stocker les erreurs dans un fichier log?
         return
 
         
