@@ -56,11 +56,13 @@ class SemanticAnalyzer:
 
         # Vérification récursive des noeuds enfants
         for child in node.children:
-
+            print(child.value)
+            print(child.region)
+            print(self.regions_ouvertes)
             # gestion de la pile des régions ouvertes
             if child.value == "def":
                 self.regions_ouvertes.append(child.region)
-            if child.value == "return":
+            if child.region == 0 and len(self.regions_ouvertes)>1:
                 self.regions_ouvertes.pop()
 
             self.traverse(child, child.region)

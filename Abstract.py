@@ -97,6 +97,7 @@ class Abstract :
         if self.tokens[self.current]==1:
             self.fun_def = True
             self.region = len(self.tds)
+            reg=self.region
             self.Ana_terminal(1)
             c2=self.Ana_terminal(35)
             self.tds[self.region] = TDS(self.region, c2.value.split(': ')[1])
@@ -121,7 +122,7 @@ class Abstract :
             #    c7=self.Ana_suite()
             c7=self.Ana_suite()
             c8=self.Ana_def()
-            n=Node("def",self.region)
+            n=Node("def",reg)
             #n.add_children(c1)
             n.add_children(c2)
             #n.add_children(c3)
