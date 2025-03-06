@@ -1,0 +1,121 @@
+from TDS import TDS
+from Symbole import Symbole
+from Node import Node
+
+class SemanticAnalyzer:
+    def __init__(self, ast_root: Node, tds: dict):
+        """
+        Initialisation de l'analyseur Semantique
+        :param ast_root: Le noeud root de l'Arbre Abstrait
+        :param tds: Dictionnaire de la table de symbole (region -> TDS instance).
+        """
+        self.ast_root = ast_root
+        self.tds = tds
+        self.errors = []  # Stocke les erreurs sémantiques
+
+    def analyze(self):
+        """
+        Débute l'analyse sémantique en traversant l'arbre abstrait.
+        """
+        self.traverse(self.ast_root, 0)  # Start with the global scope
+        self.detect_unused_symbols()  # Check for unused symbols
+        return self.errors
+
+    def traverse(self, node: Node, current_region: int):
+        """
+        Fonction qui traverse l'AST de façon récursive pour détecter les erreurs sémantiques.
+        :param node: Le noeud actuel de l'AST 
+        :param current_region: Région (scope) actuelle de la TDS.
+        """
+        if not node:
+            return
+        
+        if node.value == "def":
+            self.check_function_def(node,current_region)
+
+        # Vérification des déclarations de variables
+        if node.value == "set":  
+            self.check_variable_declaration(node, current_region)
+
+        # Vérification des appels de fonction
+        if node.value == "Call":  
+            self.check_function_call(node, current_region)
+
+        # Vérification des return statements
+        if node.value == "return":  
+            self.check_return_statement(node, current_region)
+
+        # Marquer les variables comme utilisées
+        if node.value.startswith("Ident: "):
+            var_name = node.value.split(": ")[1]
+            for region in sorted(self.tds.keys(), reverse=True):
+                if var_name in self.tds[region].identifiants:
+                    self.tds[region].identifiants[var_name].used = True
+
+        # Vérification récursive des noeuds enfants
+        for child in node.children:
+            self.traverse(child, child.region)
+
+    def check_function_def(self,node:Node,current_region:int):
+        pass
+
+    def check_variable_declaration(self, node: Node, current_region: int):
+        """
+        Vérification que la variable a été déclarée avant d'être utilisée.
+        """
+        var_name = node.children[0].value.split(": ")[1]
+        if var_name not in self.tds[current_region].identifiants:
+            self.errors.append(f"Error: Variable '{var_name}' utilisée avant déclaration dans la région {current_region}.")
+
+    def check_function_call(self, node: Node, current_region: int):
+        """
+        Vérification que la fonction existe et que les paramètres correspondent.
+        """
+        func_name = node.children[0].value.split(": ")[1]
+        if func_name not in self.tds[0].identifiants:  # Fonctions stockées dans la région globale
+            self.errors.append(f"Error: Fonction '{func_name}' n'est pas déclarée.")
+        else:
+            expected_params = self.tds[0].identifiants[func_name].parametres
+            passed_params = len(node.children) - 1  # Premier enfant = nom de la fonction
+            if passed_params != len(expected_params):
+                self.errors.append(f"Error: Fonction '{func_name}' attend {len(expected_params)} paramètre(s), mais {passed_params} ont été passés.")
+
+    def check_return_statement(self, node: Node, current_region: int):
+        """
+        Vérification que les return statements sont bien placés et correspondent au type de la fonction.
+        """
+        func_name = self.tds[current_region].fun_name
+        if not func_name:
+            self.errors.append(f"Error: 'return' utilisé en dehors d'une fonction (région {current_region}).")
+        else:
+            expected_type = self.tds[0].identifiants[func_name].type
+            returned_type = self.get_node_type(node.children[0])
+            if expected_type is not None and expected_type != returned_type:
+                self.errors.append(f"Error: Fonction '{func_name}' devrait retourner '{expected_type}', mais '{returned_type}' est renvoyé.")
+
+
+    def detect_unused_symbols(self):
+        """
+        Détecte les variables et fonctions déclarées mais jamais utilisées.
+        """
+        for region, tds in self.tds.items():
+            for name, symbol in tds.identifiants.items():
+                if hasattr(symbol, "used") and not symbol.used:
+                    self.errors.append(f"Warning: {symbol.utilite} '{name}' déclaré mais jamais utilisé.")
+
+    def get_node_type(self, node: Node):
+        """
+        Détermine le type d'un noeud dans l'AST.
+        """
+        if node.value.startswith("Int: "):
+            return int
+        elif node.value.startswith("Str: "):
+            return str
+        elif node.value in {"True", "False"}:
+            return bool
+        elif node.value.startswith("Ident: "):
+            var_name = node.value.split(": ")[1]
+            for region in sorted(self.tds.keys(), reverse=True):  
+                if var_name in self.tds[region].identifiants:
+                    return self.tds[region].identifiants[var_name].type
+        return None  # Type inconnu
