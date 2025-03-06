@@ -100,7 +100,7 @@ class Abstract :
             self.Ana_terminal(1)
             c2=self.Ana_terminal(35)
             self.tds[self.region] = TDS(self.region, c2.value.split(': ')[1])
-            symbole = Symbole(c2.value, None, "function", 0, self.line_number,0)
+            symbole = Symbole(c2.value.split(': ')[1], None, "function", 0, self.line_number,0)
             self.f = c2.value.split(': ')[1]
             (self.tds[0]).identifiants[c2.value.split(': ')[1]] = symbole
             self.Ana_terminal(2) # (
@@ -160,7 +160,6 @@ class Abstract :
             node5 = Node("Parameters",self.region)
             child=self.Ana_terminal(35)
             node5.add_children(child)
-            ((self.tds[0]).identifiants[self.f].parametres).append((child.value,self.type_expression))
             self.Ana_terminal(4)
             c=self.Ana_P()
             if (c.value!="epsilon"):
@@ -248,8 +247,6 @@ class Abstract :
             c1=self.Ana_terminal(35) # ident
             self.Ana_terminal(11) 
             c3=self.Ana_expr_or()
-            print(f"La TDS avant le désastre : {self.tds[1]}")
-            print(f"C1 : {c1.value} est de type {self.type_expression}")
 
             # ajout de l'ident à la TDS
             tds_actuelle=self.tds[self.region] # la tds actuelle
@@ -560,7 +557,6 @@ class Abstract :
         """
         multNode = self.Ana_expr_mult()
         save_type = self.type_expression
-        print("On m'a sauvegardé bien avant l'ennui et je suis : ", save_type)
         addPrimeNode = self.Ana_expr_add_prime()
         self.type_expression = save_type
         if addPrimeNode.value == "epsilon":
