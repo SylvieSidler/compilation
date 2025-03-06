@@ -12,6 +12,7 @@ class SemanticAnalyzer:
         self.ast_root = ast_root
         self.tds = tds
         self.errors = []  # Stores semantic errors
+        self.regions_ouvertes=[0] # pile des régions ouvertes
 
     def analyze(self):
         """
