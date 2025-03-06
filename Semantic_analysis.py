@@ -35,8 +35,9 @@ class SemanticAnalyzer:
             self.check_function_def(node,current_region)
 
         # Vérification des déclarations de variables
-        if node.value == "set":  
-            self.check_variable_declaration(node, current_region)
+        if node.value.startswith("Ident: "):
+            var_name = node.value.split(": ")[1]
+            self.check_variable_declaration(node, current_region, var_name)
 
         # Vérification des appels de fonction
         if node.value == "Call":  
@@ -61,26 +62,37 @@ class SemanticAnalyzer:
                 self.regions_ouvertes.append(child.region)
             if child.value == "return":
                 self.regions_ouvertes.pop()
-                
+
             self.traverse(child, child.region)
 
     def check_function_def(self,node:Node,current_region:int):
         pass
 
-    def check_variable_declaration(self, node: Node, current_region: int):
+    def check_variable_declaration(self, node: Node, current_region: int,var_name):
         """
         Vérification que la variable a été déclarée avant d'être utilisée.
         """
-        var_name = node.children[0].value.split(": ")[1]
-        if var_name not in self.tds[current_region].identifiants:
-            self.errors.append(f"Error: Variable '{var_name}' utilisée avant déclaration dans la région {current_region}.")
+        declaration=False
+        for i in self.regions_ouvertes[::-1] :
+            if var_name in self.tds[i].identifiants:
+                declaration=True
+                break
+
+        if not declaration:
+            self.errors.append(f"Error: Variable '{var_name}' utilisée avant déclaration.")
 
     def check_function_call(self, node: Node, current_region: int):
         """
         Vérification que la fonction existe et que les paramètres correspondent.
         """
         func_name = node.children[0].value.split(": ")[1]
-        if func_name not in self.tds[0].identifiants:  # Fonctions stockées dans la région globale
+        declaration=False
+        for i in self.regions_ouvertes[::-1] :
+            if func_name in self.tds[i].identifiants:
+                declaration=True
+                break
+
+        if not declaration:
             self.errors.append(f"Error: Fonction '{func_name}' n'est pas déclarée.")
         else:
             expected_params = self.tds[0].identifiants[func_name].parametres
