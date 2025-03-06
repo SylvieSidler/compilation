@@ -52,6 +52,7 @@ class Abstract :
         self.set_ident = False
         self.new_for = False
         self.current_indentation = 0
+        self.f = None
         
     def avance(self):
         if self.current < len(self.tokens)-1:
@@ -98,11 +99,10 @@ class Abstract :
             c2=self.Ana_terminal(35)
             self.tds[self.region] = TDS(self.region, c2.value.split(': ')[1])
             symbole = Symbole(c2.value, None, "function", 0, self.line_number,0)
+            self.f = c2.value.split(': ')[1]
             (self.tds[0]).identifiants[c2.value.split(': ')[1]] = symbole
             self.Ana_terminal(2)
             c4=self.Ana_P()
-            for child in c4.children :
-                symbole.parametres.append(child.value)
             self.Ana_terminal(3)
             self.Ana_terminal(5)
             #if self.erreur and 'ERREUR' in c6.value:
@@ -152,6 +152,7 @@ class Abstract :
         if (type(self.tokens[self.current])==tuple) and (self.tokens[self.current][0] == 35) : # ident -> tuple (35, id_ident)
             node5 = Node("Parameters")
             node5.add_children(self.Ana_terminal(35))
+            ((self.tds[self.region]).identifiants[self.f].parametres).append((child.value,self.type_expression))
             self.Ana_terminal(4)
             c=self.Ana_P()
             if (c.value!="epsilon"):
