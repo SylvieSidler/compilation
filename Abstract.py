@@ -161,7 +161,8 @@ class Abstract :
         #if not self.erreur:
         if (type(self.tokens[self.current])==tuple) and (self.tokens[self.current][0] == 35) : # ident -> tuple (35, id_ident)
             node5 = Node("Parameters")
-            node5.add_children(self.Ana_terminal(35))
+            child=self.Ana_terminal(35)
+            node5.add_children(child)
             ((self.tds[0]).identifiants[self.f].parametres).append((child.value,self.type_expression))
             self.Ana_terminal(4)
             c=self.Ana_P()
