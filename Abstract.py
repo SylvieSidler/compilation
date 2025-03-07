@@ -315,9 +315,13 @@ class Abstract :
             self.Ana_terminal(4) # ,
             n.value="List_content"
             if call:
+                print(f"\n\nOn est dans une call à la ligne {self.line_number}")
                 old_type = self.tds[0].identifiants[fun_name].parametres[nb_param][1]
+                print(f"L'ancien type de {self.tds[0].identifiants[fun_name].parametres[nb_param][0]} est {old_type}")
                 self.tds[0].identifiants[fun_name].parametres[nb_param] = [self.tds[0].identifiants[fun_name].parametres[nb_param][0], self.type_expression]
+                print(f"Le nouveau type de {self.tds[0].identifiants[fun_name].parametres[nb_param][0]} est {self.type_expression}")
                 self.change_type_variable(old_type, self.type_expression)
+                print(f"Donc on a changé {old_type} en {self.type_expression}")
                 n.add_children(c1)
                 n = self.Ana_X_bis(n, call=call, fun_name=fun_name, nb_param=nb_param+1)
             else:
@@ -672,11 +676,23 @@ class Abstract :
         else :
             n = Node("list_element",self.region)
             node = self.Ana_expr()
+            save_type = self.type_expression
             n.add_children(node)
             m = self.Ana_expr_crochet()
             if (m.value != "epsilon") :
+                nb_child = 0
                 for child in m.children:
+                    nb_child += 1
                     n.add_children(child)
+                print(f"On est à la ligne {self.line_number}")
+                if not hasattr(save_type, "__args__"): # Si c'est pas une liste, par exemple un type temporaire on le transforme en list
+                    print(f"salut, on va devenir une liste de {save_type} à {self.nested_list_type(nb_child, save_type)}")
+                    self.change_type_variable(save_type, self.nested_list_type(nb_child, save_type))
+                    save_type = self.nested_list_type(nb_child, save_type)
+                else:
+                    print("je me sens liste")
+                self.type_expression = self.remove_n_list(save_type, nb_child)
+                print("Maintenant on a un type de ", self.type_expression)
             else :
                 return node
             return n
@@ -887,6 +903,12 @@ class Abstract :
     
     
     def change_type_variable(self, old_type, new_type):
+        new_old_type, depth = self.get_deepest_type(old_type)
+        new_new_type = self.remove_n_list(new_type, depth)
+        self.change_type_variable_bis(new_old_type, new_new_type)
+        return
+        
+    def change_type_variable_bis(self, old_type, new_type):
         for region in range(len(self.tds)):
             for key in self.tds[region].identifiants:
                 prof = self.contains_n_in_type(old_type, self.tds[region].identifiants[key].type, 0)
@@ -918,3 +940,16 @@ class Abstract :
         for _ in range(n):
             typ = list[typ]
         return typ
+    
+    def remove_n_list(self, typ, n):
+        print(typ, n)
+        for _ in range(n):
+            typ = get_args(typ)[0]
+        return typ
+
+    def get_deepest_type(self, typ):
+        depth = 0
+        while hasattr(typ, "__args__"):  # Vérifie si c'est un type générique avec des arguments
+            typ = get_args(typ)[0]  # Récupère le premier argument de List
+            depth += 1
+        return typ, depth  # Retourne le type le plus profond
