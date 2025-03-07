@@ -91,7 +91,7 @@ class SemanticAnalyzer:
                 declaration=True
                 break
 
-        if not declaration:
+        if not declaration and func_name!= "len" and func_name!="range" and func_name!="list":
             self.errors.append(f"Error: Fonction '{func_name}' n'est pas déclarée.")
         else:
             expected_params = self.tds[0].identifiants[func_name].parametres
