@@ -110,6 +110,8 @@ class SemanticAnalyzer:
             return str
         elif node.value in {"True", "False"}:
             return bool
+        elif node.value in {"List"} :
+            return list
         elif node.value.startswith("Ident: "):
             var_name = node.value.split(": ")[1]
             for region in sorted(self.tds.keys(), reverse=True):  
@@ -150,13 +152,13 @@ class SemanticAnalyzer:
     def check_type_comp(self, node: Node):
         children = node.children
         type_g = self.get_node_type(children[0])
-        if type_g != int and type_g != str and type_g != bool:
-            self.errors.append(f"Error: Type de '{children[0].value.split(': ')[1]}' : int ou str ou bool attendu {type_g} donné.")
+        if type_g != int and type_g != str and type_g != bool and type_g != list :
+            self.errors.append(f"Error: Type de '{children[0].value.split(': ')[1]}' : int ou str ou list ou bool attendu {type_g} donné.")
         if len(children) == 1:
             return type_g
         type_d = self.check_type_OP(children[1])
-        if type_d != int and type_d != str and type_d != bool:
-            self.errors.append(f"Error: Type de '{children[1].value.split(': ')[1]}' : int ou str ou bool attendu {type_d} donné.")
+        if type_d != int and type_d != str and type_d != bool and type_d !=list :
+            self.errors.append(f"Error: Type de '{children[1].value.split(': ')[1]}' : int ou str ou bool ou list attendu {type_d} donné.")
         if type_d != type_g :
             self.errors.append(f"Error: Type '{children[0].value.split(': ')[1]}' et {children[1].value.split(': ')[1]} n'ont pas le même type.")
         return type_g
@@ -169,13 +171,13 @@ class SemanticAnalyzer:
     def check_type_add(self, node: Node):
         children = node.children
         type_g = self.get_node_type(children[0])
-        if type_g != int and type_g != str :
-            self.errors.append(f"Error: Type de '{children[0].value.split(': ')[1]}' : int ou str attendu {type_g} donné.")
+        if type_g != int and type_g != str and type_g != list :
+            self.errors.append(f"Error: Type de '{children[0].value.split(': ')[1]}' : int ou str ou list attendu {type_g} donné.")
         if len(children) == 1:
             return type_g
         type_d = self.check_type_OP(children[1])
-        if type_d != int and type_d != str :
-            self.errors.append(f"Error: Type de '{children[1].value.split(': ')[1]}' : int ou str attendu {type_d} donné.")
+        if type_d != int and type_d != str and type_d !=list :
+            self.errors.append(f"Error: Type de '{children[1].value.split(': ')[1]}' : int ou str ou list attendu {type_d} donné.")
         if type_d != type_g :
             self.errors.append(f"Error: Type '{children[0].value.split(': ')[1]}' et {children[1].value.split(': ')[1]} n'ont pas le même type.")
         return type_g
