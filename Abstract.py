@@ -246,6 +246,7 @@ class Abstract :
             self.set_ident = True
             c1=self.Ana_terminal(35) # ident
             self.Ana_terminal(11) 
+            self.set_ident = False
             c3=self.Ana_expr_or()
 
             # ajout de l'ident à la TDS
@@ -259,7 +260,6 @@ class Abstract :
             n=Node("set",self.region)
             n.add_children(c1)
             n.add_children(c3)
-            self.set_ident = False
             return n
         elif self.tokens[self.current]==7: # print
             self.Ana_terminal(7)
@@ -304,7 +304,11 @@ class Abstract :
             return self.Ana_X_bis(Node("epsilon"), change_type=True)
         
     def Ana_X_bis(self,n,change_type=False,call=False,fun_name=None,nb_param=-1):
+        if not change_type:
+            save_type = self.type_expression
         c1=self.Ana_expr_or()
+        if not change_type:
+            self.type_expression = save_type
         if c1.value=="ERREUR":
             return n
         else:
@@ -319,6 +323,7 @@ class Abstract :
             else:
                 if change_type:
                     self.type_expression = list[self.type_expression]
+                    print(f"On change le type dans la liste en {self.type_expression}")
                     n.add_children(c1)
                 n=self.Ana_X_bis(n)
             return n
@@ -556,6 +561,7 @@ class Abstract :
         """
         multNode = self.Ana_expr_mult()
         save_type = self.type_expression
+        print(f"On sauvegarde le type {save_type} et on est ligne {self.line_number} au token {self.tokens[self.current]} et le prochain est {self.tokens[self.current+1]}")
         addPrimeNode = self.Ana_expr_add_prime()
         self.type_expression = save_type
         if addPrimeNode.value == "epsilon":
@@ -643,7 +649,7 @@ class Abstract :
             
     
     def Ana_expr_parenthese(self) :
-        if self.tokens[self.current] == 2 :
+        if self.tokens[self.current] == 2 : # (
             n1 = Node("list_element",self.region)
             self.Ana_terminal(2)
             m = self.Ana_expr_or()
@@ -656,9 +662,11 @@ class Abstract :
             else:
                 self.Ana_terminal(3)
             n1.add_children(n)
+            save_type = self.type_expression
             m = self.Ana_expr_crochet()
             if (m.value != "epsilon") :
-                n1.add_children(m)
+                for child in m.children:
+                    n1.add_children(child)
             else :
                 return n
             return n1
@@ -668,27 +676,30 @@ class Abstract :
             node = self.Ana_expr()
             n.add_children(node)
             m = self.Ana_expr_crochet()
+            print(m)
             if (m.value != "epsilon") :
-                n.add_children(m)
+                for child in m.children:
+                    n.add_children(child)
             else :
                 return node
             return n
 
     
     def Ana_expr_crochet(self) :
-        if self.tokens[self.current] == 9 :
+        if self.tokens[self.current] == 9 : # [
             n = Node("Crochet",self.region)
-            self.Ana_terminal(9)
+            self.Ana_terminal(9) # [
             m = self.Ana_expr_or()
             if (m.value != "epsilon") :
                 n.add_children(m)
-            if self.tokens[self.current] == 10 :
+            if self.tokens[self.current] == 10 : # ]
                 self.Ana_terminal(10)
+                new_crochet = self.Ana_expr_crochet()
+                if new_crochet.value != "epsilon":
+                    n.add_children(new_crochet.children[0])
             else :
                 m = Node("ERREUR",self.region)
                 self.erreur = True
-                return m
-            if (m.value != "epsilon") :
                 return m
             return n
                     
@@ -698,7 +709,7 @@ class Abstract :
             
     
     def Ana_expr(self) :
-        if self.tokens[self.current] == 9 :
+        if self.tokens[self.current] == 9 : # [
             self.Ana_terminal(9) # [
             m = self.Ana_X()
             if (m.value != "epsilon") :
@@ -750,17 +761,17 @@ class Abstract :
     
     
     def Ana_const(self) :
-        if self.tokens[self.current] == 28 :
+        if self.tokens[self.current] == 28 : # True
             self.Ana_terminal(28) # True
             self.type_expression = bool
             return Node("True",self.region)
             
-        elif self.tokens[self.current] == 29 :
+        elif self.tokens[self.current] == 29 : # False
             self.Ana_terminal(29) # False
             self.type_expression = bool
             return Node("False",self.region)
             
-        elif self.tokens[self.current] == 30 :
+        elif self.tokens[self.current] == 30 : # None
             self.Ana_terminal(30) # None
             self.type_expression = None
             return Node("None",self.region)
@@ -769,13 +780,13 @@ class Abstract :
             if self.tokens[self.current][0] == 33 :
                 n = Node("Integer",self.region)
                 # Le type d'expression est changé dans terminal
-                n.add_children(self.Ana_terminal(33))
+                n.add_children(self.Ana_terminal(33)) # Integer
                 return n
             
             elif self.tokens[self.current][0] == 34 :
                 n = Node("String",self.region)
                 # Le type d'expression est changé dans terminal
-                n.add_children(self.Ana_terminal(34))
+                n.add_children(self.Ana_terminal(34)) # String
                 return n
             
             else :
@@ -814,12 +825,14 @@ class Abstract :
                 elif token[0] == 34:
                     self.type_expression = str
                     return Node(f"Str: {token[1]}",self.region)
-                elif token[0] == 35:
+                elif token[0] == 35: # Ident
                     if not self.fun_def and not self.set_ident and not self.new_for:                        
                         try:
                             self.type_expression = self.tds[self.region].identifiants[f"{token[1]}"].type
+                            print(f"Ligne {self.line_number} : dans la tds de la région {self.tds[self.region].identifiants[f'{token[1]}'].type}")
                         except KeyError:
                             self.type_expression = self.tds[0].identifiants[f"{token[1]}"].type
+                            print(f"Ligne {self.line_number} : dans la tds globale {self.tds[0].identifiants[f'{token[1]}'].type}")
                         
                     return Node(f"Ident: {token[1]}",self.region)
             else:
