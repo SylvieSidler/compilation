@@ -230,9 +230,13 @@ class SemanticAnalyzer:
         children = node.children
         type_l = self.get_node_type(children[0])
         sous_liste_type = None
+        if self.get_node_type(children[0]) == list :
+            sous_liste_type= self.check_acces_list(self, children[0])
         for child in children :
             if self.get_node_type(child) != type_l :
                 self.errors.append(f"Error: Au moins types différents dans une liste.")
             if self.get_node_type(child) == list :
-                sous_liste_type = self.check_acces_list(self, child)
+                sous_liste_type_child = self.check_acces_list(self, child)
+                if sous_liste_type == None or sous_liste_type_child != sous_liste_type:
+                    self.errors.append(f"Error: Au moins types différents dans une liste.")
         return type_l
