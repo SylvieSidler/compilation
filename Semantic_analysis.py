@@ -75,6 +75,7 @@ class SemanticAnalyzer:
         """
         Vérification que la variable a été déclarée avant d'être utilisée.
         """
+        # TODO : check que c'est déclaré avant et pas après dans la tds ? (avec la ligne de déclaration ?)
         declaration=False
         for i in self.regions_ouvertes[::-1] :
             if var_name in self.tds[i].identifiants:
