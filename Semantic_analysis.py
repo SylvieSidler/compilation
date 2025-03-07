@@ -56,6 +56,10 @@ class SemanticAnalyzer:
         if node.value == "For":
             self.check_forIn_type(node, current_region)
 
+        # vérification test if renvoie un booléen 
+        if node.value == "if":
+            self.check_ifBool(node, current_region)
+
         # Vérification récursive des noeuds enfants
         for child in node.children:
             self.traverse(child, child.region)
@@ -131,6 +135,9 @@ class SemanticAnalyzer:
         chaque élément de `e` doit être le même que celui de `x`
         """
         # un node "For" a 3 children : Indent, List, bloc
+        if node is None or not node.children or len(node.children) != 3:
+            self.errors.append(f"Error: Syntaxe invalide dans la boucle 'for' (région {current_region}).")
+            return
         identType = self.get_node_type(node.children[0])
         if (node.children[1].value != "List"): # si `e` n'est pas une liste
             self.errors.append(f"Error: Type d'itération invalide dans la boucle 'for' (région {current_region}).")
