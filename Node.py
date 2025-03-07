@@ -38,11 +38,11 @@ class Node:
     
     def add_to_graph(self, dot, lexique, parent_id=None):
         if "Ident:" in self.value:
-            dot.node(str(self.id), label=self.value + f" ({lexique[int(self.value.split(' ')[1])]})")
+            dot.node(str(self.id), label=self.value + f" ({lexique[int(self.value.split(' ')[1])]})"+f" region : {self.region}")
         elif "Str:" in self.value:
-            dot.node(str(self.id), label=self.value + f" ({lexique[int(self.value.split(' ')[1])][1:-1]})")
+            dot.node(str(self.id), label=self.value + f" ({lexique[int(self.value.split(' ')[1])][1:-1]})"+f" region : {self.region}")
         else:
-            dot.node(str(self.id), label=self.value)
+            dot.node(str(self.id), label=self.value+f" region : {self.region}")
         if parent_id is not None:
             dot.edge(str(parent_id), str(self.id))
         for child in self.children:

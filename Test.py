@@ -35,20 +35,21 @@ def Test(fileName, treeName="tree"):
     print("\nTDS : \n")
     
     for key, value in sa.abstract.tds.items():
-        print(f"{key} : {value}")
+        # print(f"{key} : {value}")
+        print(f"{key} : {value.toStr(sa.lexer.lexique)}")
     
     # Initiate Semantic Analysis
-    # if hasattr(sa.abstract, 'res') and hasattr(sa.abstract, 'tds'):
-    #     analyzer = SemanticAnalyzer(sa.abstract.res, sa.abstract.tds)
-    #     semantic_errors = analyzer.analyze()
+    if hasattr(sa.abstract, 'res') and hasattr(sa.abstract, 'tds'):
+        analyzer = SemanticAnalyzer(sa.abstract.res, sa.abstract.tds)
+        semantic_errors = analyzer.analyze()
 
-    #     # Print semantic analysis errors
-    #     if semantic_errors:
-    #         print("\nSemantic Errors Found:")
-    #         for error in semantic_errors:
-    #             print(error)  # Consider logging errors to a file or handling them accordingly
-    # else:
-    #     print("No AST or TDS available for semantic analysis.")
+        # Print semantic analysis errors
+        if semantic_errors:
+            print("\nSemantic Errors Found:")
+            for error in semantic_errors:
+                print(error)  # Consider logging errors to a file or handling them accordingly
+    else:
+        print("No AST or TDS available for semantic analysis.")
 
     return
 
