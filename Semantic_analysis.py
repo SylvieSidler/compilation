@@ -45,6 +45,9 @@ class SemanticAnalyzer:
         if node.value == "Or" or node.value == "And" or node.value == "Not" or node.value == "LT" or node.value == "GT" or node.value == "LTE" or node.value == "GTE" or node.value == "Not Equal" or node.value == "Equal" or node.value == "Add" or node.value == "Sub" or node.value == "Mult" or node.value == "Div" or node.value == "Modulo" :
             self.check_type_OP(node, current_region)
 
+        if node.value == "List_element" :
+            self.check_acces_list(node, current_region)
+
         # Marquer les variables comme utilisées
         if node.value.startswith("Ident: "):
             var_name = node.value.split(": ")[1]
@@ -112,6 +115,9 @@ class SemanticAnalyzer:
             return bool
         elif node.value in {"List"} :
             return list
+        elif node.value in {"List_element"} :
+            list_name = node.children[0].value.split(": ")[1]
+            return 
         elif node.value.startswith("Ident: "):
             var_name = node.value.split(": ")[1]
             for region in sorted(self.tds.keys(), reverse=True):  
@@ -143,24 +149,34 @@ class SemanticAnalyzer:
     def check_type_or_and_not(self, node: Node):
         children = node.children
         type_g = self.get_node_type(children[0])
+        if type_g == int :
+            if children[0].value.split(': ')[1] == 0 or children[0].value.split(': ')[1] == 1:
+                type_g = bool
+        if type_g != bool :
+            self.errors.append(f"Error: Type bool attendu, type{type_g} donné.")
         if len(children) == 1:
             return type_g
         type_d = self.check_type_OP(children[1])
-        return type_g == type_d
+        if type_d == int :
+            if children[1].value.split(': ')[1] == 0 or children[1].value.split(': ')[1] == 1:
+                type_d = bool
+        if type_d != bool :
+            self.errors.append(f"Error: Type bool attendu, type {type_d} donné.")
+        return bool
 
 
     def check_type_comp(self, node: Node):
         children = node.children
         type_g = self.get_node_type(children[0])
         if type_g != int and type_g != str and type_g != bool and type_g != list :
-            self.errors.append(f"Error: Type de '{children[0].value.split(': ')[1]}' : int ou str ou list ou bool attendu {type_g} donné.")
+            self.errors.append(f"Error: Type int ou str ou list ou bool attendu, type {type_g} donné.")
         if len(children) == 1:
             return type_g
         type_d = self.check_type_OP(children[1])
         if type_d != int and type_d != str and type_d != bool and type_d !=list :
-            self.errors.append(f"Error: Type de '{children[1].value.split(': ')[1]}' : int ou str ou bool ou list attendu {type_d} donné.")
+            self.errors.append(f"Error: Type int ou str ou bool ou list attendu, type {type_d} donné.")
         if type_d != type_g :
-            self.errors.append(f"Error: Type '{children[0].value.split(': ')[1]}' et {children[1].value.split(': ')[1]} n'ont pas le même type.")
+            self.errors.append(f"Error: Deux types différents.")
         return type_g
 
     def check_type_equal(self, node: Node):
@@ -172,14 +188,14 @@ class SemanticAnalyzer:
         children = node.children
         type_g = self.get_node_type(children[0])
         if type_g != int and type_g != str and type_g != list :
-            self.errors.append(f"Error: Type de '{children[0].value.split(': ')[1]}' : int ou str ou list attendu {type_g} donné.")
+            self.errors.append(f"Error: Type int ou str ou list attendu, type {type_g} donné.")
         if len(children) == 1:
             return type_g
         type_d = self.check_type_OP(children[1])
         if type_d != int and type_d != str and type_d !=list :
-            self.errors.append(f"Error: Type de '{children[1].value.split(': ')[1]}' : int ou str ou list attendu {type_d} donné.")
+            self.errors.append(f"Error: Type int ou str ou list attendu, type {type_d} donné.")
         if type_d != type_g :
-            self.errors.append(f"Error: Type '{children[0].value.split(': ')[1]}' et {children[1].value.split(': ')[1]} n'ont pas le même type.")
+            self.errors.append(f"Error: Deux types différents.")
         return type_g
     
 
@@ -187,15 +203,19 @@ class SemanticAnalyzer:
         children = node.children
         type_g = self.get_node_type(children[0])
         if type_g != int :
-            self.errors.append(f"Error: Type de '{children[0].value.split(': ')[1]}' : int attendu {type_g} donné.")
+            self.errors.append(f"Error: Type int attendu, type {type_g} donné.")
         if len(children) == 1:
             return int
         type_d = self.check_type_OP(children[1])
         if type_d != int :
-            self.errors.append(f"Error: Type de '{children[1].value.split(': ')[1]}' : int attendu {type_d} donné.")
+            self.errors.append(f"Error: Type int attendu, type {type_d} donné.")
         if type_d != type_g :
-            self.errors.append(f"Error: Type '{children[0].value.split(': ')[1]}' et {children[1].value.split(': ')[1]} n'ont pas le même type.")
+            self.errors.append(f"Error: Deux types différents.")
         return int
 
 
-
+    def check_acces_list(self, node: Node):
+        children = node.children
+        for child in children :
+            if self.get_node_type(child) != int :
+                self.errors.append(f"Error: Type int attendu, type {self.get_node_type(child)} donné.")
