@@ -323,7 +323,6 @@ class Abstract :
             else:
                 if change_type:
                     self.type_expression = list[self.type_expression]
-                    print(f"On change le type dans la liste en {self.type_expression}")
                     n.add_children(c1)
                 n=self.Ana_X_bis(n)
             return n
@@ -561,7 +560,6 @@ class Abstract :
         """
         multNode = self.Ana_expr_mult()
         save_type = self.type_expression
-        print(f"On sauvegarde le type {save_type} et on est ligne {self.line_number} au token {self.tokens[self.current]} et le prochain est {self.tokens[self.current+1]}")
         addPrimeNode = self.Ana_expr_add_prime()
         self.type_expression = save_type
         if addPrimeNode.value == "epsilon":
@@ -676,7 +674,6 @@ class Abstract :
             node = self.Ana_expr()
             n.add_children(node)
             m = self.Ana_expr_crochet()
-            print(m)
             if (m.value != "epsilon") :
                 for child in m.children:
                     n.add_children(child)
@@ -829,10 +826,8 @@ class Abstract :
                     if not self.fun_def and not self.set_ident and not self.new_for:                        
                         try:
                             self.type_expression = self.tds[self.region].identifiants[f"{token[1]}"].type
-                            print(f"Ligne {self.line_number} : dans la tds de la région {self.tds[self.region].identifiants[f'{token[1]}'].type}")
                         except KeyError:
                             self.type_expression = self.tds[0].identifiants[f"{token[1]}"].type
-                            print(f"Ligne {self.line_number} : dans la tds globale {self.tds[0].identifiants[f'{token[1]}'].type}")
                         
                     return Node(f"Ident: {token[1]}",self.region)
             else:
