@@ -316,13 +316,9 @@ class Abstract :
             self.Ana_terminal(4) # ,
             n.value="List_content"
             if call:
-                print(f"\n\nOn est dans une call à la ligne {self.line_number}")
                 old_type = self.tds[0].identifiants[fun_name].parametres[nb_param][1]
-                print(f"L'ancien type de {self.tds[0].identifiants[fun_name].parametres[nb_param][0]} est {old_type}")
                 self.tds[0].identifiants[fun_name].parametres[nb_param] = [self.tds[0].identifiants[fun_name].parametres[nb_param][0], self.type_expression]
-                print(f"Le nouveau type de {self.tds[0].identifiants[fun_name].parametres[nb_param][0]} est {self.type_expression}")
                 self.change_type_variable(old_type, self.type_expression)
-                print(f"Donc on a changé {old_type} en {self.type_expression}")
                 n.add_children(c1)
                 n = self.Ana_X_bis(n, call=call, fun_name=fun_name, nb_param=nb_param+1)
             else:
@@ -748,7 +744,10 @@ class Abstract :
                 return node35
             m.value = "Parameters" # On renomme en parameters plutôt que parenthèses
             n.add_children(m)
-            self.type_expression = self.tds[0].identifiants[node35.value.split(': ')[1]].type
+            try:
+                self.type_expression = self.tds[0].identifiants[node35.value.split(': ')[1]].type
+            except KeyError:
+                self.type_expression=self.param_compteur
             return n
                     
         else :
@@ -844,8 +843,11 @@ class Abstract :
                         try:
                             self.type_expression = self.tds[self.region].identifiants[f"{token[1]}"].type
                         except KeyError:
-                            self.type_expression = self.tds[0].identifiants[f"{token[1]}"].type
-                        
+                            try:
+                                self.type_expression = self.tds[0].identifiants[f"{token[1]}"].type
+                            except KeyError:
+                                self.type_expression=self.param_compteur
+
                     return Node(f"Ident: {token[1]}",self.region)
             else:
                 return Node(list(self.table_tokens.keys())[list(self.table_tokens.values()).index(token)],self.region)
