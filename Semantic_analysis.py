@@ -42,11 +42,17 @@ class SemanticAnalyzer:
         if node.value == "return":  
             self.check_return_statement(node, current_region)
 
+        #Vérifier les types de part et d'autre des opérateurs
         if node.value == "Or" or node.value == "And" or node.value == "Not" or node.value == "LT" or node.value == "GT" or node.value == "LTE" or node.value == "GTE" or node.value == "Not Equal" or node.value == "Equal" or node.value == "Add" or node.value == "Sub" or node.value == "Mult" or node.value == "Div" or node.value == "Modulo" :
             self.check_type_OP(node, current_region)
 
+        #Vérifier que l'on accède à une liste avec des entiers
         if node.value == "List_element" :
             self.check_acces_list(node, current_region)
+
+        #Vérifier les types dans une liste/un tableau
+        if node.value == "List" :
+            self.check_type_list(node, current_region)
 
         # Marquer les variables comme utilisées
         if node.value.startswith("Ident: "):
@@ -198,7 +204,6 @@ class SemanticAnalyzer:
             self.errors.append(f"Error: Deux types différents.")
         return type_g
     
-
     def check_type_op(self, node: Node):
         children = node.children
         type_g = self.get_node_type(children[0])
@@ -219,3 +224,15 @@ class SemanticAnalyzer:
         for child in children :
             if self.get_node_type(child) != int :
                 self.errors.append(f"Error: Type int attendu, type {self.get_node_type(child)} donné.")
+
+    
+    def check_type_list(self, node: Node) :
+        children = node.children
+        type_l = self.get_node_type(children[0])
+        sous_liste_type = None
+        for child in children :
+            if self.get_node_type(child) != type_l :
+                self.errors.append(f"Error: Au moins types différents dans une liste.")
+            if self.get_node_type(child) == list :
+                sous_liste_type = self.check_acces_list(self, child)
+        return type_l
