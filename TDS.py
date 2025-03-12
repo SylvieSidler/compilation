@@ -10,3 +10,9 @@ class TDS:
         for key in self.identifiants.keys():
             res += f"Identifiant : {key} : {self.identifiants[key]}\n"
         return res
+    
+    def toStr(self,lexique):
+        res = f"Region : {self.region} & fun_name : {self.fun_name}\n"
+        for key in self.identifiants.keys():
+            res += f"Identifiant : {key} : {self.identifiants[key].toStr(lexique)}\n"
+        return res
