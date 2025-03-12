@@ -35,7 +35,8 @@ class SemanticAnalyzer:
 
         # Vérification des déclarations de variables
         if node.value == "set":  
-            self.check_variable_declaration(node, current_region)
+            if self.check_variable_declaration(node, current_region) == 0 : # si variable bien déclarée -> vérifie type de var pas modifié
+                self.check_var_unmodified(node, current_region)
 
         # Vérification des appels de fonction
         if node.value == "Call":  
@@ -70,7 +71,9 @@ class SemanticAnalyzer:
         var_name = node.children[0].value.split(": ")[1]
         if var_name not in self.tds[current_region].identifiants:
             self.errors.append(f"Error: Variable '{var_name}' utilisée avant déclaration dans la région {current_region}.")
-
+            return 1
+        return 0
+    
     def check_function_call(self, node: Node, current_region: int):
         """
         Vérification que la fonction existe et que les paramètres correspondent.
@@ -125,22 +128,42 @@ class SemanticAnalyzer:
         return None  # Type inconnu
     
     def check_forIn_type(self, node: Node, current_region: int):
-        """
-        Vérifie le type d'itération dans une boucle for : `for x in e:` 
+        """ Vérifie le type d'itération dans une boucle for `for x in e:` :
         - `e` doit etre une liste
         - chaque élément de `e` doit être le même que celui de `x`
+        retourne : 1 si erreur, 0 sinon 
         """
         # un node "For" a 3 children : Indent, List, bloc
         if node is None or not node.children or len(node.children) != 3:
             self.errors.append(f"Error: Syntaxe invalide dans la boucle 'for' (région {current_region}).")
-            return
+            return 1
         if ("List" not in node.children[1].value): # si `e` n'est pas une liste
             self.errors.append(f"Error: Type d'itération invalide dans la boucle 'for' (région {current_region}) : on doit itérer dans une liste.")
+            return 1
         else: # si `e` est une liste
             if  "List - 0" not in node.children[1].value : # si la liste n'est pas vide
                 identType = node.children[1].children[0].value # type de l'identifiant `x`
                 for child in node.children[1].children: # pour chaque élément de `e`
                     if child.value != identType : 
                         self.errors.append(f"Error: Type d'itération invalide dans la boucle 'for' (région {current_region}) : les éléments de la liste doivent avoir le même type.")
-                        break
+                        return 1
+        return 0
+    
+    def check_var_unmodified(self, node: Node, current_region: int):
+        """ Vérifie que les variables ne sont pas modifiées après leur déclaration.\n
+        vérifie que la nouvelle valeur est du même type que celui de la variable\n
+        retourne : 1 si erreur, 0 sinon 
+        """
+        # le node "set" a 2 children : Ident, valeur 
+        if node is None or not node.children or len(node.children) != 2 : 
+            self.errors.append(f"Error: (region {current_region}).") 
+            return 1 
+        identKey = node.children[0].value.split(": ")[1] 
+        identType = self.tds[current_region].identifiants[identKey].type 
+        valueType = node.children[1].value
+        dicoTypes = {int: "Integer", str: "String", bool: "True False", list: "List", None: "None"}
+        # print(f"identType : {identType} valueType : {dicoTypes[identType]}")
+        if valueType not in dicoTypes[identType]: 
+            self.errors.append(f"Error: type {valueType} cannot be assigned to variable of type {identType} (region {current_region}).") 
         return 
+    
