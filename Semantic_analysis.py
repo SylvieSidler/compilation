@@ -52,7 +52,7 @@ class SemanticAnalyzer:
 
         #Vérifier les types dans une liste/un tableau
         if node.value == "List" :
-            self.check_type_list(node, current_region)
+            self.check_type_list(node)
 
         # Marquer les variables comme utilisées
         if node.value.startswith("Ident: "):
@@ -152,7 +152,7 @@ class SemanticAnalyzer:
             return self.get_node_type
 
 
-    def check_type_or_and_not(self, node: Node):
+    def check_type_or_and_not(self, node: Node, current_region):
         children = node.children
         type_g = self.get_node_type(children[0])
         if type_g == int :
@@ -162,7 +162,7 @@ class SemanticAnalyzer:
             self.errors.append(f"Error: Type bool attendu, type{type_g} donné.")
         if len(children) == 1:
             return type_g
-        type_d = self.check_type_OP(children[1])
+        type_d = self.check_type_OP(children[1], current_region)
         if type_d == int :
             if children[1].value.split(': ')[1] == 0 or children[1].value.split(': ')[1] == 1:
                 type_d = bool
@@ -171,47 +171,47 @@ class SemanticAnalyzer:
         return bool
 
 
-    def check_type_comp(self, node: Node):
+    def check_type_comp(self, node: Node, current_region):
         children = node.children
         type_g = self.get_node_type(children[0])
         if type_g != int and type_g != str and type_g != bool and type_g != list :
             self.errors.append(f"Error: Type int ou str ou list ou bool attendu, type {type_g} donné.")
         if len(children) == 1:
             return type_g
-        type_d = self.check_type_OP(children[1])
+        type_d = self.check_type_OP(children[1], current_region)
         if type_d != int and type_d != str and type_d != bool and type_d !=list :
             self.errors.append(f"Error: Type int ou str ou bool ou list attendu, type {type_d} donné.")
         if type_d != type_g :
             self.errors.append(f"Error: Deux types différents.")
         return type_g
 
-    def check_type_equal(self, node: Node):
+    def check_type_equal(self, node: Node, current_region):
         children = node.children
-        self.check_type_OP(children[1])
+        self.check_type_OP(children[1], current_region)
         return bool
     
-    def check_type_add(self, node: Node):
+    def check_type_add(self, node: Node, current_region):
         children = node.children
         type_g = self.get_node_type(children[0])
         if type_g != int and type_g != str and type_g != list :
             self.errors.append(f"Error: Type int ou str ou list attendu, type {type_g} donné.")
         if len(children) == 1:
             return type_g
-        type_d = self.check_type_OP(children[1])
+        type_d = self.check_type_OP(children[1], current_region)
         if type_d != int and type_d != str and type_d !=list :
             self.errors.append(f"Error: Type int ou str ou list attendu, type {type_d} donné.")
         if type_d != type_g :
             self.errors.append(f"Error: Deux types différents.")
         return type_g
     
-    def check_type_op(self, node: Node):
+    def check_type_op(self, node: Node, current_region):
         children = node.children
         type_g = self.get_node_type(children[0])
         if type_g != int :
             self.errors.append(f"Error: Type int attendu, type {type_g} donné.")
         if len(children) == 1:
             return int
-        type_d = self.check_type_OP(children[1])
+        type_d = self.check_type_OP(children[1], current_region)
         if type_d != int :
             self.errors.append(f"Error: Type int attendu, type {type_d} donné.")
         if type_d != type_g :
