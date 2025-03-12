@@ -323,8 +323,8 @@ class Abstract :
             else:
                 if change_type:
                     self.type_expression = list[self.type_expression]
-                    n.add_children(c1)
-                n=self.Ana_X_bis(n)
+                n.add_children(c1)
+                n = self.Ana_X_bis(n)
             return n
     
     def Ana_A(self):
