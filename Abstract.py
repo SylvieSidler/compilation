@@ -306,9 +306,9 @@ class Abstract :
         #         n.add_children(c2)
         #     return n
         if call:
-            return self.Ana_X_bis(Node("epsilon"), change_type=True, call=True, fun_name=fun_name, nb_param=0)
+            return self.Ana_X_bis(Node("epsilon",self.region), change_type=True, call=True, fun_name=fun_name, nb_param=0)
         else:
-            return self.Ana_X_bis(Node("epsilon"), change_type=True)
+            return self.Ana_X_bis(Node("epsilon",self.region), change_type=True)
         
     def Ana_X_bis(self,n,change_type=False,call=False,fun_name=None,nb_param=-1):
         if not change_type:
