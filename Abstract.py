@@ -486,7 +486,7 @@ class Abstract :
         if nextNode.value == "epsilon":
             return addNode
         else:
-            node32 = Node(nextNode.value,self.region)
+            node32 = Node(nextNode.value,nextNode.region)
             node32.add_children(addNode)
             node32.add_children(nextNode.children[0])
             self.type_expression = bool
@@ -574,7 +574,7 @@ class Abstract :
         if addPrimeNode.value == "epsilon":
             return multNode
         else:
-            node40 = Node(addPrimeNode.value,self.region)
+            node40 = Node(addPrimeNode.value,addPrimeNode.region)
             node40.add_children(multNode)
             node40.add_children(addPrimeNode.children[0])
             return node40
@@ -593,9 +593,7 @@ class Abstract :
                 node_res.add_children(self.Ana_expr_add())
                 return node_res
         else:
-            print(f"Debug : region actuelle = {self.region}")
             node_res = Node("Add",self.region)
-            print(f"Debug : region du noeud add : {node_res.region}")
             node_res.add_children(self.Ana_expr_add())
             return node_res
         
@@ -608,7 +606,7 @@ class Abstract :
         if multPrimeNode.value == "epsilon":
             return negNode
         else:
-            resNode = Node(multPrimeNode.value,self.region)
+            resNode = Node(multPrimeNode.value,multPrimeNode.region)
             resNode.add_children(negNode)
             resNode.add_children(multPrimeNode.children[0])            
             return resNode
@@ -871,6 +869,7 @@ class Abstract :
             # List to accumulate nodes in the current right-skewed chain
             nodes_chain = []
             nodes_chain_name = []
+            nodes_chain_region = []
             # Traverse to collect all nodes in the chain of the same operation
             current = node
             while current and (current.value == node.value or
@@ -882,6 +881,7 @@ class Abstract :
                 if len(current.children) == 2:
                     nodes_chain.append(current.children[0])
                     nodes_chain_name.append(current.value)
+                    nodes_chain_region.append(current.region)
                     current = current.children[1]
                 else:
                     break
@@ -894,7 +894,7 @@ class Abstract :
             while nodes_chain:
                 left_node = new_root
                 right_node = nodes_chain.pop(0)
-                new_root = Node(nodes_chain_name.pop(0),self.region)
+                new_root = Node(nodes_chain_name.pop(0),nodes_chain_region.pop(0))
                 new_root.add_children(left_node)
                 new_root.add_children(right_node)
             
