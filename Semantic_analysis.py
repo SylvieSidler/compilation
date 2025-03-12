@@ -227,14 +227,14 @@ class SemanticAnalyzer:
         children = node.children
         type_g = self.get_node_type(children[0])
         if type_g != int and type_g != str and type_g != bool and type_g != list :
-            self.errors.append(f"Error: Type int ou str ou list ou bool attendu, type {type_g} donné.")
+            self.errors.append(f"Error: ligne {node.ligne} Type int ou str ou list ou bool attendu, type {type_g} donné.")
         if len(children) == 1:
             return type_g
         type_d = self.check_type_OP(children[1], current_region)
         if type_d != int and type_d != str and type_d != bool and type_d !=list :
-            self.errors.append(f"Error: Type int ou str ou bool ou list attendu, type {type_d} donné.")
+            self.errors.append(f"Error: ligne {node.ligne} Type int ou str ou bool ou list attendu, type {type_d} donné.")
         if type_d != type_g :
-            self.errors.append(f"Error: Deux types différents.")
+            self.errors.append(f"Error: ligne {node.ligne} Deux types différents.")
         return type_g
 
     def check_type_equal(self, node: Node, current_region):
@@ -247,28 +247,28 @@ class SemanticAnalyzer:
         children = node.children
         type_g = self.get_node_type(children[0])
         if type_g != int and type_g != str and type_g != list :
-            self.errors.append(f"Error: Type int ou str ou list attendu, type {type_g} donné.")
+            self.errors.append(f"Error: ligne {node.ligne} Type int ou str ou list attendu, type {type_g} donné.")
         if len(children) == 1:
             return type_g
         type_d = self.check_type_OP(children[1], current_region)
         if type_d != int and type_d != str and type_d !=list :
-            self.errors.append(f"Error: Type int ou str ou list attendu, type {type_d} donné.")
+            self.errors.append(f"Error: ligne {node.ligne} Type int ou str ou list attendu, type {type_d} donné.")
         if type_d != type_g :
-            self.errors.append(f"Error: Deux types différents.")
+            self.errors.append(f"Error: ligne {node.ligne} Deux types différents.")
         return type_g
     
     def check_type_op(self, node: Node, current_region):
         children = node.children
         type_g = self.check_type_OP(children[0], current_region)
         if type_g != int :
-            self.errors.append(f"Error: Type int attendu, type {type_g} donné.")
+            self.errors.append(f"Error: ligne {node.ligne} Type int attendu, type {type_g} donné.")
         if len(children) == 1:
             return int
         type_d = self.check_type_OP(children[1], current_region)
         if type_d != int :
-            self.errors.append(f"Error: Type int attendu, type {type_d} donné.")
+            self.errors.append(f"Error: ligne {node.ligne} Type int attendu, type {type_d} donné.")
         if type_d != type_g :
-            self.errors.append(f"Error: Deux types différents.")
+            self.errors.append(f"Error: ligne {node.ligne} Deux types différents.")
         return int
 
 
@@ -276,7 +276,7 @@ class SemanticAnalyzer:
         children = node.children
         for child in children :
             if self.get_node_type(child) != int :
-                self.errors.append(f"Error: Type int attendu, type {self.get_node_type(child)} donné.")
+                self.errors.append(f"Error: ligne {node.ligne} Type int attendu, type {self.get_node_type(child)} donné.")
 
     
     def check_type_list(self, node: Node) :
@@ -287,9 +287,9 @@ class SemanticAnalyzer:
             sous_liste_type= self.check_acces_list(self, children[0])
         for child in children :
             if self.get_node_type(child) != type_l :
-                self.errors.append(f"Error: Au moins types différents dans une liste.")
+                self.errors.append(f"Error: ligne {node.ligne} Au moins types différents dans une liste.")
             if self.get_node_type(child) == list :
                 sous_liste_type_child = self.check_acces_list(self, child)
                 if sous_liste_type == None or sous_liste_type_child != sous_liste_type:
-                    self.errors.append(f"Error: Au moins types différents dans une liste.")
+                    self.errors.append(f"Error: ligne {node.ligne} Au moins types différents dans une liste.")
         return type_l
