@@ -55,6 +55,7 @@ class Abstract :
         self.current_indentation = 0
         self.param_compteur = 0
         self.f = None
+        self.lexique_type = {}
         
     def avance(self):
         if self.current < len(self.tokens)-1:
@@ -89,6 +90,7 @@ class Abstract :
                 for child in c3.children:
                     new_statements.add_children(child)
                 self.res.add_children(new_statements)
+        self.le_grand_remplacement() # Pour virer les entiers et mettre vraiment les types
         self.transform_to_left_associative(self.res)
         return
 
@@ -110,6 +112,7 @@ class Abstract :
                 tds_actuelle=self.tds[self.region] # la tds actuelle
                 utilite="variable locale"
                 tds_actuelle.identifiants[child.value.split(': ')[1]]= Symbole(child.value.split(': ')[1],self.param_compteur,utilite,0,self.line_number,0) # TODO : gérer la taille et le déplacement
+                self.lexique_type[self.param_compteur] = self.param_compteur
                 self.param_compteur += 1
             self.Ana_terminal(3) # )
             self.Ana_terminal(5) # :
@@ -261,7 +264,13 @@ class Abstract :
             else:
                 size = 0
             # création de l'entrée dans la tds
-            tds_actuelle.identifiants[c1.value.split(': ')[1]]= Symbole(c1.value.split(': ')[1],self.type_expression,utilite,size,self.line_number,0) # TODO : gérer la taille et le déplacement
+            if isinstance(self.type_expression, int):
+                typ = self.type_expression
+            else:
+                typ = self.param_compteur
+                self.lexique_type[self.param_compteur] = self.type_expression
+                self.param_compteur += 1
+            tds_actuelle.identifiants[c1.value.split(': ')[1]]= Symbole(c1.value.split(': ')[1],typ,utilite,size,self.line_number,0) # TODO : gérer la taille et le déplacement
 
             n=Node("set",self.region)
             n.add_children(c1)
@@ -322,14 +331,21 @@ class Abstract :
             n.value="List_content"
             if call:              
                 old_type = self.tds[0].identifiants[fun_name].parametres[nb_param][1]
-                self.tds[0].identifiants[fun_name].parametres[nb_param] = [self.tds[0].identifiants[fun_name].parametres[nb_param][0], self.type_expression]
-                self.change_type_variable(old_type, self.type_expression)
+                real_old_type, prof = self.get_deepest_type(self.lexique_type[old_type])
+                if prof > 0:
+                    real_new_type = self.remove_n_list(self.lexique_type[self.type_expression], prof)
+                else:
+                    real_new_type = self.type_expression
+                self.lexique_type[real_old_type] = real_new_type
                 n.add_children(c1)
                 n, size = self.Ana_X_bis(n, call=call, fun_name=fun_name, nb_param=nb_param+1, change_type=call)
                 size += 1
             else:
                 if change_type:
-                    self.type_expression = list[self.type_expression]
+                    new_type = self.param_compteur
+                    self.lexique_type[new_type] = list[self.type_expression]
+                    self.type_expression = new_type
+                    self.param_compteur += 1
                 n.add_children(c1)
                 n, size = self.Ana_X_bis(n)
                 size += 1
@@ -382,14 +398,22 @@ class Abstract :
                 else :
                     utilite="variable locale"
                 try:
-                    tds_actuelle.identifiants[c.value.split(': ')[1]]= Symbole(c.value.split(': ')[1],get_args(self.type_expression)[0],utilite,0,self.line_number,0) # TODO : gérer la taille et le déplacement
+                    if isinstance(self.type_expression, int):
+                        typ = get_args(self.lexique_type[self.type_expression])[0]
+                        new_typ = self.param_compteur
+                        self.lexique_type[new_typ] = typ
+                    else:
+                        self.lexique_type[self.param_compteur] = get_args(self.type_expression)[0]
+                        new_typ = self.param_compteur
+                    self.param_compteur += 1
+                    tds_actuelle.identifiants[c.value.split(': ')[1]]= Symbole(c.value.split(': ')[1],new_typ,utilite,0,self.line_number,0) # TODO : gérer la taille et le déplacement
                 except IndexError:
                     try:
                         # Récupérer le type de la variable dans la tds
                         typ = self.tds[self.region].identifiants[c.value.split(': ')[1]].type
                         tds_actuelle.identifiants[c.value.split(': ')[1]]= Symbole(c.value.split(': ')[1],typ,utilite,0,self.line_number,0) # TODO : gérer la taille et le déplacement
                     except KeyError:
-                        tds_actuelle.identifiants[c.value.split(': ')[1]]= Symbole(c.value.split(': ')[1],self.type_expression,utilite,0,self.line_number,0)
+                        tds_actuelle.identifiants[c.value.split(': ')[1]]= Symbole(c.value.split(': ')[1],typ,utilite,0,self.line_number,0)
                 
                 self.Ana_terminal(5) # :
                 node_res.add_children(self.Ana_suite()) # Suite / Bloc
@@ -688,10 +712,10 @@ class Abstract :
                 for child in m.children:
                     nb_child += 1
                     n.add_children(child)
-                if not hasattr(save_type, "__args__"): # Si c'est pas une liste, par exemple un type temporaire on le transforme en list
-                    self.change_type_variable(save_type, self.nested_list_type(nb_child, save_type))
-                    save_type = self.nested_list_type(nb_child, save_type)
-                self.type_expression = self.remove_n_list(save_type, nb_child)
+                if not hasattr(save_type, "__args__"):
+                    self.type_expression = self.add_nested_list(nb_child, save_type)
+                else:
+                    self.type_expression = self.remove_n_list(self.lexique_type[save_type], nb_child)
             else :
                 return node
             return n
@@ -899,46 +923,29 @@ class Abstract :
             node.children[i] = self.transform_to_left_associative(child)
         
         return node
-    
-    
-    def change_type_variable(self, old_type, new_type):
-        new_old_type, depth = self.get_deepest_type(old_type)
-        new_new_type = self.remove_n_list(new_type, depth)
-        self.change_type_variable_bis(new_old_type, new_new_type)
-        return
-        
-    def change_type_variable_bis(self, old_type, new_type):
-        for region in range(len(self.tds)):
-            for key in self.tds[region].identifiants:
-                prof = self.contains_n_in_type(old_type, self.tds[region].identifiants[key].type, 0)
-                if prof != -1:
-                    self.tds[region].identifiants[key].type = self.nested_list_type(prof, new_type)
-                    
-                # Faut aussi tester si c une fonction pour changer les paramètres
-                if self.tds[region].identifiants[key].parametres != []:
-                    for param in self.tds[region].identifiants[key].parametres:
-                        if param[1] == old_type:
-                            param[1] = new_type
-        return
-    
-    def contains_n_in_type(self, n, typ, profondeur=0):
-        if not hasattr(typ, "__args__"):  # Vérifie si ce n'est pas un type générique
-            return profondeur if typ == n else -1
 
-        for arg in get_args(typ):  # Récupère les arguments du type
-            if arg == n:  
-                return profondeur + 1
-            profondeur_rec = self.contains_n_in_type(n, arg, profondeur + 1)
-            if profondeur_rec != -1:
-                return profondeur_rec
-
-        return -1  # Si on ne trouve pas n
-
-    def nested_list_type(self, n, inner_type):
-        typ = inner_type
-        for _ in range(n):
-            typ = list[typ]
+    def add_nested_list(self, n, key):
+        typ, prof = self.get_deepest_type(self.lexique_type[key])
+        while isinstance(typ, int):
+            typ, prof_to_add = self.get_deepest_type(self.lexique_type[typ])
+            prof += prof_to_add
+        prof_to_add = n-prof
+        if prof_to_add > 0:
+            self.lexique_type[self.param_compteur] = typ
+            new_typ = self.param_compteur
+            for _ in range(prof_to_add):
+                new_typ = list[new_typ]
+            self.lexique_type[key] = new_typ
+            self.param_compteur += 1
         return typ
+    
+    # def add_nested_list(self, n, key):
+    #     typ = self.param_compteur
+    #     for _ in range(n):
+    #         typ = list[typ]
+    #     self.lexique_type[key] = typ
+    #     self.lexique_type[self.param_compteur] = self.param_compteur
+    #     self.param_compteur += 1
     
     def remove_n_list(self, typ, n):
         for _ in range(n):
@@ -951,3 +958,22 @@ class Abstract :
             typ = get_args(typ)[0]  # Récupère le premier argument de List
             depth += 1
         return typ, depth  # Retourne le type le plus profond
+    
+    def remove_int_from_value_in_lexique_type(self):
+        for key in self.lexique_type.keys():
+            typ, prof = self.get_deepest_type(self.lexique_type[key])
+            while isinstance(typ, int):
+                new_typ = self.lexique_type[typ]
+                for _ in range(prof):
+                    new_typ = list[new_typ]
+                self.lexique_type[key] = new_typ
+                typ, prof = self.get_deepest_type(self.lexique_type[key])
+                
+    def le_grand_remplacement(self):
+        self.remove_int_from_value_in_lexique_type()
+        for region in range(len(self.tds)):
+            current_tds = self.tds[region].identifiants
+            for key in current_tds.keys():
+                current_tds[key].type = self.lexique_type[current_tds[key].type]
+                for param in current_tds[key].parametres:
+                    param[1] = self.lexique_type[param[1]]

@@ -32,6 +32,8 @@ def Test(fileName, treeName="tree"):
     # créé l'affichage de l'arbre abstrait
     # sa.draw_tree(filename=treeName)
     
+    print(f"\n Lexique des types : {sa.abstract.lexique_type}")
+    
     print("\nTDS : \n")
     
     for key, value in sa.abstract.tds.items():
