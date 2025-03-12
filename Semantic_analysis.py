@@ -44,7 +44,7 @@ class SemanticAnalyzer:
             self.check_function_call(node, current_region)
 
         # Vérification des return statements
-        if node.value == "return":  
+        if node.value == "return":
             self.check_return_statement(node, current_region)
 
         # Marquer les variables comme utilisées
@@ -80,11 +80,15 @@ class SemanticAnalyzer:
         declaration=False
         for i in self.regions_ouvertes[::-1] :
             if var_name in self.tds[i].identifiants:
-                declaration=True
+                print(f"ligne de déclaration : {self.tds[i].identifiants[var_name].ligne_declaration}\nligne d'utilisation : {node.ligne}")
+                print(var_name)
+                if self.tds[i].identifiants[var_name].ligne_declaration<=node.ligne:
+                    print("true")
+                    declaration=True
                 break
 
         if not declaration:
-            self.errors.append(f"Error: Variable '{var_name}' utilisée avant déclaration.")
+            self.errors.append(f"Error l{node.ligne}: Variable '{var_name}' utilisée avant déclaration.")
 
     def check_function_call(self, node: Node, current_region: int):
         """
@@ -98,7 +102,7 @@ class SemanticAnalyzer:
                 break
 
         if not declaration and func_name!= "len" and func_name!="range" and func_name!="list":
-            self.errors.append(f"Error: Fonction '{func_name}' n'est pas déclarée.")
+            self.errors.append(f"Error l{node.ligne}: Fonction '{func_name}' n'est pas déclarée.")
         else:
             expected_params = self.tds[0].identifiants[func_name].parametres
             passed_params = len(node.children) - 1  # Premier enfant = nom de la fonction

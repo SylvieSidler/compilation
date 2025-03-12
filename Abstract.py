@@ -264,7 +264,11 @@ class Abstract :
             else:
                 size = 0
             # création de l'entrée dans la tds
-            tds_actuelle.identifiants[c1.value.split(': ')[1]]= Symbole(c1.value.split(': ')[1],self.type_expression,utilite,size,self.line_number,0) # TODO : gérer la taille et le déplacement
+            try:
+                save_l=tds_actuelle.identifiants[c1.value.split(': ')[1]].ligne_declaration
+                tds_actuelle.identifiants[c1.value.split(': ')[1]]= Symbole(c1.value.split(': ')[1],self.type_expression,utilite,size,save_l,0)
+            except KeyError:
+                tds_actuelle.identifiants[c1.value.split(': ')[1]]= Symbole(c1.value.split(': ')[1],self.type_expression,utilite,size,self.line_number,0) # TODO : gérer la taille et le déplacement
 
             n=Node("set",self.region,self.line_number)
             n.add_children(c1)
