@@ -36,19 +36,34 @@ class Node:
                 result += child.__str__()
         return result
     
-    def add_to_graph(self, dot, lexique, parent_id=None):
-        if "Ident:" in self.value:
-            dot.node(str(self.id), label=self.value + f" ({lexique[int(self.value.split(' ')[1])]})"+f" region : {self.region}")
-        elif "Str:" in self.value:
-            dot.node(str(self.id), label=self.value + f" ({lexique[int(self.value.split(' ')[1])][1:-1]})"+f" region : {self.region}")
+    def add_to_graph(self, dot, lexique, parent_id=None, debug_region=False):
+        if debug_region:
+            if "Ident:" in self.value:
+                dot.node(str(self.id), label=self.value + f" ({lexique[int(self.value.split(' ')[1])]})"+f" region : {self.region}")
+            elif "Str:" in self.value:
+                dot.node(str(self.id), label=self.value + f" ({lexique[int(self.value.split(' ')[1])][1:-1]})"+f" region : {self.region}")
+            else:
+                dot.node(str(self.id), label=self.value+f" region : {self.region}")
+            if parent_id is not None:
+                dot.edge(str(parent_id), str(self.id))
+            for child in self.children:
+                child.add_to_graph(dot, lexique, self.id,debug_region=True)
         else:
-            dot.node(str(self.id), label=self.value+f" region : {self.region}")
-        if parent_id is not None:
-            dot.edge(str(parent_id), str(self.id))
-        for child in self.children:
-            child.add_to_graph(dot, lexique, self.id)
+            if "Ident:" in self.value:
+                dot.node(str(self.id), label=self.value + f" ({lexique[int(self.value.split(' ')[1])]})")
+            elif "Str:" in self.value:
+                dot.node(str(self.id), label=self.value + f" ({lexique[int(self.value.split(' ')[1])][1:-1]})")
+            else:
+                dot.node(str(self.id), label=self.value)
+            if parent_id is not None:
+                dot.edge(str(parent_id), str(self.id))
+            for child in self.children:
+                child.add_to_graph(dot, lexique, self.id)
             
-def draw_tree(root, lexique, filename="tree"):
+def draw_tree(root, lexique, filename="tree", debug_region=False):
     dot = Digraph(comment=filename, format='png')
-    root.add_to_graph(dot, lexique) # On inverse le lexique parce qu'en vrai on l'a codé à l'envers
+    if debug_region:
+        root.add_to_graph(dot, lexique, debug_region=True) # On inverse le lexique parce qu'en vrai on l'a codé à l'envers
+    else:
+        root.add_to_graph(dot, lexique) # On inverse le lexique parce qu'en vrai on l'a codé à l'envers
     dot.render(filename, view=True)

@@ -593,7 +593,9 @@ class Abstract :
                 node_res.add_children(self.Ana_expr_add())
                 return node_res
         else:
+            print(f"Debug : region actuelle = {self.region}")
             node_res = Node("Add",self.region)
+            print(f"Debug : region du noeud add : {node_res.region}")
             node_res.add_children(self.Ana_expr_add())
             return node_res
         
