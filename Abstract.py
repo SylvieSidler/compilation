@@ -65,7 +65,7 @@ class Abstract :
             self.avance()
     
     def Ana_file(self):
-        self.res = Node("Root",self.region)
+        self.res = Node("Root",self.region,self.line_number)
         if self.tokens[self.current]==0:
                self.Ana_terminal(0)
         c1=self.Ana_def()
@@ -78,13 +78,13 @@ class Abstract :
         if (c2.value!="epsilon"):
             if c3.value=="epsilon":
                 # On met statements dans tous les cas pour que ça soit cohérent et plus pratique pour la suite
-                node_statements = Node("Statements",self.region)
+                node_statements = Node("Statements",self.region,self.line_number)
                 node_statements.add_children(c2)
                 self.res.add_children(node_statements)
             else:
                 # Si on a au moins un statement après le statement obligatoire, on regroupe tout
                 # On recrée une nouvelle node pour qu'ils soient dans le bon ordre
-                new_statements = Node("Statements",self.region)
+                new_statements = Node("Statements",self.region,self.line_number)
                 new_statements.add_children(c2)
                 for child in c3.children:
                     new_statements.add_children(child)
@@ -98,6 +98,7 @@ class Abstract :
             self.fun_def = True
             self.region = len(self.tds)
             reg=self.region
+            l=self.line_number
             self.Ana_terminal(1)
             c2=self.Ana_terminal(35)
             self.tds[self.region] = TDS(self.region, c2.value.split(': ')[1])
@@ -122,7 +123,7 @@ class Abstract :
             #    c7=self.Ana_suite()
             c7=self.Ana_suite()
             c8=self.Ana_def()
-            n=Node("def",reg)
+            n=Node("def",reg,l)
             #n.add_children(c1)
             n.add_children(c2)
             #n.add_children(c3)
@@ -132,7 +133,7 @@ class Abstract :
             #n.add_children(c6)
             n.add_children(c7)
             if (c8.value!="epsilon"):
-                m=Node("functions",self.region) # On regroupe les fonctions pour qu'elles soients au même niveau de l'arbre après
+                m=Node("functions",self.region,l) # On regroupe les fonctions pour qu'elles soients au même niveau de l'arbre après
                 m.add_children(n)
                 if c8.value=="functions":
                     # S'il y a plusieurs fonctions après celle-ci, on les ajoute toutes, pour être au même niveau
@@ -144,11 +145,11 @@ class Abstract :
                 return m
             else:
                 # On met functions dans tous les cas pour que ça soit cohérent et plus pratique pour la suite
-                res = Node("functions",self.region)
+                res = Node("functions",self.region,l)
                 res.add_children(n)
                 return res
         else:
-            n=Node("epsilon",self.region)
+            n=Node("epsilon",self.region,self.line_number)
             return n
 
     
@@ -158,7 +159,7 @@ class Abstract :
         """
         #if not self.erreur:
         if (type(self.tokens[self.current])==tuple) and (self.tokens[self.current][0] == 35) : # ident -> tuple (35, id_ident)
-            node5 = Node("Parameters",self.region)
+            node5 = Node("Parameters",self.region,self.line_number)
             child=self.Ana_terminal(35)
             node5.add_children(child)
             self.Ana_terminal(4)
@@ -171,7 +172,7 @@ class Abstract :
             #    return Node("ERREUR")
             return  node5
         else : # epsilon
-            nodeEpsilon = Node("epsilon",self.region)
+            nodeEpsilon = Node("epsilon",self.region,self.line_number)
             return nodeEpsilon
         #return
     
@@ -205,7 +206,7 @@ class Abstract :
             #     return Node("ERREUR")
             # else:
             # Règle 7
-            node_res = Node("suite",self.region)
+            node_res = Node("suite",self.region,self.line_number)
             node_res.add_children(node_simple_stmt)
             # if self.erreur:
             #     self.erreur = False
@@ -216,7 +217,7 @@ class Abstract :
         else:
             # Règle 8
             self.Ana_terminal(0)
-            node_res = Node("bloc",self.region)
+            node_res = Node("bloc",self.region,self.line_number)
             self.Ana_terminal(31) # begin
             pamplemouse = self.Ana_stmt()
             node_res.add_children(pamplemouse)
@@ -240,7 +241,7 @@ class Abstract :
             symbole = self.tds[0].identifiants[self.tds[self.region].fun_name] #le symbole correspondant à la fonction actuelle
             symbole.type = self.type_expression #met la valeur de retour de la fonction
 
-            n=Node("return",self.region)
+            n=Node("return",self.region,self.line_number)
             n.add_children(c2)
             return n
         elif type(self.tokens[self.current])==tuple and self.tokens[self.current][0]==35 and self.tokens[self.current+1]==11: # ident =
@@ -264,7 +265,7 @@ class Abstract :
             # création de l'entrée dans la tds
             tds_actuelle.identifiants[c1.value.split(': ')[1]]= Symbole(c1.value.split(': ')[1],self.type_expression,utilite,size,self.line_number,0) # TODO : gérer la taille et le déplacement
 
-            n=Node("set",self.region)
+            n=Node("set",self.region,self.line_number)
             n.add_children(c1)
             n.add_children(c3)
             return n
@@ -273,7 +274,7 @@ class Abstract :
             self.Ana_terminal(2)
             c3=self.Ana_expr_or()
             self.Ana_terminal(3)
-            n=Node("print",self.region)
+            n=Node("print",self.region,self.line_number)
             n.add_children(c3)
             return n
         else:
@@ -285,7 +286,7 @@ class Abstract :
             if (c2.value=="epsilon"): #expression
                 return c1
             else: #set
-                n=Node("set",self.region)
+                n=Node("set",self.region,self.line_number)
                 n.add_children(c1)
                 n.add_children(c2)
                 return n
@@ -306,9 +307,9 @@ class Abstract :
         #         n.add_children(c2)
         #     return n
         if call:
-            return self.Ana_X_bis(Node("epsilon",self.region), change_type=True, call=True, fun_name=fun_name, nb_param=0)
+            return self.Ana_X_bis(Node("epsilon",self.region,self.line_number), change_type=True, call=True, fun_name=fun_name, nb_param=0)
         else:
-            return self.Ana_X_bis(Node("epsilon",self.region), change_type=True)
+            return self.Ana_X_bis(Node("epsilon",self.region,self.line_number), change_type=True)
         
     def Ana_X_bis(self,n,change_type=False,call=False,fun_name=None,nb_param=-1):
         if not change_type:
@@ -342,18 +343,18 @@ class Abstract :
             self.Ana_terminal(11)
             return self.Ana_expr_or()
         else:
-            return Node("epsilon",self.region)
+            return Node("epsilon",self.region,self.line_number)
 
     def Ana_stmts(self) :
         if self.tokens[self.current] in [2, 6, 7, 8, 9, 12, 14, 16, 28, 29, 30] or (type(self.tokens[self.current]) == tuple and self.tokens[self.current][0] in [33, 34, 35]):
-            node_res = Node("Statements",self.region)
+            node_res = Node("Statements",self.region,self.line_number)
             node_res.add_children(self.Ana_stmt())
             node_stmts = self.Ana_stmts()
             if node_stmts.value != "epsilon":
                 for child in node_stmts.children:
                     node_res.add_children(child)
         else:
-            return Node("epsilon",self.region)
+            return Node("epsilon",self.region,self.line_number)
         return node_res
                 
     def Ana_stmt(self) :
@@ -367,7 +368,7 @@ class Abstract :
             else:
                 # Règle 21
                 self.new_for = True
-                node_res = Node("For",self.region)
+                node_res = Node("For",self.region,self.line_number)
                 c=self.Ana_terminal(35)
                 node_res.add_children(c) # ident
 
@@ -396,7 +397,7 @@ class Abstract :
                 node_res.add_children(self.Ana_suite()) # Suite / Bloc
         else:
             # Règle 20
-            node_res = Node("If",self.region)
+            node_res = Node("If",self.region,self.line_number)
             node_expr = self.Ana_expr_or()
             node_res.add_children(node_expr) # Expression
             self.Ana_terminal(5) # :
@@ -408,13 +409,13 @@ class Abstract :
                 
     
     def Ana_B(self) : # Else
-        node_res = Node("Else",self.region)
+        node_res = Node("Else",self.region,self.line_number)
         # En vrai je pense que il y a pas besoin de la node "Else"
         # Parce que si on a un deuxième bloc dans if, c'est forcément un else
         # à méditer
         node_else = self.Ana_terminal(13) # else
         if node_else.value == "ERREUR":
-            return Node("Epsilon",self.region)
+            return Node("Epsilon",self.region,self.line_number)
         else:
             self.Ana_terminal(5) # :
             node_res.add_children(self.Ana_suite())
@@ -426,7 +427,7 @@ class Abstract :
         if node2.value == "epsilon":
             return node1
         else:
-            node_res = Node("Or",self.region)
+            node_res = Node("Or",self.region,self.line_number)
             node_res.add_children(node1)
             node_res.add_children(node2)
             self.type_expression = bool
@@ -435,7 +436,7 @@ class Abstract :
     def Ana_expr_or_prime(self) :
         node_or = self.Ana_terminal(27) # or
         if node_or.value == "ERREUR":
-            return Node("epsilon",self.region)
+            return Node("epsilon",self.region,self.line_number)
         else:
             return self.Ana_expr_or()
     
@@ -445,7 +446,7 @@ class Abstract :
         if node2.value == "epsilon":
             return node1
         else:
-            node_res = Node("And",self.region)
+            node_res = Node("And",self.region,self.line_number)
             node_res.add_children(node1)
             node_res.add_children(node2)
             self.type_expression = bool
@@ -454,7 +455,7 @@ class Abstract :
     def Ana_expr_and_prime(self) :
         node_and = self.Ana_terminal(26) # and
         if node_and.value == "ERREUR":
-            return Node("epsilon",self.region)
+            return Node("epsilon",self.region,self.line_number)
         else:
             return self.Ana_expr_and()
         
@@ -463,7 +464,7 @@ class Abstract :
                         |   not < expr_not > (31)
         """
         if self.tokens[self.current] == 8 : # not 
-            node31 = Node("Not",self.region)
+            node31 = Node("Not",self.region,self.line_number)
             self.Ana_terminal(8) # not
             nextNode = self.Ana_expr_not()
             if nextNode.value == "epsilon" : # si on trouve epsilon on le remonte
@@ -474,7 +475,7 @@ class Abstract :
         else : 
             nextNode = self.Ana_expr_comp()
             if self.erreur == True : # erreur true pdt enfants
-                return Node("ERREUR",self.region)
+                return Node("ERREUR",self.region,self.line_number)
             return nextNode
     
     def Ana_expr_comp(self) :
@@ -486,7 +487,7 @@ class Abstract :
         if nextNode.value == "epsilon":
             return addNode
         else:
-            node32 = Node(nextNode.value,nextNode.region)
+            node32 = Node(nextNode.value,nextNode.region,nextNode.ligne)
             node32.add_children(addNode)
             node32.add_children(nextNode.children[0])
             self.type_expression = bool
@@ -501,66 +502,66 @@ class Abstract :
         """
         if self.tokens[self.current] == 20 : # < regle 34
             self.avance()
-            node34 = Node("LT",self.region)
+            node34 = Node("LT",self.region,self.line_number)
             nodeComp = self.Ana_expr_comp()
             if nodeComp.value == "ERREUR":
-                return Node("ERREUR",self.region)
+                return Node("ERREUR",self.region,self.line_number)
             node34.add_children(nodeComp)
             self.type_expression = bool
             return node34
         
         elif self.tokens[self.current] == 21 : # > regle 35
             self.avance()
-            node35 = Node("GT",self.region)
+            node35 = Node("GT",self.region,self.line_number)
             nodeComp = self.Ana_expr_comp()
             if nodeComp.value == "ERREUR":
-                return Node("ERREUR",self.region)
+                return Node("ERREUR",self.region,self.line_number)
             node35.add_children(nodeComp)
             self.type_expression = bool
             return node35
         
         elif self.tokens[self.current] == 22 : # <= regle 34 bis
             self.avance()
-            node35 = Node("LTE",self.region)
+            node35 = Node("LTE",self.region,self.line_number)
             nodeComp = self.Ana_expr_comp()
             if nodeComp.value == "ERREUR":
-                return Node("ERREUR",self.region)
+                return Node("ERREUR",self.region,self.line_number)
             node35.add_children(nodeComp)
             self.type_expression = bool
             return node35
         
         elif self.tokens[self.current] == 23 : # >= regle 35 bis
             self.avance()
-            node35 = Node("GTE",self.region)
+            node35 = Node("GTE",self.region,self.line_number)
             nodeComp = self.Ana_expr_comp()
             if nodeComp.value == "ERREUR":
-                return Node("ERREUR",self.region)
+                return Node("ERREUR",self.region,self.line_number)
             node35.add_children(nodeComp)
             self.type_expression = bool
             return node35
         
         elif self.tokens[self.current] == 24: # '!=' regle 36
             self.avance()
-            node36 = Node("Not Equal",self.region)
+            node36 = Node("Not Equal",self.region,self.line_number)
             nodeComp = self.Ana_expr_comp()
             if nodeComp.value == "ERREUR":
-                return Node("ERREUR",self.region)
+                return Node("ERREUR",self.region,self.line_number)
             node36.add_children(nodeComp)
             self.type_expression = bool
             return node36 
         
         elif self.tokens[self.current] == 25: # '==' regle 37
             self.avance()
-            node37 = Node("Equal",self.region)
+            node37 = Node("Equal",self.region,self.line_number)
             nodeComp = self.Ana_expr_comp()
             if nodeComp.value == "ERREUR":
-                return Node("ERREUR",self.region)
+                return Node("ERREUR",self.region,self.line_number)
             node37.add_children(nodeComp)
             self.type_expression = bool
             return node37
         
         else : # si epsilon 
-            nodeEpsilon = Node("epsilon",self.region)
+            nodeEpsilon = Node("epsilon",self.region,self.line_number)
             return nodeEpsilon
 
 
@@ -574,7 +575,7 @@ class Abstract :
         if addPrimeNode.value == "epsilon":
             return multNode
         else:
-            node40 = Node(addPrimeNode.value,addPrimeNode.region)
+            node40 = Node(addPrimeNode.value,addPrimeNode.region,addPrimeNode.ligne)
             node40.add_children(multNode)
             node40.add_children(addPrimeNode.children[0])
             return node40
@@ -587,13 +588,13 @@ class Abstract :
             node_moins = self.Ana_terminal(16) # -
             if node_moins.value == "ERREUR":
                 self.erreur = False
-                return Node("epsilon",self.region)
+                return Node("epsilon",self.region,self.line_number)
             else:
-                node_res = Node("Sub",self.region)
+                node_res = Node("Sub",self.region,self.line_number)
                 node_res.add_children(self.Ana_expr_add())
                 return node_res
         else:
-            node_res = Node("Add",self.region)
+            node_res = Node("Add",self.region,self.line_number)
             node_res.add_children(self.Ana_expr_add())
             return node_res
         
@@ -606,7 +607,7 @@ class Abstract :
         if multPrimeNode.value == "epsilon":
             return negNode
         else:
-            resNode = Node(multPrimeNode.value,multPrimeNode.region)
+            resNode = Node(multPrimeNode.value,multPrimeNode.region,multPrimeNode.line_number)
             resNode.add_children(negNode)
             resNode.add_children(multPrimeNode.children[0])            
             return resNode
@@ -614,7 +615,7 @@ class Abstract :
         
     def Ana_expr_mult_prime(self) :
         if self.tokens[self.current] == 17 :
-            n = Node("Mult",self.region)
+            n = Node("Mult",self.region,self.line_number)
             self.Ana_terminal(17)
             m = self.Ana_expr_mult()
             if (m.value != "epsilon") :
@@ -622,7 +623,7 @@ class Abstract :
             return n
                 
         elif self.tokens[self.current] == 18 :
-            n = Node("Div",self.region)
+            n = Node("Div",self.region,self.line_number)
             self.Ana_terminal(18)
             m = self.Ana_expr_mult()
             if (m.value != "epsilon") :
@@ -630,7 +631,7 @@ class Abstract :
             return n
 
         elif self.tokens[self.current] == 19 :
-            n = Node("Modulo",self.region)
+            n = Node("Modulo",self.region,self.line_number)
             self.Ana_terminal(19)
             m = self.Ana_expr_mult()
             if (m.value != "epsilon") :
@@ -638,13 +639,13 @@ class Abstract :
             return n
                 
         else :
-            n = Node("epsilon",self.region)
+            n = Node("epsilon",self.region,self.line_number)
             return n
     
     
     def Ana_expr_neg(self) :
         if self.tokens[self.current] == 16 :
-            n = Node("NEG",self.region)
+            n = Node("NEG",self.region,self.line_number)
             self.Ana_terminal(16)
             m = self.Ana_expr_neg()
             if (m.value != "epsilon") :
@@ -657,13 +658,13 @@ class Abstract :
     
     def Ana_expr_parenthese(self) :
         if self.tokens[self.current] == 2 : # (
-            n1 = Node("list_element",self.region)
+            n1 = Node("list_element",self.region,self.line_number)
             self.Ana_terminal(2)
             m = self.Ana_expr_or()
             if (m.value != "epsilon") :
                 n = m
             if self.tokens[self.current] != 3 :
-                m = Node("ERREUR",self.region)
+                m = Node("ERREUR",self.region,self.line_number)
                 self.erreur = True
                 return m
             else:
@@ -679,7 +680,7 @@ class Abstract :
             return n1
             
         else :
-            n = Node("list_element",self.region)
+            n = Node("list_element",self.region,self.line_number)
             node = self.Ana_expr()
             save_type = self.type_expression
             n.add_children(node)
@@ -700,7 +701,7 @@ class Abstract :
     
     def Ana_expr_crochet(self) :
         if self.tokens[self.current] == 9 : # [
-            n = Node("Crochet",self.region)
+            n = Node("Crochet",self.region,self.line_number)
             self.Ana_terminal(9) # [
             m = self.Ana_expr_or()
             if (m.value != "epsilon") :
@@ -711,13 +712,13 @@ class Abstract :
                 if new_crochet.value != "epsilon":
                     n.add_children(new_crochet.children[0])
             else :
-                m = Node("ERREUR",self.region)
+                m = Node("ERREUR",self.region,self.line_number)
                 self.erreur = True
                 return m
             return n
                     
         else :
-            n = Node("epsilon",self.region)
+            n = Node("epsilon",self.region,self.line_number)
             return n
             
     
@@ -729,9 +730,9 @@ class Abstract :
                 m.value = f"List - {list_size}"
             else:
                 # Dans ce cas, c'est une liste vide logiquement
-                m = Node("List - 0",self.region)
+                m = Node("List - 0",self.region,self.line_number)
             if self.tokens[self.current] != 10 :
-                n = Node("ERREUR",self.region)
+                n = Node("ERREUR",self.region,self.line_number)
                 return n
             else:
                 self.Ana_terminal(10) # Pour avancer
@@ -739,7 +740,7 @@ class Abstract :
         
         elif type(self.tokens[self.current])==tuple and self.tokens[self.current][0] == 35 :
             
-            n = Node("Call",self.region)
+            n = Node("Call",self.region,self.line_number)
             node35 = self.Ana_terminal(35)
             n.add_children(node35)
             m = self.Ana_C(call=True, fun_name=node35.value.split(': ')[1])
@@ -759,12 +760,12 @@ class Abstract :
     
     def Ana_C(self, call=False, fun_name=None) :
         if self.tokens[self.current] == 2 :
-            n = Node("Parenthèses",self.region)
+            n = Node("Parenthèses",self.region,self.line_number)
             self.Ana_terminal(2)
             for child in self.Ana_X(call=call, fun_name=fun_name)[0].children:
                 n.add_children(child)
             if self.tokens[self.current] != 3 :
-                m = Node("ERREUR",self.region)
+                m = Node("ERREUR",self.region,self.line_number)
                 self.erreur = True
                 return m
             else:
@@ -772,7 +773,7 @@ class Abstract :
             return n
         
         else :
-            n = Node("epsilon",self.region)
+            n = Node("epsilon",self.region,self.line_number)
             return n
     
     
@@ -780,39 +781,39 @@ class Abstract :
         if self.tokens[self.current] == 28 : # True
             self.Ana_terminal(28) # True
             self.type_expression = bool
-            return Node("True",self.region)
+            return Node("True",self.region,self.line_number)
             
         elif self.tokens[self.current] == 29 : # False
             self.Ana_terminal(29) # False
             self.type_expression = bool
-            return Node("False",self.region)
+            return Node("False",self.region,self.line_number)
             
         elif self.tokens[self.current] == 30 : # None
             self.Ana_terminal(30) # None
             self.type_expression = None
-            return Node("None",self.region)
+            return Node("None",self.region,self.line_number)
         
         elif type(self.tokens[self.current])==tuple :
             if self.tokens[self.current][0] == 33 :
-                n = Node("Integer",self.region)
+                n = Node("Integer",self.region,self.line_number)
                 # Le type d'expression est changé dans terminal
                 n.add_children(self.Ana_terminal(33)) # Integer
                 return n
             
             elif self.tokens[self.current][0] == 34 :
-                n = Node("String",self.region)
+                n = Node("String",self.region,self.line_number)
                 # Le type d'expression est changé dans terminal
                 n.add_children(self.Ana_terminal(34)) # String
                 return n
             
             else :
-                m = Node("ERREUR",self.region)
+                m = Node("ERREUR",self.region,self.line_number)
             self.erreur = True
             return m
         
 
         else :
-            m = Node("ERREUR",self.region)
+            m = Node("ERREUR",self.region,self.line_number)
             self.erreur = True
             return m
             
@@ -823,24 +824,24 @@ class Abstract :
             self.avance()
             if token == 31:
                 self.current_indentation += 1
-                return Node("BEGIN",self.region)
+                return Node("BEGIN",self.region,self.line_number)
             elif token == 32:
                 self.current_indentation -= 1
                 if self.current_indentation == 0:
                     self.region = 0
-                return Node("END",self.region)
+                return Node("END",self.region,self.line_number)
             elif token == 36:
-                return Node("EOF",self.region)
+                return Node("EOF",self.region,self.line_number)
             elif token == 0:
                 self.line_number += 1
-                return Node("NEWLINE",self.region)
+                return Node("NEWLINE",self.region,self.line_number)
             elif type(token) == tuple:
                 if token[0] == 33:
                     self.type_expression = int
-                    return Node(f"Int: {token[1]}",self.region)
+                    return Node(f"Int: {token[1]}",self.region,self.line_number)
                 elif token[0] == 34:
                     self.type_expression = str
-                    return Node(f"Str: {token[1]}",self.region)
+                    return Node(f"Str: {token[1]}",self.region,self.line_number)
                 elif token[0] == 35: # Ident
                     if not self.fun_def and not self.set_ident and not self.new_for:                        
                         try:
@@ -851,12 +852,12 @@ class Abstract :
                             except KeyError:
                                 self.type_expression=self.param_compteur
 
-                    return Node(f"Ident: {token[1]}",self.region)
+                    return Node(f"Ident: {token[1]}",self.region,self.line_number)
             else:
-                return Node(list(self.table_tokens.keys())[list(self.table_tokens.values()).index(token)],self.region)
+                return Node(list(self.table_tokens.keys())[list(self.table_tokens.values()).index(token)],self.region,self.line_number)
         else:
             self.erreur=True
-            return Node("ERREUR",self.region)
+            return Node("ERREUR",self.region,self.line_number)
             # Faut laisser la node ERREUR pour que le parent sache qu'il y a eu une erreur
             # Genre c'est vraiment utile
 
@@ -870,6 +871,7 @@ class Abstract :
             nodes_chain = []
             nodes_chain_name = []
             nodes_chain_region = []
+            nodes_chain_line = []
             # Traverse to collect all nodes in the chain of the same operation
             current = node
             while current and (current.value == node.value or
@@ -882,6 +884,7 @@ class Abstract :
                     nodes_chain.append(current.children[0])
                     nodes_chain_name.append(current.value)
                     nodes_chain_region.append(current.region)
+                    nodes_chain_line.append(current.ligne)
                     current = current.children[1]
                 else:
                     break
@@ -894,7 +897,7 @@ class Abstract :
             while nodes_chain:
                 left_node = new_root
                 right_node = nodes_chain.pop(0)
-                new_root = Node(nodes_chain_name.pop(0),nodes_chain_region.pop(0))
+                new_root = Node(nodes_chain_name.pop(0),nodes_chain_region.pop(0),nodes_chain_line.pop(0))
                 new_root.add_children(left_node)
                 new_root.add_children(right_node)
             
