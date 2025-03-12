@@ -314,16 +314,12 @@ class Abstract :
         else:
             self.Ana_terminal(4) # ,
             n.value="List_content"
-            if call:
-                print(f"\n\nOn est dans une call à la ligne {self.line_number}")
+            if call:              
                 old_type = self.tds[0].identifiants[fun_name].parametres[nb_param][1]
-                print(f"L'ancien type de {self.tds[0].identifiants[fun_name].parametres[nb_param][0]} est {old_type}")
                 self.tds[0].identifiants[fun_name].parametres[nb_param] = [self.tds[0].identifiants[fun_name].parametres[nb_param][0], self.type_expression]
-                print(f"Le nouveau type de {self.tds[0].identifiants[fun_name].parametres[nb_param][0]} est {self.type_expression}")
                 self.change_type_variable(old_type, self.type_expression)
-                print(f"Donc on a changé {old_type} en {self.type_expression}")
                 n.add_children(c1)
-                n = self.Ana_X_bis(n, call=call, fun_name=fun_name, nb_param=nb_param+1)
+                n = self.Ana_X_bis(n, call=call, fun_name=fun_name, nb_param=nb_param+1, change_type=call)
             else:
                 if change_type:
                     self.type_expression = list[self.type_expression]
@@ -684,15 +680,10 @@ class Abstract :
                 for child in m.children:
                     nb_child += 1
                     n.add_children(child)
-                print(f"On est à la ligne {self.line_number}")
                 if not hasattr(save_type, "__args__"): # Si c'est pas une liste, par exemple un type temporaire on le transforme en list
-                    print(f"salut, on va devenir une liste de {save_type} à {self.nested_list_type(nb_child, save_type)}")
                     self.change_type_variable(save_type, self.nested_list_type(nb_child, save_type))
                     save_type = self.nested_list_type(nb_child, save_type)
-                else:
-                    print("je me sens liste")
                 self.type_expression = self.remove_n_list(save_type, nb_child)
-                print("Maintenant on a un type de ", self.type_expression)
             else :
                 return node
             return n
@@ -942,7 +933,6 @@ class Abstract :
         return typ
     
     def remove_n_list(self, typ, n):
-        print(typ, n)
         for _ in range(n):
             typ = get_args(typ)[0]
         return typ
