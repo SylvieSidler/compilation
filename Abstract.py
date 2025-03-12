@@ -69,6 +69,7 @@ class Abstract :
         if self.tokens[self.current]==0:
                self.Ana_terminal(0)
         c1=self.Ana_def()
+        save_l=self.line_number
         c2=self.Ana_stmt()
         c3=self.Ana_stmts()
         self.Ana_terminal(36)
@@ -78,13 +79,13 @@ class Abstract :
         if (c2.value!="epsilon"):
             if c3.value=="epsilon":
                 # On met statements dans tous les cas pour que ça soit cohérent et plus pratique pour la suite
-                node_statements = Node("Statements",self.region,self.line_number)
+                node_statements = Node("Statements",self.region,save_l)
                 node_statements.add_children(c2)
                 self.res.add_children(node_statements)
             else:
                 # Si on a au moins un statement après le statement obligatoire, on regroupe tout
                 # On recrée une nouvelle node pour qu'ils soient dans le bon ordre
-                new_statements = Node("Statements",self.region,self.line_number)
+                new_statements = Node("Statements",self.region,save_l)
                 new_statements.add_children(c2)
                 for child in c3.children:
                     new_statements.add_children(child)
