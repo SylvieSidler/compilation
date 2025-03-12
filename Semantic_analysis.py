@@ -168,8 +168,13 @@ class SemanticAnalyzer:
                         return str
                     elif type_list_element == list[bool] :
                         return bool
-                    elif type_list_element == list[list] :
-                        return list
+                    elif type_list_element == list or hasattr(type_list_element, "__args__"):
+                        return type_list_element
+        elif node.value in {"Call"} :
+            ident = node.children[0].value.split(": ")[1]
+            for region in sorted(self.tds.keys(), reverse=True):  
+                if ident in self.tds[region].identifiants:
+                    return self.tds[region].identifiants[ident].type
         elif node.value.startswith("Ident: "):
             var_name = node.value.split(": ")[1]
             for region in sorted(self.tds.keys(), reverse=True):  
@@ -226,12 +231,12 @@ class SemanticAnalyzer:
     def check_type_comp(self, node: Node, current_region):
         children = node.children
         type_g = self.get_node_type(children[0])
-        if type_g != int and type_g != str and type_g != bool and type_g != list :
+        if type_g != int and type_g != str and type_g != bool and not hasattr(type_g, "__args__") :
             self.errors.append(f"Error: ligne {node.ligne} Type int ou str ou list ou bool attendu, type {type_g} donné.")
         if len(children) == 1:
             return type_g
         type_d = self.check_type_OP(children[1], current_region)
-        if type_d != int and type_d != str and type_d != bool and type_d !=list :
+        if type_d != int and type_d != str and type_d != bool and not hasattr(type_d, "__args__") :
             self.errors.append(f"Error: ligne {node.ligne} Type int ou str ou bool ou list attendu, type {type_d} donné.")
         if type_d != type_g :
             self.errors.append(f"Error: ligne {node.ligne} Deux types différents.")
@@ -246,14 +251,15 @@ class SemanticAnalyzer:
     def check_type_add(self, node: Node, current_region):
         children = node.children
         type_g = self.get_node_type(children[0])
-        if type_g != int and type_g != str and type_g != list :
+        if type_g != int and type_g != str and not(hasattr(type_g, "__args__")) and type_g != list :
+            print(hasattr(type_g, "__args__"))
             self.errors.append(f"Error: ligne {node.ligne} Type int ou str ou list attendu, type {type_g} donné.")
         if len(children) == 1:
             return type_g
         type_d = self.check_type_OP(children[1], current_region)
-        if type_d != int and type_d != str and type_d !=list :
+        if type_d != int and type_d != str and not(hasattr(type_d, "__args__")) :
             self.errors.append(f"Error: ligne {node.ligne} Type int ou str ou list attendu, type {type_d} donné.")
-        if type_d != type_g :
+        if type_d != type_g and (not(type_d == list and hasattr(type_g, "__args__")) and not(type_g == list and hasattr(type_d, "__args__"))):
             self.errors.append(f"Error: ligne {node.ligne} Deux types différents.")
         return type_g
     
@@ -283,12 +289,12 @@ class SemanticAnalyzer:
         children = node.children
         type_l = self.get_node_type(children[0])
         sous_liste_type = None
-        if self.get_node_type(children[0]) == list :
+        if  hasattr(self.get_node_type(children[0]), "__args__") :
             sous_liste_type= self.check_acces_list(self, children[0])
         for child in children :
             if self.get_node_type(child) != type_l :
                 self.errors.append(f"Error: ligne {node.ligne} Au moins types différents dans une liste.")
-            if self.get_node_type(child) == list :
+            if  hasattr(self.get_node_type(child), "__args__") :
                 sous_liste_type_child = self.check_acces_list(self, child)
                 if sous_liste_type == None or sous_liste_type_child != sous_liste_type:
                     self.errors.append(f"Error: ligne {node.ligne} Au moins types différents dans une liste.")
