@@ -38,12 +38,12 @@ class SemanticAnalyzer:
             self.check_variable_declaration(node, current_region)
 
         # Vérification des appels de fonction
-        if node.value == "Call":  
-            self.check_function_call(node, current_region)
+        #if node.value == "Call":  
+        #    self.check_function_call(node, current_region)
 
         # Vérification des return statements
-        if node.value == "return":  
-            self.check_return_statement(node, current_region)
+        #if node.value == "return":  
+        #    self.check_return_statement(node, current_region)
 
         #Vérifier les types de part et d'autre des opérateurs
         if node.value == "Or" or node.value == "And" or node.value == "Not" or node.value == "LT" or node.value == "GT" or node.value == "LTE" or node.value == "GTE" or node.value == "Not Equal" or node.value == "Equal" or node.value == "Add" or node.value == "Sub" or node.value == "Mult" or node.value == "Div" or node.value == "Modulo" :
@@ -65,8 +65,8 @@ class SemanticAnalyzer:
                     self.tds[region].identifiants[var_name].used = True
 
         # Vérification du type d'itération dans les boucles 'for'
-        if node.value == "For":
-            self.check_forIn_type(node, current_region)
+        #if node.value == "For":
+        #   self.check_forIn_type(node, current_region)
 
         # Vérification récursive des noeuds enfants
         for child in node.children:
@@ -123,17 +123,32 @@ class SemanticAnalyzer:
         """
         Détermine le type d'un noeud dans l'AST.
         """
+        #print("node_type", node.value)
         if node.value.startswith("Int: "):
+            return int
+        elif node.value == "Integer" :
             return int
         elif node.value.startswith("Str: "):
             return str
+        elif node.value == "String" :
+            return str
         elif node.value in {"True", "False"}:
             return bool
-        elif node.value in {"List"} :
+        elif node.value.split(' - ')[0] in {"List"} :
             return list
-        elif node.value in {"List_element"} :
+        elif node.value in {"list_element"} :
             list_name = node.children[0].value.split(": ")[1]
-            return 
+            for region in sorted(self.tds.keys(), reverse=True):  
+                if list_name in self.tds[region].identifiants:
+                    type_list_element = self.tds[region].identifiants[list_name].type
+                    if type_list_element == list[int] :
+                        return int
+                    elif type_list_element == list[str] :
+                        return str
+                    elif type_list_element == list[bool] :
+                        return bool
+                    elif type_list_element == list[list] :
+                        return list
         elif node.value.startswith("Ident: "):
             var_name = node.value.split(": ")[1]
             for region in sorted(self.tds.keys(), reverse=True):  
@@ -176,25 +191,14 @@ class SemanticAnalyzer:
             return self.check_type_op(node, current_region)
         
         else :
-            return self.get_node_type
+            return self.get_node_type(node)
 
 
     def check_type_or_and_not(self, node: Node, current_region):
         children = node.children
-        type_g = self.get_node_type(children[0])
-        if type_g == int :
-            if children[0].value.split(': ')[1] == 0 or children[0].value.split(': ')[1] == 1:
-                type_g = bool
-        if type_g != bool :
-            self.errors.append(f"Error: Type bool attendu, type{type_g} donné.")
-        if len(children) == 1:
-            return type_g
-        type_d = self.check_type_OP(children[1], current_region)
-        if type_d == int :
-            if children[1].value.split(': ')[1] == 0 or children[1].value.split(': ')[1] == 1:
-                type_d = bool
-        if type_d != bool :
-            self.errors.append(f"Error: Type bool attendu, type {type_d} donné.")
+        self.check_type_OP(children[0], current_region)
+        if len(children) != 1:
+            self.check_type_OP(children[1], current_region)
         return bool
 
 
@@ -214,6 +218,7 @@ class SemanticAnalyzer:
 
     def check_type_equal(self, node: Node, current_region):
         children = node.children
+        self.check_type_OP(children[0], current_region)
         self.check_type_OP(children[1], current_region)
         return bool
     
@@ -233,7 +238,7 @@ class SemanticAnalyzer:
     
     def check_type_op(self, node: Node, current_region):
         children = node.children
-        type_g = self.get_node_type(children[0])
+        type_g = self.check_type_OP(children[0], current_region)
         if type_g != int :
             self.errors.append(f"Error: Type int attendu, type {type_g} donné.")
         if len(children) == 1:
