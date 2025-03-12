@@ -608,7 +608,7 @@ class Abstract :
         if multPrimeNode.value == "epsilon":
             return negNode
         else:
-            resNode = Node(multPrimeNode.value,multPrimeNode.region,multPrimeNode.line_number)
+            resNode = Node(multPrimeNode.value,multPrimeNode.region,multPrimeNode.ligne)
             resNode.add_children(negNode)
             resNode.add_children(multPrimeNode.children[0])            
             return resNode
