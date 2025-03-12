@@ -134,12 +134,13 @@ class SemanticAnalyzer:
         if node is None or not node.children or len(node.children) != 3:
             self.errors.append(f"Error: Syntaxe invalide dans la boucle 'for' (région {current_region}).")
             return
-        identType = node.children[1].children[0].value # type de l'identifiant `x`
         if ("List" not in node.children[1].value): # si `e` n'est pas une liste
             self.errors.append(f"Error: Type d'itération invalide dans la boucle 'for' (région {current_region}) : on doit itérer dans une liste.")
         else: # si `e` est une liste
-            for child in node.children[1].children: # pour chaque élément de `e`
-                if child.value != identType : 
-                    self.errors.append(f"Error: Type d'itération invalide dans la boucle 'for' (région {current_region}) : les éléments de la liste doivent avoir le même type.")
-                    break
+            if  "List - 0" not in node.children[1].value : # si la liste n'est pas vide
+                identType = node.children[1].children[0].value # type de l'identifiant `x`
+                for child in node.children[1].children: # pour chaque élément de `e`
+                    if child.value != identType : 
+                        self.errors.append(f"Error: Type d'itération invalide dans la boucle 'for' (région {current_region}) : les éléments de la liste doivent avoir le même type.")
+                        break
         return 
