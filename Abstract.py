@@ -255,7 +255,13 @@ class Abstract :
                 utilite="variable globale"
             else :
                 utilite="variable locale"
-            tds_actuelle.identifiants[c1.value.split(': ')[1]]= Symbole(c1.value.split(': ')[1],self.type_expression,utilite,0,self.line_number,0) # TODO : gérer la taille et le déplacement
+            # gestion de la taille si c'est une liste
+            if "List" in c3.value:
+                size = int(c3.value.split(" - ")[1])
+            else:
+                size = 0
+            # création de l'entrée dans la tds
+            tds_actuelle.identifiants[c1.value.split(': ')[1]]= Symbole(c1.value.split(': ')[1],self.type_expression,utilite,size,self.line_number,0) # TODO : gérer la taille et le déplacement
 
             n=Node("set",self.region)
             n.add_children(c1)
@@ -310,7 +316,7 @@ class Abstract :
         if not change_type:
             self.type_expression = save_type
         if c1.value=="ERREUR":
-            return n
+            return n, 0
         else:
             self.Ana_terminal(4) # ,
             n.value="List_content"
@@ -319,13 +325,15 @@ class Abstract :
                 self.tds[0].identifiants[fun_name].parametres[nb_param] = [self.tds[0].identifiants[fun_name].parametres[nb_param][0], self.type_expression]
                 self.change_type_variable(old_type, self.type_expression)
                 n.add_children(c1)
-                n = self.Ana_X_bis(n, call=call, fun_name=fun_name, nb_param=nb_param+1, change_type=call)
+                n, size = self.Ana_X_bis(n, call=call, fun_name=fun_name, nb_param=nb_param+1, change_type=call)
+                size += 1
             else:
                 if change_type:
                     self.type_expression = list[self.type_expression]
                 n.add_children(c1)
-                n = self.Ana_X_bis(n)
-            return n
+                n, size = self.Ana_X_bis(n)
+                size += 1
+            return n, size
     
     def Ana_A(self):
         # if not self.erreur:
@@ -715,12 +723,12 @@ class Abstract :
     def Ana_expr(self) :
         if self.tokens[self.current] == 9 : # [
             self.Ana_terminal(9) # [
-            m = self.Ana_X()
+            m, list_size = self.Ana_X()
             if (m.value != "epsilon") :
-                m.value = "List"
+                m.value = f"List - {list_size}"
             else:
                 # Dans ce cas, c'est une liste vide logiquement
-                m = Node("List",self.region)
+                m = Node("List - 0",self.region)
             if self.tokens[self.current] != 10 :
                 n = Node("ERREUR",self.region)
                 return n
@@ -749,7 +757,7 @@ class Abstract :
         if self.tokens[self.current] == 2 :
             n = Node("Parenthèses",self.region)
             self.Ana_terminal(2)
-            for child in self.Ana_X(call=call, fun_name=fun_name).children:
+            for child in self.Ana_X(call=call, fun_name=fun_name)[0].children:
                 n.add_children(child)
             if self.tokens[self.current] != 3 :
                 m = Node("ERREUR",self.region)
