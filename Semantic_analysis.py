@@ -56,10 +56,6 @@ class SemanticAnalyzer:
         if node.value == "For":
             self.check_forIn_type(node, current_region)
 
-        # vérification test if renvoie un booléen 
-        if node.value == "if":
-            self.check_ifBool(node, current_region)
-
         # Vérification récursive des noeuds enfants
         for child in node.children:
             self.traverse(child, child.region)
@@ -131,19 +127,21 @@ class SemanticAnalyzer:
     def check_forIn_type(self, node: Node, current_region: int):
         """
         Vérifie le type d'itération dans une boucle for : `for x in e:` 
-        `e` doit etre une liste
-        chaque élément de `e` doit être le même que celui de `x`
+        - `e` doit etre une liste
+        - chaque élément de `e` doit être le même que celui de `x`
         """
         # un node "For" a 3 children : Indent, List, bloc
         if node is None or not node.children or len(node.children) != 3:
             self.errors.append(f"Error: Syntaxe invalide dans la boucle 'for' (région {current_region}).")
             return
-        identType = self.get_node_type(node.children[0])
+        identType = self.get_node_type(node.children[1].children[0]) # type de l'identifiant `x`
+        print("identType : ", identType)
         if (node.children[1].value != "List"): # si `e` n'est pas une liste
-            self.errors.append(f"Error: Type d'itération invalide dans la boucle 'for' (région {current_region}).")
+            self.errors.append(f"Error: Type d'itération invalide dans la boucle 'for' (région {current_region}) : on doit itérer dans une liste.")
         else: # si `e` est une liste
             for child in node.children[1].children: # pour chaque élément de `e`
+                print(child.value)
                 if child.value != identType : 
-                    self.errors.append(f"Error: Type d'itération invalide dans la boucle 'for' (région {current_region}).")
+                    self.errors.append(f"Error: Type d'itération invalide dans la boucle 'for' (région {current_region}) : les éléments de la liste doivent avoir le même type.")
                     break
         return 
