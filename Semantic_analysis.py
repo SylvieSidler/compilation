@@ -155,15 +155,22 @@ class SemanticAnalyzer:
         retourne : 1 si erreur, 0 sinon 
         """
         # le node "set" a 2 children : Ident, valeur 
+        res = 0
         if node is None or not node.children or len(node.children) != 2 : 
             self.errors.append(f"Error: (region {current_region}).") 
-            return 1 
-        identKey = node.children[0].value.split(": ")[1] 
-        identType = self.tds[current_region].identifiants[identKey].type 
-        valueType = node.children[1].value
+            res = 1 
+        valueKey = node.children[0].value.split(": ")[1] 
+        valueType = self.tds[current_region].identifiants[valueKey].type 
+        identType = node.children[1].value
         dicoTypes = {int: "Integer", str: "String", bool: "True False", list: "List", None: "None"}
-        # print(f"identType : {identType} valueType : {dicoTypes[identType]}")
-        if valueType not in dicoTypes[identType]: 
-            self.errors.append(f"Error: type {valueType} cannot be assigned to variable of type {identType} (region {current_region}).") 
-        return 
-    
+        if "list" in str(valueType) and not "List" in identType: 
+            self.errors.append(f"Error: {valueType} cannot be assigned to variable of type {identType} (region {current_region}).")
+            res = 1
+        elif "list" in str(valueType) and "List" in identType: 
+            res = 0
+        elif identType not in dicoTypes[valueType]: 
+            self.errors.append(f"Error: {valueType} cannot be assigned to variable of type {identType} (region {current_region}).") 
+            res = 1 
+        if res == 0: 
+            print(f"Variable of type {identType} is assigned {valueType} (region {current_region}).")
+        return res
