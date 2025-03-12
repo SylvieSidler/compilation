@@ -30,6 +30,9 @@ class SemanticAnalyzer:
         if not node:
             return
         
+        if node.value == "def":
+            self.check_function_def(node,current_region)
+
         # Vérification des déclarations de variables
         if node.value == "set":  
             self.check_variable_declaration(node, current_region)
@@ -61,9 +64,16 @@ class SemanticAnalyzer:
                 if var_name in self.tds[region].identifiants:
                     self.tds[region].identifiants[var_name].used = True
 
+        # Vérification du type d'itération dans les boucles 'for'
+        if node.value == "For":
+            self.check_forIn_type(node, current_region)
+
         # Vérification récursive des noeuds enfants
         for child in node.children:
-            self.traverse(child, current_region)
+            self.traverse(child, child.region)
+
+    def check_function_def(self,node:Node,current_region:int):
+        pass
 
     def check_variable_declaration(self, node: Node, current_region: int):
         """
@@ -130,6 +140,23 @@ class SemanticAnalyzer:
                 if var_name in self.tds[region].identifiants:
                     return self.tds[region].identifiants[var_name].type
         return None  # Type inconnu
+    
+    def check_forIn_type(self, node: Node, current_region: int):
+        """
+        Vérifie le type d'itération dans une boucle for : `for x in e:` 
+        `e` doit etre une liste
+        chaque élément de `e` doit être le même que celui de `x`
+        """
+        # un node "For" a 3 children : Indent, List, bloc
+        identType = self.get_node_type(node.children[0])
+        if (node.children[1].value != "List"): # si `e` n'est pas une liste
+            self.errors.append(f"Error: Type d'itération invalide dans la boucle 'for' (région {current_region}).")
+        else: # si `e` est une liste
+            for child in node.children[1].children: # pour chaque élément de `e`
+                if child.value != identType : 
+                    self.errors.append(f"Error: Type d'itération invalide dans la boucle 'for' (région {current_region}).")
+                    break
+        return 
     
 
     def check_type_OP(self, node: Node, current_region):

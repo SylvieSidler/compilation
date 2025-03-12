@@ -666,7 +666,7 @@ class Parser:
                 n = Node("PARENTHESE")
                 n.add_children(self.Ana_terminal(2))
                 n.add_children(self.Ana_expr_or())
-                if self.tokens[self.current] == 3 :
+                if self.tokens[self.current] == 3 : # )
                     n.add_children(self.Ana_terminal(3))
                 else :
                     m = Node("ERREUR")
@@ -684,12 +684,13 @@ class Parser:
     
     def Ana_expr_crochet(self) :
         if not self.erreur :
-            if self.tokens[self.current] == 9 :
+            if self.tokens[self.current] == 9 : # [
                 n = Node("CROCHET")
                 n.add_children(self.Ana_terminal(9))
                 n.add_children(self.Ana_expr_or())
-                if self.tokens[self.current] == 10 :
+                if self.tokens[self.current] == 10 : # ]
                     n.add_children(self.Ana_terminal(10))
+                    n.add_children(self.Ana_expr_crochet())
                 else :
                     m = Node("ERREUR")
                     self.erreur = True
