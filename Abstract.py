@@ -1,7 +1,7 @@
-from typing import get_args
 from Node import Node
 from TDS import TDS
 from Symbole import Symbole
+from Types import *
 
 class Abstract :
     
@@ -220,8 +220,7 @@ class Abstract :
             self.Ana_terminal(0)
             node_res = Node("bloc",self.region,self.line_number)
             self.Ana_terminal(31) # begin
-            pamplemouse = self.Ana_stmt()
-            node_res.add_children(pamplemouse)
+            node_res.add_children(self.Ana_stmt())
             c1=self.Ana_stmts()
             if (c1.value!="epsilon"):
                 # On récupère tous les statements plutôt que d'avoir un noeud statements imbriqué évitable
@@ -240,9 +239,28 @@ class Abstract :
 
             # ajout du type de la valeur de retour de la fonction à la tds
             symbole = self.tds[0].identifiants[self.tds[self.region].fun_name] #le symbole correspondant à la fonction actuelle
-            symbole.type = self.type_expression #met la valeur de retour de la fonction
+            if isinstance(symbole.type, AnyType):
+                # C'est un AnyType, on laisse à AnyType
+                symbole.type = self.type_expression
+            elif symbole.type is None:
+                # Pourquoi des fois on a des None ?
+                # Peut être à la création de l'entrée dans la TDS...
+                # Ouais je me réponds à moi-même
+                symbole.type = self.type_expression
+            elif symbole.type != self.type_expression and isinstance(self.type_expression, AnyType):
+                # Le nouveau type est AnyType, on touche pas
+                pass
+            elif symbole.type != self.type_expression and isinstance(symbole.type, list):
+                # Le type est déjà une liste, on ajoute le nouveau type à la liste
+                symbole.type.append(self.type_expression)
+            elif symbole.type != self.type_expression:
+                # Le type est différent, on crée une liste avec les deux types
+                symbole.type = [symbole.type, self.type_expression]
+            else:
+                # Cas de base, on met le nouveau type
+                symbole.type = self.type_expression
 
-            n=Node("return",self.region,self.line_number)
+            n=Node("return",self.region)
             n.add_children(c2)
             return n
         elif type(self.tokens[self.current])==tuple and self.tokens[self.current][0]==35 and self.tokens[self.current+1]==11: # ident =
@@ -263,12 +281,17 @@ class Abstract :
                 size = int(c3.value.split(" - ")[1])
             else:
                 size = 0
-            # création de l'entrée dans la tds
+                
+            # On change le type de l'identifiant seulement s'il n'a pas déjà de type comme les types ne peuvent pas changer ou si c'est un AnyType
             try:
-                save_l=tds_actuelle.identifiants[c1.value.split(': ')[1]].ligne_declaration
-                tds_actuelle.identifiants[c1.value.split(': ')[1]]= Symbole(c1.value.split(': ')[1],self.type_expression,utilite,size,save_l,0)
+                current_type = tds_actuelle.identifiants[c1.value.split(': ')[1]].type
+                if isinstance(current_type, AnyType):
+                    current_type = self.type_expression
             except KeyError:
-                tds_actuelle.identifiants[c1.value.split(': ')[1]]= Symbole(c1.value.split(': ')[1],self.type_expression,utilite,size,self.line_number,0) # TODO : gérer la taille et le déplacement
+                current_type = self.type_expression
+            
+            
+            tds_actuelle.identifiants[c1.value.split(': ')[1]]= Symbole(c1.value.split(': ')[1],current_type,utilite,size,self.line_number,0) # TODO : gérer la taille et le déplacement Et c'est le bon type ?
 
             n=Node("set",self.region,self.line_number)
             n.add_children(c1)
@@ -297,7 +320,7 @@ class Abstract :
                 return n
             
     
-    def Ana_X(self, call=False, fun_name=None) :
+    def Ana_X(self, call=False, fun_name=None):
         # if not self.erreur:
         # c1=self.Ana_expr_or()
         # print(c1)
@@ -311,35 +334,28 @@ class Abstract :
         #     if (c2.value!="epsilon"):
         #         n.add_children(c2)
         #     return n
-        if call:
-            return self.Ana_X_bis(Node("epsilon",self.region,self.line_number), change_type=True, call=True, fun_name=fun_name, nb_param=0)
-        else:
-            return self.Ana_X_bis(Node("epsilon",self.region,self.line_number), change_type=True)
+        return self.Ana_X_bis(Node("epsilon"), call=call, fun_name=fun_name)
         
-    def Ana_X_bis(self,n,change_type=False,call=False,fun_name=None,nb_param=-1):
-        if not change_type:
-            save_type = self.type_expression
+    def Ana_X_bis(self, n, call=False, fun_name=None, current_param=0):
+        if call:
+            print(f"\n\nOn est à la ligne {self.line_number} et fun_name vaut {fun_name}")
         c1=self.Ana_expr_or()
-        if not change_type:
-            self.type_expression = save_type
+        if call:
+            print(self.type_expression)
         if c1.value=="ERREUR":
             return n, 0
         else:
             self.Ana_terminal(4) # ,
             n.value="List_content"
-            if call:              
-                old_type = self.tds[0].identifiants[fun_name].parametres[nb_param][1]
-                self.tds[0].identifiants[fun_name].parametres[nb_param] = [self.tds[0].identifiants[fun_name].parametres[nb_param][0], self.type_expression]
-                self.change_type_variable(old_type, self.type_expression)
-                n.add_children(c1)
-                n, size = self.Ana_X_bis(n, call=call, fun_name=fun_name, nb_param=nb_param+1, change_type=call)
-                size += 1
-            else:
-                if change_type:
-                    self.type_expression = list[self.type_expression]
-                n.add_children(c1)
-                n, size = self.Ana_X_bis(n)
-                size += 1
+            n.add_children(c1)
+            
+            # Faut potentiellement changer le type du paramètre de la fonction après un call
+            if call and not isinstance(self.type_expression, AnyType):
+                old_type = self.tds[0].identifiants[fun_name].parametres[current_param][1]
+                self.change_type(fun_name, current_param, old_type, self.type_expression)
+            
+            n, size = self.Ana_X_bis(n, call=call, fun_name=fun_name, current_param=current_param+1)
+            size += 1
             return n, size
     
     def Ana_A(self):
@@ -389,14 +405,14 @@ class Abstract :
                 else :
                     utilite="variable locale"
                 try:
-                    tds_actuelle.identifiants[c.value.split(': ')[1]]= Symbole(c.value.split(': ')[1],get_args(self.type_expression)[0],utilite,0,self.line_number,0) # TODO : gérer la taille et le déplacement
+                    tds_actuelle.identifiants[c.value.split(': ')[1]]= Symbole(c.value.split(': ')[1],IntType(),utilite,0,self.line_number,0) # TODO : gérer la taille et le déplacement Et c'est le bon type ?
                 except IndexError:
                     try:
                         # Récupérer le type de la variable dans la tds
                         typ = self.tds[self.region].identifiants[c.value.split(': ')[1]].type
                         tds_actuelle.identifiants[c.value.split(': ')[1]]= Symbole(c.value.split(': ')[1],typ,utilite,0,self.line_number,0) # TODO : gérer la taille et le déplacement
                     except KeyError:
-                        tds_actuelle.identifiants[c.value.split(': ')[1]]= Symbole(c.value.split(': ')[1],self.type_expression,utilite,0,self.line_number,0)
+                        tds_actuelle.identifiants[c.value.split(': ')[1]]= Symbole(c.value.split(': ')[1],typ,utilite,0,self.line_number,0)
                 
                 self.Ana_terminal(5) # :
                 node_res.add_children(self.Ana_suite()) # Suite / Bloc
@@ -435,7 +451,7 @@ class Abstract :
             node_res = Node("Or",self.region,self.line_number)
             node_res.add_children(node1)
             node_res.add_children(node2)
-            self.type_expression = bool
+            self.type_expression = BoolType()
             return node_res
     
     def Ana_expr_or_prime(self) :
@@ -454,7 +470,7 @@ class Abstract :
             node_res = Node("And",self.region,self.line_number)
             node_res.add_children(node1)
             node_res.add_children(node2)
-            self.type_expression = bool
+            self.type_expression = BoolType()
             return node_res
     
     def Ana_expr_and_prime(self) :
@@ -475,7 +491,7 @@ class Abstract :
             if nextNode.value == "epsilon" : # si on trouve epsilon on le remonte
                 return nextNode
             node31.add_children(nextNode)
-            self.type_expression = bool
+            self.type_expression = BoolType()
             return node31
         else : 
             nextNode = self.Ana_expr_comp()
@@ -495,7 +511,7 @@ class Abstract :
             node32 = Node(nextNode.value,nextNode.region,nextNode.ligne)
             node32.add_children(addNode)
             node32.add_children(nextNode.children[0])
-            self.type_expression = bool
+            self.type_expression = BoolType()
             return node32
 
     def Ana_expr_comp_prime(self) :    
@@ -512,7 +528,7 @@ class Abstract :
             if nodeComp.value == "ERREUR":
                 return Node("ERREUR",self.region,self.line_number)
             node34.add_children(nodeComp)
-            self.type_expression = bool
+            self.type_expression = BoolType()
             return node34
         
         elif self.tokens[self.current] == 21 : # > regle 35
@@ -522,7 +538,7 @@ class Abstract :
             if nodeComp.value == "ERREUR":
                 return Node("ERREUR",self.region,self.line_number)
             node35.add_children(nodeComp)
-            self.type_expression = bool
+            self.type_expression = BoolType()
             return node35
         
         elif self.tokens[self.current] == 22 : # <= regle 34 bis
@@ -532,7 +548,7 @@ class Abstract :
             if nodeComp.value == "ERREUR":
                 return Node("ERREUR",self.region,self.line_number)
             node35.add_children(nodeComp)
-            self.type_expression = bool
+            self.type_expression = BoolType()
             return node35
         
         elif self.tokens[self.current] == 23 : # >= regle 35 bis
@@ -542,7 +558,7 @@ class Abstract :
             if nodeComp.value == "ERREUR":
                 return Node("ERREUR",self.region,self.line_number)
             node35.add_children(nodeComp)
-            self.type_expression = bool
+            self.type_expression = BoolType()
             return node35
         
         elif self.tokens[self.current] == 24: # '!=' regle 36
@@ -552,7 +568,7 @@ class Abstract :
             if nodeComp.value == "ERREUR":
                 return Node("ERREUR",self.region,self.line_number)
             node36.add_children(nodeComp)
-            self.type_expression = bool
+            self.type_expression = BoolType()
             return node36 
         
         elif self.tokens[self.current] == 25: # '==' regle 37
@@ -562,7 +578,7 @@ class Abstract :
             if nodeComp.value == "ERREUR":
                 return Node("ERREUR",self.region,self.line_number)
             node37.add_children(nodeComp)
-            self.type_expression = bool
+            self.type_expression = BoolType()
             return node37
         
         else : # si epsilon 
@@ -574,9 +590,7 @@ class Abstract :
         """ < expr_add>  :   < expr_mult> < expr_add’> (40) 
         """
         multNode = self.Ana_expr_mult()
-        save_type = self.type_expression
         addPrimeNode = self.Ana_expr_add_prime()
-        self.type_expression = save_type
         if addPrimeNode.value == "epsilon":
             return multNode
         else:
@@ -595,20 +609,20 @@ class Abstract :
                 self.erreur = False
                 return Node("epsilon",self.region,self.line_number)
             else:
-                node_res = Node("Sub",self.region,self.line_number)
+                self.type_expression = IntType()
+                node_res = Node("Sub",self.region)
                 node_res.add_children(self.Ana_expr_add())
                 return node_res
         else:
-            node_res = Node("Add",self.region,self.line_number)
+            self.type_expression = AnyType()
+            node_res = Node("Add",self.region)
             node_res.add_children(self.Ana_expr_add())
             return node_res
         
     
     def Ana_expr_mult(self) :
         negNode = self.Ana_expr_neg()
-        save_type = self.type_expression
         multPrimeNode = self.Ana_expr_mult_prime()
-        self.type_expression = save_type
         if multPrimeNode.value == "epsilon":
             return negNode
         else:
@@ -620,7 +634,8 @@ class Abstract :
         
     def Ana_expr_mult_prime(self) :
         if self.tokens[self.current] == 17 :
-            n = Node("Mult",self.region,self.line_number)
+            self.type_expression = AnyType()
+            n = Node("Mult",self.region)
             self.Ana_terminal(17)
             m = self.Ana_expr_mult()
             if (m.value != "epsilon") :
@@ -628,7 +643,8 @@ class Abstract :
             return n
                 
         elif self.tokens[self.current] == 18 :
-            n = Node("Div",self.region,self.line_number)
+            self.type_expression = IntType()
+            n = Node("Div",self.region)
             self.Ana_terminal(18)
             m = self.Ana_expr_mult()
             if (m.value != "epsilon") :
@@ -636,7 +652,8 @@ class Abstract :
             return n
 
         elif self.tokens[self.current] == 19 :
-            n = Node("Modulo",self.region,self.line_number)
+            self.type_expression = IntType()
+            n = Node("Modulo",self.region)
             self.Ana_terminal(19)
             m = self.Ana_expr_mult()
             if (m.value != "epsilon") :
@@ -650,7 +667,8 @@ class Abstract :
     
     def Ana_expr_neg(self) :
         if self.tokens[self.current] == 16 :
-            n = Node("NEG",self.region,self.line_number)
+            self.type_expression = IntType()
+            n = Node("NEG",self.region)
             self.Ana_terminal(16)
             m = self.Ana_expr_neg()
             if (m.value != "epsilon") :
@@ -675,7 +693,6 @@ class Abstract :
             else:
                 self.Ana_terminal(3)
             n1.add_children(n)
-            save_type = self.type_expression
             m = self.Ana_expr_crochet()
             if (m.value != "epsilon") :
                 for child in m.children:
@@ -687,7 +704,6 @@ class Abstract :
         else :
             n = Node("list_element",self.region,self.line_number)
             node = self.Ana_expr()
-            save_type = self.type_expression
             n.add_children(node)
             m = self.Ana_expr_crochet()
             if (m.value != "epsilon") :
@@ -695,10 +711,7 @@ class Abstract :
                 for child in m.children:
                     nb_child += 1
                     n.add_children(child)
-                if not hasattr(save_type, "__args__"): # Si c'est pas une liste, par exemple un type temporaire on le transforme en list
-                    self.change_type_variable(save_type, self.nested_list_type(nb_child, save_type))
-                    save_type = self.nested_list_type(nb_child, save_type)
-                self.type_expression = self.remove_n_list(save_type, nb_child)
+                self.type_expression = AnyType()
             else :
                 return node
             return n
@@ -732,10 +745,12 @@ class Abstract :
             self.Ana_terminal(9) # [
             m, list_size = self.Ana_X()
             if (m.value != "epsilon") :
+                self.type_expression = ListType()
                 m.value = f"List - {list_size}"
             else:
                 # Dans ce cas, c'est une liste vide logiquement
-                m = Node("List - 0",self.region,self.line_number)
+                self.type_expression = ListType()
+                m = Node("List - 0",self.region)
             if self.tokens[self.current] != 10 :
                 n = Node("ERREUR",self.region,self.line_number)
                 return n
@@ -785,18 +800,18 @@ class Abstract :
     def Ana_const(self) :
         if self.tokens[self.current] == 28 : # True
             self.Ana_terminal(28) # True
-            self.type_expression = bool
-            return Node("True",self.region,self.line_number)
+            self.type_expression = BoolType()
+            return Node("True",self.region)
             
         elif self.tokens[self.current] == 29 : # False
             self.Ana_terminal(29) # False
-            self.type_expression = bool
-            return Node("False",self.region,self.line_number)
+            self.type_expression = BoolType()
+            return Node("False",self.region)
             
         elif self.tokens[self.current] == 30 : # None
             self.Ana_terminal(30) # None
-            self.type_expression = None
-            return Node("None",self.region,self.line_number)
+            self.type_expression = AnyType()
+            return Node("None",self.region)
         
         elif type(self.tokens[self.current])==tuple :
             if self.tokens[self.current][0] == 33 :
@@ -842,11 +857,11 @@ class Abstract :
                 return Node("NEWLINE",self.region,self.line_number)
             elif type(token) == tuple:
                 if token[0] == 33:
-                    self.type_expression = int
-                    return Node(f"Int: {token[1]}",self.region,self.line_number)
+                    self.type_expression = IntType()
+                    return Node(f"Int: {token[1]}",self.region)
                 elif token[0] == 34:
-                    self.type_expression = str
-                    return Node(f"Str: {token[1]}",self.region,self.line_number)
+                    self.type_expression = StringType()
+                    return Node(f"Str: {token[1]}",self.region)
                 elif token[0] == 35: # Ident
                     if not self.fun_def and not self.set_ident and not self.new_for:                        
                         try:
@@ -917,54 +932,16 @@ class Abstract :
         
         return node
     
-    
-    def change_type_variable(self, old_type, new_type):
-        new_old_type, depth = self.get_deepest_type(old_type)
-        new_new_type = self.remove_n_list(new_type, depth)
-        self.change_type_variable_bis(new_old_type, new_new_type)
-        return
+    def change_type(self, fun_name, current_param, old_type, new_type):
+        # Faut commencer par changer le type des paramètres dans l'entrée de la fonction
+        self.tds[0].identifiants[fun_name].parametres[current_param][1] = new_type
         
-    def change_type_variable_bis(self, old_type, new_type):
-        for region in range(len(self.tds)):
-            for key in self.tds[region].identifiants:
-                prof = self.contains_n_in_type(old_type, self.tds[region].identifiants[key].type, 0)
-                if prof != -1:
-                    self.tds[region].identifiants[key].type = self.nested_list_type(prof, new_type)
-                    
-                # Faut aussi tester si c une fonction pour changer les paramètres
-                if self.tds[region].identifiants[key].parametres != []:
-                    for param in self.tds[region].identifiants[key].parametres:
-                        if param[1] == old_type:
-                            param[1] = new_type
-        return
-    
-    def contains_n_in_type(self, n, typ, profondeur=0):
-        if not hasattr(typ, "__args__"):  # Vérifie si ce n'est pas un type générique
-            return profondeur if typ == n else -1
-
-        for arg in get_args(typ):  # Récupère les arguments du type
-            if arg == n:  
-                return profondeur + 1
-            profondeur_rec = self.contains_n_in_type(n, arg, profondeur + 1)
-            if profondeur_rec != -1:
-                return profondeur_rec
-
-        return -1  # Si on ne trouve pas n
-
-    def nested_list_type(self, n, inner_type):
-        typ = inner_type
-        for _ in range(n):
-            typ = list[typ]
-        return typ
-    
-    def remove_n_list(self, typ, n):
-        for _ in range(n):
-            typ = get_args(typ)[0]
-        return typ
-
-    def get_deepest_type(self, typ):
-        depth = 0
-        while hasattr(typ, "__args__"):  # Vérifie si c'est un type générique avec des arguments
-            typ = get_args(typ)[0]  # Récupère le premier argument de List
-            depth += 1
-        return typ, depth  # Retourne le type le plus profond
+        # Ensuite, faut parcourir la TDS pour changer toutes les occurences de l'ancien type
+        for tds in self.tds.values():
+            for symbole in tds.identifiants.values():
+                if symbole.type == old_type:
+                    symbole.type = new_type
+                # On parcourt aussi les paramètres parce que quand des fonctions s'appellent entre elles c'est utile
+                for param in symbole.parametres:
+                    if param[1] == old_type:
+                        param[1] = new_type
