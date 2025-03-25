@@ -260,7 +260,7 @@ class Abstract :
                 # Cas de base, on met le nouveau type
                 symbole.type = self.type_expression
 
-            n=Node("return",self.region)
+            n=Node("return",self.region,self.line_number)
             n.add_children(c2)
             return n
         elif type(self.tokens[self.current])==tuple and self.tokens[self.current][0]==35 and self.tokens[self.current+1]==11: # ident =
@@ -610,12 +610,12 @@ class Abstract :
                 return Node("epsilon",self.region,self.line_number)
             else:
                 self.type_expression = IntType()
-                node_res = Node("Sub",self.region)
+                node_res = Node("Sub",self.region,self.line_number)
                 node_res.add_children(self.Ana_expr_add())
                 return node_res
         else:
             self.type_expression = AnyType()
-            node_res = Node("Add",self.region)
+            node_res = Node("Add",self.region,self.line_number)
             node_res.add_children(self.Ana_expr_add())
             return node_res
         
@@ -635,7 +635,7 @@ class Abstract :
     def Ana_expr_mult_prime(self) :
         if self.tokens[self.current] == 17 :
             self.type_expression = AnyType()
-            n = Node("Mult",self.region)
+            n = Node("Mult",self.region,self.line_number)
             self.Ana_terminal(17)
             m = self.Ana_expr_mult()
             if (m.value != "epsilon") :
@@ -644,7 +644,7 @@ class Abstract :
                 
         elif self.tokens[self.current] == 18 :
             self.type_expression = IntType()
-            n = Node("Div",self.region)
+            n = Node("Div",self.region,self.line_number)
             self.Ana_terminal(18)
             m = self.Ana_expr_mult()
             if (m.value != "epsilon") :
@@ -653,7 +653,7 @@ class Abstract :
 
         elif self.tokens[self.current] == 19 :
             self.type_expression = IntType()
-            n = Node("Modulo",self.region)
+            n = Node("Modulo",self.region,self.line_number)
             self.Ana_terminal(19)
             m = self.Ana_expr_mult()
             if (m.value != "epsilon") :
@@ -668,7 +668,7 @@ class Abstract :
     def Ana_expr_neg(self) :
         if self.tokens[self.current] == 16 :
             self.type_expression = IntType()
-            n = Node("NEG",self.region)
+            n = Node("NEG",self.region,self.line_number)
             self.Ana_terminal(16)
             m = self.Ana_expr_neg()
             if (m.value != "epsilon") :
@@ -747,10 +747,12 @@ class Abstract :
             if (m.value != "epsilon") :
                 self.type_expression = ListType()
                 m.value = f"List - {list_size}"
+                m.ligne=self.line_number
+                m.region=self.region
             else:
                 # Dans ce cas, c'est une liste vide logiquement
                 self.type_expression = ListType()
-                m = Node("List - 0",self.region)
+                m = Node("List - 0",self.region,self.line_number)
             if self.tokens[self.current] != 10 :
                 n = Node("ERREUR",self.region,self.line_number)
                 return n
@@ -801,17 +803,17 @@ class Abstract :
         if self.tokens[self.current] == 28 : # True
             self.Ana_terminal(28) # True
             self.type_expression = BoolType()
-            return Node("True",self.region)
+            return Node("True",self.region,self.line_number)
             
         elif self.tokens[self.current] == 29 : # False
             self.Ana_terminal(29) # False
             self.type_expression = BoolType()
-            return Node("False",self.region)
+            return Node("False",self.region,self.line_number)
             
         elif self.tokens[self.current] == 30 : # None
             self.Ana_terminal(30) # None
             self.type_expression = AnyType()
-            return Node("None",self.region)
+            return Node("None",self.region,self.line_number)
         
         elif type(self.tokens[self.current])==tuple :
             if self.tokens[self.current][0] == 33 :
@@ -858,10 +860,10 @@ class Abstract :
             elif type(token) == tuple:
                 if token[0] == 33:
                     self.type_expression = IntType()
-                    return Node(f"Int: {token[1]}",self.region)
+                    return Node(f"Int: {token[1]}",self.region,self.line_number)
                 elif token[0] == 34:
                     self.type_expression = StringType()
-                    return Node(f"Str: {token[1]}",self.region)
+                    return Node(f"Str: {token[1]}",self.region,self.line_number)
                 elif token[0] == 35: # Ident
                     if not self.fun_def and not self.set_ident and not self.new_for:                        
                         try:
