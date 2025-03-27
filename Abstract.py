@@ -351,8 +351,12 @@ class Abstract :
             
             # Faut potentiellement changer le type du paramètre de la fonction après un call
             if call and not isinstance(self.type_expression, AnyType):
-                old_type = self.tds[0].identifiants[fun_name].parametres[current_param][1]
-                self.change_type(fun_name, current_param, old_type, self.type_expression)
+                try :
+                    old_type = self.tds[0].identifiants[fun_name].parametres[current_param][1]
+                    self.change_type(fun_name, current_param, old_type, self.type_expression)
+                except IndexError:
+                    # Si on a pas de paramètre, on fait rien
+                    pass
             
             n, size = self.Ana_X_bis(n, call=call, fun_name=fun_name, current_param=current_param+1)
             size += 1
