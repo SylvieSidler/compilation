@@ -638,7 +638,7 @@ class Abstract :
         
     def Ana_expr_mult_prime(self) :
         if self.tokens[self.current] == 17 :
-            self.type_expression = AnyType()
+            self.type_expression = IntType()
             n = Node("Mult",self.region,self.line_number)
             self.Ana_terminal(17)
             m = self.Ana_expr_mult()
