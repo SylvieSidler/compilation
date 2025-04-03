@@ -46,7 +46,7 @@ class SemanticAnalyzer:
         # Vérification des return statements
         if node.value == "return":
             self.check_return_statement(node, current_region)
-
+            
         # Marquer les variables comme utilisées
         if node.value.startswith("Ident: "):
             var_name = node.value.split(": ")[1]
@@ -95,19 +95,42 @@ class SemanticAnalyzer:
         Vérification que la fonction existe et que les paramètres correspondent.
         """
         func_name = node.children[0].value.split(": ")[1]
-        declaration=False
-        for i in self.regions_ouvertes[::-1] :
+        declaration = False
+        
+        # Vérifier si la fonction est prédéfinie
+        predefined_functions = ["len", "range", "list"]
+        if func_name in predefined_functions:
+            return
+            
+        # Chercher la déclaration de la fonction
+        for i in self.regions_ouvertes[::-1]:
             if func_name in self.tds[i].identifiants:
-                declaration=True
+                declaration = True
                 break
 
-        if not declaration and func_name!= "len" and func_name!="range" and func_name!="list":
-            self.errors.append(f"Error l{node.ligne}: Fonction '{func_name}' n'est pas déclarée.")
+        if not declaration:
+            self.errors.append(f"Erreur ligne {node.ligne}: La fonction '{func_name}' n'a pas été déclarée dans le programme.")
         else:
             expected_params = self.tds[0].identifiants[func_name].parametres
             passed_params = len(node.children) - 1  # Premier enfant = nom de la fonction
-            if passed_params != len(expected_params):
-                self.errors.append(f"Error: Fonction '{func_name}' attend {len(expected_params)} paramètre(s), mais {passed_params} ont été passés.")
+            expected_count = len(expected_params)
+            
+            if passed_params < expected_count:
+                missing = expected_count - passed_params
+                s = "s" if missing > 1 else ""
+                self.errors.append(
+                    f"Erreur ligne {node.ligne}: La fonction '{func_name}' n'a pas reçu assez de paramètres. "
+                    f"Il manque {missing} paramètre{s}. "
+                    f"({passed_params} fourni{s if passed_params > 1 else ''} au lieu de {expected_count} attendu{s if expected_count > 1 else ''})."
+                )
+            elif passed_params > expected_count:
+                excess = passed_params - expected_count
+                s = "s" if excess > 1 else ""
+                self.errors.append(
+                    f"Erreur ligne {node.ligne}: La fonction '{func_name}' a reçu trop de paramètres. "
+                    f"Il y a {excess} paramètre{s} en trop. "
+                    f"({passed_params} fourni{s if passed_params > 1 else ''} au lieu de {expected_count} attendu{s if expected_count > 1 else ''})."
+                )
 
     def check_return_statement(self, node: Node, current_region: int):
         """
@@ -164,4 +187,6 @@ class SemanticAnalyzer:
                 if child.value != identType : 
                     self.errors.append(f"Error: Type d'itération invalide dans la boucle 'for' (région {current_region}).")
                     break
-        return 
+        return
+
+ 
