@@ -3,14 +3,16 @@ from Symbole import Symbole
 from Node import Node
 
 class SemanticAnalyzer:
-    def __init__(self, ast_root: Node, tds: dict):
+    def __init__(self, ast_root: Node, tds: dict, lexique: dict):
         """
         Initialisation de l'analyseur Semantique
         :param ast_root: Le noeud root de l'Arbre Abstrait
         :param tds: Dictionnaire de la table de symbole (region -> TDS instance).
+        :param lexique: Dictionnaire qui mappe les IDs vers les noms des identifiants.
         """
         self.ast_root = ast_root
         self.tds = tds
+        self.lexique = lexique
         self.errors = []  # Stores semantic errors
         self.regions_ouvertes=[0] # pile des régions ouvertes
 
@@ -73,7 +75,49 @@ class SemanticAnalyzer:
             self.traverse(child, child.region)
 
     def check_function_def(self,node:Node,current_region:int):
-        pass
+        """
+        Vérifie :
+        1. Que le nom de la fonction n'est pas réservé
+        2. Que les paramètres sont uniques (pas de doublons)
+        
+        Structure des régions:
+        - TDS[0]: région globale, contient toutes les déclarations de fonctions
+        - TDS[1..n]: régions pour chaque fonction, contiennent les paramètres locaux
+        """
+        if not node.children:
+            return
+            
+        # 1. Vérification du nom réservé
+        if node.children[0].value.startswith("Ident: "):
+            func_id = node.children[0].value.split(": ")[1]  # Récupère l'ID numérique
+            func_name = self.lexique[int(func_id)]  # Convertit l'ID en nom de fonction
+            
+            # Vérification du nom réservé avant même de l'ajouter à la TDS
+            reserved_functions = ["len", "range", "list"]
+            if func_name in reserved_functions:
+                self.errors.append(
+                    f"Erreur ligne {node.ligne}: Impossible de définir la fonction '{func_name}' "
+                    f"car c'est un nom de fonction prédéfinie réservé."
+                )
+                return  # Arrête la vérification si le nom est réservé
+        
+        # 2. Vérification des paramètres uniques
+        if len(node.children) >= 2:  # S'il y a des paramètres
+            param_names = []
+            seen_params = set()
+            
+            # Parcours des paramètres
+            for param in node.children[1:]:  # Skip le nom de fonction
+                if param.value.startswith("Ident: "):
+                    param_name = param.value.split(": ")[1]
+                    if param_name in seen_params:
+                        self.errors.append(
+                            f"Erreur ligne {node.ligne}: Le paramètre '{param_name}' est défini "
+                            f"plusieurs fois dans la fonction '{func_name}'."
+                        )
+                    else:
+                        seen_params.add(param_name)
+                        param_names.append(param_name)
 
     def check_variable_declaration(self, node: Node, current_region: int,var_name):
         """
@@ -105,17 +149,14 @@ class SemanticAnalyzer:
         predefined_functions = ["len", "range", "list"]
         if func_name in predefined_functions:
             return
+                        
+        # On cherche le symbole par son ID
+        if func_name in self.tds[0].identifiants:
+            symbol = self.tds[0].identifiants[func_name]
+            real_name = self.lexique[int(symbol.identifiant)]  # Convertit l'ID en nom de fonction
             
-        # Chercher la déclaration de la fonction
-        for i in self.regions_ouvertes[::-1]:
-            if func_name in self.tds[i].identifiants:
-                declaration = True
-                break
-
-        if not declaration:
-            self.errors.append(f"Erreur ligne {node.ligne}: La fonction '{func_name}' n'a pas été déclarée dans le programme.")
-        else:
-            expected_params = self.tds[0].identifiants[func_name].parametres
+            # Vérification des paramètres
+            expected_params = symbol.parametres
             expected_count = len(expected_params)
             
             # Compte le nombre réel de paramètres en tenant compte des opérations
@@ -125,7 +166,7 @@ class SemanticAnalyzer:
                 missing = expected_count - actual_params
                 s = "s" if missing > 1 else ""
                 self.errors.append(
-                    f"Erreur ligne {node.ligne}: La fonction '{func_name}' n'a pas reçu assez de paramètres. "
+                    f"Erreur ligne {node.ligne}: La fonction '{real_name}' n'a pas reçu assez de paramètres. "
                     f"Il manque {missing} paramètre{s}. "
                     f"({actual_params} fourni{s if actual_params > 1 else ''} au lieu de {expected_count} attendu{s if expected_count > 1 else ''})."
                 )
@@ -133,7 +174,7 @@ class SemanticAnalyzer:
                 excess = actual_params - expected_count
                 s = "s" if excess > 1 else ""
                 self.errors.append(
-                    f"Erreur ligne {node.ligne}: La fonction '{func_name}' a reçu trop de paramètres. "
+                    f"Erreur ligne {node.ligne}: La fonction '{real_name}' a reçu trop de paramètres. "
                     f"Il y a {excess} paramètre{s} en trop. "
                     f"({actual_params} fourni{s if actual_params > 1 else ''} au lieu de {expected_count} attendu{s if expected_count > 1 else ''})."
                 )
@@ -153,7 +194,7 @@ class SemanticAnalyzer:
         # Le deuxième enfant contient le noeud des paramètres
         params_node = call_node.children[1]
         return len(params_node.children)  # Nombre de paramètres = nombre d'enfants du noeud paramètres
-    
+
     
     def check_return_statement(self, node: Node, current_region: int):
         """
@@ -252,6 +293,3 @@ class SemanticAnalyzer:
             symbol = self.tds[region].identifiants[var_name]
             if hasattr(symbol, 'initial_value') and symbol.initial_value and symbol.initial_value.value == "List":
                 return len(symbol.initial_value.children)
-        return 0
-
-
