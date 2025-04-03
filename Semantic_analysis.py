@@ -47,6 +47,10 @@ class SemanticAnalyzer:
         if node.value == "return":
             self.check_return_statement(node, current_region)
             
+        # Vérification des modifications de taille de liste
+        if node.value == "=":
+            self.check_list_size_modification(node, current_region)
+
         # Marquer les variables comme utilisées
         if node.value.startswith("Ident: "):
             var_name = node.value.split(": ")[1]
@@ -112,26 +116,45 @@ class SemanticAnalyzer:
             self.errors.append(f"Erreur ligne {node.ligne}: La fonction '{func_name}' n'a pas été déclarée dans le programme.")
         else:
             expected_params = self.tds[0].identifiants[func_name].parametres
-            passed_params = len(node.children) - 1  # Premier enfant = nom de la fonction
             expected_count = len(expected_params)
             
-            if passed_params < expected_count:
-                missing = expected_count - passed_params
+            # Compte le nombre réel de paramètres en tenant compte des opérations
+            actual_params = self.count_actual_parameters(node)
+            
+            if actual_params < expected_count:
+                missing = expected_count - actual_params
                 s = "s" if missing > 1 else ""
                 self.errors.append(
                     f"Erreur ligne {node.ligne}: La fonction '{func_name}' n'a pas reçu assez de paramètres. "
                     f"Il manque {missing} paramètre{s}. "
-                    f"({passed_params} fourni{s if passed_params > 1 else ''} au lieu de {expected_count} attendu{s if expected_count > 1 else ''})."
+                    f"({actual_params} fourni{s if actual_params > 1 else ''} au lieu de {expected_count} attendu{s if expected_count > 1 else ''})."
                 )
-            elif passed_params > expected_count:
-                excess = passed_params - expected_count
+            elif actual_params > expected_count:
+                excess = actual_params - expected_count
                 s = "s" if excess > 1 else ""
                 self.errors.append(
                     f"Erreur ligne {node.ligne}: La fonction '{func_name}' a reçu trop de paramètres. "
                     f"Il y a {excess} paramètre{s} en trop. "
-                    f"({passed_params} fourni{s if passed_params > 1 else ''} au lieu de {expected_count} attendu{s if expected_count > 1 else ''})."
+                    f"({actual_params} fourni{s if actual_params > 1 else ''} au lieu de {expected_count} attendu{s if expected_count > 1 else ''})."
                 )
-
+    def count_actual_parameters(self, call_node: Node) -> int:
+        """
+        Compte le nombre réel de paramètres d'un appel de fonction.
+        Structure AST:
+        Call
+        ├── Ident: nom_fonction  # Premier enfant = identifiant
+        └── Params              # Deuxième enfant = noeud contenant les paramètres
+            ├── param1 (ex: i+1)
+            └── param2 (ex: n)
+        """
+        if not call_node or len(call_node.children) != 2:  # Call node doit avoir exactement 2 enfants
+            return 0
+            
+        # Le deuxième enfant contient le noeud des paramètres
+        params_node = call_node.children[1]
+        return len(params_node.children)  # Nombre de paramètres = nombre d'enfants du noeud paramètres
+    
+    
     def check_return_statement(self, node: Node, current_region: int):
         """
         Vérification que les return statements sont bien placés et correspondent au type de la fonction.
@@ -189,4 +212,46 @@ class SemanticAnalyzer:
                     break
         return
 
- 
+    def check_list_size_modification(self, node: Node, current_region: int):
+        """
+        Vérifie qu'une liste déclarée dans une région n'est pas modifiée en taille dans cette même région.
+        Détecte les opérations de concaténation et autres modifications de taille.
+        """
+        if node.value == "=":
+            left_var = node.children[0].value.split(": ")[1] if node.children[0].value.startswith("Ident: ") else None
+            
+            if left_var and current_region in self.tds:
+                if left_var in self.tds[current_region].identifiants:
+                    symbol = self.tds[current_region].identifiants[left_var]
+                    if symbol.type == list:
+                        right_expr = node.children[1]
+                        
+                        # Détection de la concaténation avec '+'
+                        if right_expr.value == "+":
+                            self.errors.append(
+                                f"Erreur ligne {node.ligne}: Modification interdite de la taille de la liste '{left_var}' "
+                                f"dans la région {current_region}. La concaténation avec '+' n'est pas autorisée."
+                            )
+                        
+                        # Détection de nouvelle affectation avec taille différente
+                        elif right_expr.value == "List":
+                            original_size = self.get_initial_list_size(left_var, current_region)
+                            new_size = len(right_expr.children)
+                            if original_size != new_size:
+                                self.errors.append(
+                                    f"Erreur ligne {node.ligne}: Modification interdite de la taille de la liste '{left_var}' "
+                                    f"dans la région {current_region}. Tentative de changer la taille "
+                                    f"de {original_size} à {new_size} éléments."
+                                )
+    
+    def get_initial_list_size(self, var_name: str, region: int) -> int:
+        """
+        Retourne la taille initiale d'une liste lors de sa déclaration.
+        """
+        if region in self.tds and var_name in self.tds[region].identifiants:
+            symbol = self.tds[region].identifiants[var_name]
+            if hasattr(symbol, 'initial_value') and symbol.initial_value and symbol.initial_value.value == "List":
+                return len(symbol.initial_value.children)
+        return 0
+
+
