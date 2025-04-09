@@ -96,7 +96,7 @@ class SemanticAnalyzer:
             reserved_functions = ["len", "range", "list"]
             if func_name in reserved_functions:
                 self.errors.append(
-                    f"Erreur ligne {node.ligne}: Impossible de définir la fonction '{func_name}' "
+                    f"Error ligne {node.ligne}: Impossible de définir la fonction '{func_name}' "
                     f"car c'est un nom de fonction prédéfinie réservé."
                 )
                 return  # Arrête la vérification si le nom est réservé
@@ -112,7 +112,7 @@ class SemanticAnalyzer:
                     param_name = param.value.split(": ")[1]
                     if param_name in seen_params:
                         self.errors.append(
-                            f"Erreur ligne {node.ligne}: Le paramètre '{param_name}' est défini "
+                            f"Error ligne {node.ligne}: Le paramètre '{param_name}' est défini "
                             f"plusieurs fois dans la fonction '{func_name}'."
                         )
                     else:
@@ -136,7 +136,9 @@ class SemanticAnalyzer:
                 break
 
         if not declaration:
-            self.errors.append(f"Error l{node.ligne}: Variable '{var_name}' utilisée avant déclaration.")
+            # Convert variable ID to name using lexique
+            var_real_name = self.lexique[int(var_name)] if var_name.isdigit() else var_name
+            self.errors.append(f"Error l{node.ligne}: Variable '{var_real_name}' utilisée avant déclaration.")
 
     def check_function_call(self, node: Node, current_region: int):
         """
@@ -155,6 +157,11 @@ class SemanticAnalyzer:
             symbol = self.tds[0].identifiants[func_name]
             real_name = self.lexique[int(symbol.identifiant)]  # Convertit l'ID en nom de fonction
             
+            # Vérification que c'est bien une fonction
+            if symbol.utilite != "function":  
+                self.errors.append(f"Error ligne {node.ligne}: '{real_name}' n'est pas une fonction.")
+                return
+            
             # Vérification des paramètres
             expected_params = symbol.parametres
             expected_count = len(expected_params)
@@ -166,7 +173,7 @@ class SemanticAnalyzer:
                 missing = expected_count - actual_params
                 s = "s" if missing > 1 else ""
                 self.errors.append(
-                    f"Erreur ligne {node.ligne}: La fonction '{real_name}' n'a pas reçu assez de paramètres. "
+                    f"Error ligne {node.ligne}: La fonction '{real_name}' n'a pas reçu assez de paramètres. "
                     f"Il manque {missing} paramètre{s}. "
                     f"({actual_params} fourni{s if actual_params > 1 else ''} au lieu de {expected_count} attendu{s if expected_count > 1 else ''})."
                 )
@@ -174,10 +181,11 @@ class SemanticAnalyzer:
                 excess = actual_params - expected_count
                 s = "s" if excess > 1 else ""
                 self.errors.append(
-                    f"Erreur ligne {node.ligne}: La fonction '{real_name}' a reçu trop de paramètres. "
+                    f"Error ligne {node.ligne}: La fonction '{real_name}' a reçu trop de paramètres. "
                     f"Il y a {excess} paramètre{s} en trop. "
                     f"({actual_params} fourni{s if actual_params > 1 else ''} au lieu de {expected_count} attendu{s if expected_count > 1 else ''})."
                 )
+
     def count_actual_parameters(self, call_node: Node) -> int:
         """
         Compte le nombre réel de paramètres d'un appel de fonction.
@@ -270,7 +278,7 @@ class SemanticAnalyzer:
                         # Détection de la concaténation avec '+'
                         if right_expr.value == "+":
                             self.errors.append(
-                                f"Erreur ligne {node.ligne}: Modification interdite de la taille de la liste '{left_var}' "
+                                f"Error ligne {node.ligne}: Modification interdite de la taille de la liste '{left_var}' "
                                 f"dans la région {current_region}. La concaténation avec '+' n'est pas autorisée."
                             )
                         
@@ -280,7 +288,7 @@ class SemanticAnalyzer:
                             new_size = len(right_expr.children)
                             if original_size != new_size:
                                 self.errors.append(
-                                    f"Erreur ligne {node.ligne}: Modification interdite de la taille de la liste '{left_var}' "
+                                    f"Error ligne {node.ligne}: Modification interdite de la taille de la liste '{left_var}' "
                                     f"dans la région {current_region}. Tentative de changer la taille "
                                     f"de {original_size} à {new_size} éléments."
                                 )
