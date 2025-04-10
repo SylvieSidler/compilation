@@ -74,6 +74,8 @@ class SemanticAnalyzer:
 
             self.traverse(child, child.region)
 
+
+# ------------------------------- DÉBUT Contrôles sémantiques de Divya -------------------------------
     def check_function_def(self,node:Node,current_region:int):
         """
         Vérifie :
@@ -144,28 +146,7 @@ class SemanticAnalyzer:
                             )
                             break
                         seen_params.add(param_id)
-
-    def check_variable_declaration(self, node: Node, current_region: int,var_name):
-        """
-        Vérification que la variable a été déclarée avant d'être utilisée.
-        """
-        # TODO : check que c'est déclaré avant et pas après dans la tds ? (avec la ligne de déclaration ?)
-        # TODO : différencier ici si c'est une fonction ou une variable et enlever la redondance
-        declaration=False
-        for i in self.regions_ouvertes[::-1] :
-            if var_name in self.tds[i].identifiants:
-                print(f"ligne de déclaration : {self.tds[i].identifiants[var_name].ligne_declaration}\nligne d'utilisation : {node.ligne}")
-                print(var_name)
-                if self.tds[i].identifiants[var_name].ligne_declaration<=node.ligne:
-                    print("true")
-                    declaration=True
-                break
-
-        if not declaration:
-            # Convert variable ID to name using lexique
-            var_real_name = self.lexique[int(var_name)] if var_name.isdigit() else var_name
-            self.errors.append(f"Error l{node.ligne}: Variable '{var_real_name}' utilisée avant déclaration.")
-
+    
     def check_function_call(self, node: Node, current_region: int):
         """
         Vérification que la fonction existe et que les paramètres correspondent.
@@ -228,8 +209,71 @@ class SemanticAnalyzer:
         # Le deuxième enfant contient le noeud des paramètres
         params_node = call_node.children[1]
         return len(params_node.children)  # Nombre de paramètres = nombre d'enfants du noeud paramètres
-
     
+    def check_list_size_modification(self, node: Node, current_region: int):
+        """
+        Vérifie qu'une liste déclarée dans une région n'est pas modifiée en taille dans cette même région.
+        Détecte les opérations de concaténation et autres modifications de taille.
+        """
+        if node.value == "=":
+            left_var = node.children[0].value.split(": ")[1] if node.children[0].value.startswith("Ident: ") else None
+            
+            if left_var and current_region in self.tds:
+                if left_var in self.tds[current_region].identifiants:
+                    symbol = self.tds[current_region].identifiants[left_var]
+                    if symbol.type == list:
+                        right_expr = node.children[1]
+                        
+                        # Détection de la concaténation avec '+'
+                        if right_expr.value == "+":
+                            self.errors.append(
+                                f"Error ligne {node.ligne}: Modification interdite de la taille de la liste '{left_var}' "
+                                f"dans la région {current_region}. La concaténation avec '+' n'est pas autorisée."
+                            )
+                        
+                        # Détection de nouvelle affectation avec taille différente
+                        elif right_expr.value == "List":
+                            original_size = self.get_initial_list_size(left_var, current_region)
+                            new_size = len(right_expr.children)
+                            if original_size != new_size:
+                                self.errors.append(
+                                    f"Error ligne {node.ligne}: Modification interdite de la taille de la liste '{left_var}' "
+                                    f"dans la région {current_region}. Tentative de changer la taille "
+                                    f"de {original_size} à {new_size} éléments."
+                                )
+    
+    def get_initial_list_size(self, var_name: str, region: int) -> int:
+        """
+        Retourne la taille initiale d'une liste lors de sa déclaration.
+        """
+        if region in self.tds and var_name in self.tds[region].identifiants:
+            symbol = self.tds[region].identifiants[var_name]
+            if hasattr(symbol, 'initial_value') and symbol.initial_value and symbol.initial_value.value == "List":
+                return len(symbol.initial_value.children)
+
+# ------------------------------- FIN Contrôles sémantiques de Divya -------------------------------
+
+    def check_variable_declaration(self, node: Node, current_region: int,var_name):
+        """
+        Vérification que la variable a été déclarée avant d'être utilisée.
+        """
+        # TODO : check que c'est déclaré avant et pas après dans la tds ? (avec la ligne de déclaration ?)
+        # TODO : différencier ici si c'est une fonction ou une variable et enlever la redondance
+        declaration=False
+        for i in self.regions_ouvertes[::-1] :
+            if var_name in self.tds[i].identifiants:
+                print(f"ligne de déclaration : {self.tds[i].identifiants[var_name].ligne_declaration}\nligne d'utilisation : {node.ligne}")
+                print(var_name)
+                if self.tds[i].identifiants[var_name].ligne_declaration<=node.ligne:
+                    print("true")
+                    declaration=True
+                break
+
+        if not declaration:
+            # Convert variable ID to name using lexique
+            var_real_name = self.lexique[int(var_name)] if var_name.isdigit() else var_name
+            self.errors.append(f"Error l{node.ligne}: Variable '{var_real_name}' utilisée avant déclaration.")
+
     def check_return_statement(self, node: Node, current_region: int):
         """
         Vérification que les return statements sont bien placés et correspondent au type de la fonction.
@@ -286,44 +330,3 @@ class SemanticAnalyzer:
                     self.errors.append(f"Error: Type d'itération invalide dans la boucle 'for' (région {current_region}).")
                     break
         return
-
-    def check_list_size_modification(self, node: Node, current_region: int):
-        """
-        Vérifie qu'une liste déclarée dans une région n'est pas modifiée en taille dans cette même région.
-        Détecte les opérations de concaténation et autres modifications de taille.
-        """
-        if node.value == "=":
-            left_var = node.children[0].value.split(": ")[1] if node.children[0].value.startswith("Ident: ") else None
-            
-            if left_var and current_region in self.tds:
-                if left_var in self.tds[current_region].identifiants:
-                    symbol = self.tds[current_region].identifiants[left_var]
-                    if symbol.type == list:
-                        right_expr = node.children[1]
-                        
-                        # Détection de la concaténation avec '+'
-                        if right_expr.value == "+":
-                            self.errors.append(
-                                f"Error ligne {node.ligne}: Modification interdite de la taille de la liste '{left_var}' "
-                                f"dans la région {current_region}. La concaténation avec '+' n'est pas autorisée."
-                            )
-                        
-                        # Détection de nouvelle affectation avec taille différente
-                        elif right_expr.value == "List":
-                            original_size = self.get_initial_list_size(left_var, current_region)
-                            new_size = len(right_expr.children)
-                            if original_size != new_size:
-                                self.errors.append(
-                                    f"Error ligne {node.ligne}: Modification interdite de la taille de la liste '{left_var}' "
-                                    f"dans la région {current_region}. Tentative de changer la taille "
-                                    f"de {original_size} à {new_size} éléments."
-                                )
-    
-    def get_initial_list_size(self, var_name: str, region: int) -> int:
-        """
-        Retourne la taille initiale d'une liste lors de sa déclaration.
-        """
-        if region in self.tds and var_name in self.tds[region].identifiants:
-            symbol = self.tds[region].identifiants[var_name]
-            if hasattr(symbol, 'initial_value') and symbol.initial_value and symbol.initial_value.value == "List":
-                return len(symbol.initial_value.children)
