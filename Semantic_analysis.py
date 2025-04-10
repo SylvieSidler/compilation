@@ -249,26 +249,26 @@ class SemanticAnalyzer:
                     )
 # ------------------------------- FIN Contrôles sémantiques de Divya -------------------------------
 
-    # def check_variable_declaration(self, node: Node, current_region: int,var_name):
-    #     """
-    #     Vérification que la variable a été déclarée avant d'être utilisée.
-    #     """
-    #     # TODO : check que c'est déclaré avant et pas après dans la tds ? (avec la ligne de déclaration ?)
-    #     # TODO : différencier ici si c'est une fonction ou une variable et enlever la redondance
-    #     declaration=False
-    #     for i in self.regions_ouvertes[::-1] :
-    #         if var_name in self.tds[i].identifiants:
-    #             print(f"ligne de déclaration : {self.tds[i].identifiants[var_name].ligne_declaration}\nligne d'utilisation : {node.ligne}")
-    #             print(var_name)
-    #             if self.tds[i].identifiants[var_name].ligne_declaration<=node.ligne:
-    #                 print("true")
-    #                 declaration=True
-    #             break
+    def check_variable_declaration(self, node: Node, current_region: int,var_name):
+        """
+        Vérification que la variable a été déclarée avant d'être utilisée.
+        """
+        # TODO : check que c'est déclaré avant et pas après dans la tds ? (avec la ligne de déclaration ?)
+        # TODO : différencier ici si c'est une fonction ou une variable et enlever la redondance
+        declaration=False
+        for i in self.regions_ouvertes[::-1] :
+            if var_name in self.tds[i].identifiants:
+                print(f"ligne de déclaration : {self.tds[i].identifiants[var_name].ligne_declaration}\nligne d'utilisation : {node.ligne}")
+                print(var_name)
+                if self.tds[i].identifiants[var_name].ligne_declaration<=node.ligne:
+                    print("true")
+                    declaration=True
+                break
 
-    #     if not declaration:
-    #         # Convert variable ID to name using lexique
-    #         var_real_name = self.lexique[int(var_name)] if var_name.isdigit() else var_name
-    #         self.errors.append(f"Error l{node.ligne}: Variable '{var_real_name}' utilisée avant déclaration.")
+        if not declaration:
+            # Convert variable ID to name using lexique
+            var_real_name = self.lexique[int(var_name)] if var_name.isdigit() else var_name
+            self.errors.append(f"Error l{node.ligne}: Variable '{var_real_name}' utilisée avant déclaration.")
 
     def check_return_statement(self, node: Node, current_region: int):
         """
