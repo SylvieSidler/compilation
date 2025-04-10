@@ -37,21 +37,21 @@ class SemanticAnalyzer:
             self.check_function_def(node,current_region)
 
         # Vérification des déclarations de variables
-        if node.value.startswith("Ident: "):
-            var_name = node.value.split(": ")[1]
-            self.check_variable_declaration(node, current_region, var_name)
+        # if node.value.startswith("Ident: "):
+        #     var_name = node.value.split(": ")[1]
+        #     self.check_variable_declaration(node, current_region, var_name)
 
         # Vérification des appels de fonction
         if node.value == "Call":  
-            self.check_function_call(node, current_region)
+            self.check_function_call(node)
+        
+        # Vérification des affectations
+        if node.value == "set":
+            self.check_list_size_modification(node, current_region)
 
         # Vérification des return statements
         if node.value == "return":
             self.check_return_statement(node, current_region)
-            
-        # Vérification des modifications de taille de liste
-        if node.value == "=":
-            self.check_list_size_modification(node, current_region)
 
         # Marquer les variables comme utilisées
         if node.value.startswith("Ident: "):
@@ -147,7 +147,7 @@ class SemanticAnalyzer:
                             break
                         seen_params.add(param_id)
     
-    def check_function_call(self, node: Node, current_region: int):
+    def check_function_call(self, node: Node):
         """
         Vérification que la fonction existe et que les paramètres correspondent.
         """
@@ -211,68 +211,64 @@ class SemanticAnalyzer:
         return len(params_node.children)  # Nombre de paramètres = nombre d'enfants du noeud paramètres
     
     def check_list_size_modification(self, node: Node, current_region: int):
-        """
-        Vérifie qu'une liste déclarée dans une région n'est pas modifiée en taille dans cette même région.
-        Détecte les opérations de concaténation et autres modifications de taille.
-        """
-        if node.value == "=":
-            left_var = node.children[0].value.split(": ")[1] if node.children[0].value.startswith("Ident: ") else None
+        left_node = node.children[0]  # Identifier being assigned to
+        right_node = node.children[1]  # List or operation
+        
+        if not left_node.value.startswith("Ident: "):
+            return
             
-            if left_var and current_region in self.tds:
-                if left_var in self.tds[current_region].identifiants:
-                    symbol = self.tds[current_region].identifiants[left_var]
-                    if symbol.type == list:
-                        right_expr = node.children[1]
-                        
-                        # Détection de la concaténation avec '+'
-                        if right_expr.value == "+":
-                            self.errors.append(
-                                f"Error ligne {node.ligne}: Modification interdite de la taille de la liste '{left_var}' "
-                                f"dans la région {current_region}. La concaténation avec '+' n'est pas autorisée."
-                            )
-                        
-                        # Détection de nouvelle affectation avec taille différente
-                        elif right_expr.value == "List":
-                            original_size = self.get_initial_list_size(left_var, current_region)
-                            new_size = len(right_expr.children)
-                            if original_size != new_size:
-                                self.errors.append(
-                                    f"Error ligne {node.ligne}: Modification interdite de la taille de la liste '{left_var}' "
-                                    f"dans la région {current_region}. Tentative de changer la taille "
-                                    f"de {original_size} à {new_size} éléments."
-                                )
-    
-    def get_initial_list_size(self, var_name: str, region: int) -> int:
-        """
-        Retourne la taille initiale d'une liste lors de sa déclaration.
-        """
-        if region in self.tds and var_name in self.tds[region].identifiants:
-            symbol = self.tds[region].identifiants[var_name]
-            if hasattr(symbol, 'initial_value') and symbol.initial_value and symbol.initial_value.value == "List":
-                return len(symbol.initial_value.children)
+        left_id = left_node.value.split(": ")[1]
+        var_name = self.lexique[int(left_id)]
 
+        # Case 1: Direct list assignment [1,2,3]
+        if right_node.value.startswith("List"):
+            if left_id in self.tds[current_region].identifiants:
+                symbol = self.tds[current_region].identifiants[left_id]
+                new_size = len(right_node.children)
+                if symbol.taille != 0 and symbol.taille != new_size:
+                    self.errors.append(
+                        f"Error ligne {node.ligne}: Modification interdite de la taille de la liste '{var_name}'"
+                    )
+        
+        # Case 2: Operations on lists
+        elif right_node.value in ["Add", "Sub", "Mult", "Div", "Modulo"]:
+            if right_node.value != "Add":
+                # Only + is allowed on lists
+                self.errors.append(
+                    f"Error ligne {node.ligne}: L'opération '{right_node.value}' n'est pas définie pour les listes"
+                )
+                return
+                
+            # For Add operation, check if we're modifying an existing list
+            left_operand = right_node.children[0]
+            if left_operand.value.startswith("Ident: "):
+                op_id = left_operand.value.split(": ")[1]
+                if op_id == left_id:  # x = x + ...
+                    self.errors.append(
+                        f"Error ligne {node.ligne}: Impossible de modifier la taille de la liste '{var_name}' par concaténation"
+                    )
 # ------------------------------- FIN Contrôles sémantiques de Divya -------------------------------
 
-    def check_variable_declaration(self, node: Node, current_region: int,var_name):
-        """
-        Vérification que la variable a été déclarée avant d'être utilisée.
-        """
-        # TODO : check que c'est déclaré avant et pas après dans la tds ? (avec la ligne de déclaration ?)
-        # TODO : différencier ici si c'est une fonction ou une variable et enlever la redondance
-        declaration=False
-        for i in self.regions_ouvertes[::-1] :
-            if var_name in self.tds[i].identifiants:
-                print(f"ligne de déclaration : {self.tds[i].identifiants[var_name].ligne_declaration}\nligne d'utilisation : {node.ligne}")
-                print(var_name)
-                if self.tds[i].identifiants[var_name].ligne_declaration<=node.ligne:
-                    print("true")
-                    declaration=True
-                break
+    # def check_variable_declaration(self, node: Node, current_region: int,var_name):
+    #     """
+    #     Vérification que la variable a été déclarée avant d'être utilisée.
+    #     """
+    #     # TODO : check que c'est déclaré avant et pas après dans la tds ? (avec la ligne de déclaration ?)
+    #     # TODO : différencier ici si c'est une fonction ou une variable et enlever la redondance
+    #     declaration=False
+    #     for i in self.regions_ouvertes[::-1] :
+    #         if var_name in self.tds[i].identifiants:
+    #             print(f"ligne de déclaration : {self.tds[i].identifiants[var_name].ligne_declaration}\nligne d'utilisation : {node.ligne}")
+    #             print(var_name)
+    #             if self.tds[i].identifiants[var_name].ligne_declaration<=node.ligne:
+    #                 print("true")
+    #                 declaration=True
+    #             break
 
-        if not declaration:
-            # Convert variable ID to name using lexique
-            var_real_name = self.lexique[int(var_name)] if var_name.isdigit() else var_name
-            self.errors.append(f"Error l{node.ligne}: Variable '{var_real_name}' utilisée avant déclaration.")
+    #     if not declaration:
+    #         # Convert variable ID to name using lexique
+    #         var_real_name = self.lexique[int(var_name)] if var_name.isdigit() else var_name
+    #         self.errors.append(f"Error l{node.ligne}: Variable '{var_real_name}' utilisée avant déclaration.")
 
     def check_return_statement(self, node: Node, current_region: int):
         """
@@ -287,7 +283,6 @@ class SemanticAnalyzer:
             if expected_type is not None and expected_type != returned_type:
                 self.errors.append(f"Error: Fonction '{func_name}' devrait retourner '{expected_type}', mais '{returned_type}' est renvoyé.")
 
-
     def detect_unused_symbols(self):
         """
         Détecte les variables et fonctions déclarées mais jamais utilisées.
@@ -297,16 +292,42 @@ class SemanticAnalyzer:
                 if hasattr(symbol, "used") and not symbol.used:
                     self.errors.append(f"Warning: {symbol.utilite} '{name}' déclaré mais jamais utilisé.")
 
+
     def get_node_type(self, node: Node):
         """
         Détermine le type d'un noeud dans l'AST.
         """
+        #print("node_type", node.value)
         if node.value.startswith("Int: "):
+            return int
+        elif node.value == "Integer" :
             return int
         elif node.value.startswith("Str: "):
             return str
+        elif node.value == "String" :
+            return str
         elif node.value in {"True", "False"}:
             return bool
+        elif node.value.split(' - ')[0] in {"List"} :
+            return list
+        elif node.value in {"list_element"} :
+            list_name = node.children[0].value.split(": ")[1]
+            for region in sorted(self.tds.keys(), reverse=True):  
+                if list_name in self.tds[region].identifiants:
+                    type_list_element = self.tds[region].identifiants[list_name].type
+                    if type_list_element == list[int] :
+                        return int
+                    elif type_list_element == list[str] :
+                        return str
+                    elif type_list_element == list[bool] :
+                        return bool
+                    elif type_list_element == list or hasattr(type_list_element, "__args__"):
+                        return type_list_element
+        elif node.value in {"Call"} :
+            ident = node.children[0].value.split(": ")[1]
+            for region in sorted(self.tds.keys(), reverse=True):  
+                if ident in self.tds[region].identifiants:
+                    return self.tds[region].identifiants[ident].type
         elif node.value.startswith("Ident: "):
             var_name = node.value.split(": ")[1]
             for region in sorted(self.tds.keys(), reverse=True):  
@@ -329,4 +350,3 @@ class SemanticAnalyzer:
                 if child.value != identType : 
                     self.errors.append(f"Error: Type d'itération invalide dans la boucle 'for' (région {current_region}).")
                     break
-        return
