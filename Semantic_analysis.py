@@ -102,22 +102,48 @@ class SemanticAnalyzer:
                 return  # Arrête la vérification si le nom est réservé
         
         # 2. Vérification des paramètres uniques
-        if len(node.children) >= 2:  # S'il y a des paramètres
-            param_names = []
-            seen_params = set()
-            
-            # Parcours des paramètres
-            for param in node.children[1:]:  # Skip le nom de fonction
-                if param.value.startswith("Ident: "):
-                    param_name = param.value.split(": ")[1]
-                    if param_name in seen_params:
-                        self.errors.append(
-                            f"Error ligne {node.ligne}: Le paramètre '{param_name}' est défini "
-                            f"plusieurs fois dans la fonction '{func_name}'."
-                        )
-                    else:
-                        seen_params.add(param_name)
-                        param_names.append(param_name)
+
+            # Debug prints for Parameters node
+
+            # print(f"\nDebug for function {func_name}:")
+            # parameters_node = node.children[1]  # Second child is Parameters node
+            # print(f"Number of parameters in AST: {len(parameters_node.children)}")
+            # print("Parameters node children values:")
+            # for i, param in enumerate(parameters_node.children):
+            #     print(f"  Parameter {i}: {param.value}")
+
+
+            # Debug prints for Local TDS entries (function's region)
+
+            # function_region = node.region
+            # if function_region in self.tds:
+            #     print(f"\nLocal TDS entries (Region {function_region}):")
+            #     print(f"Number of entries in TDS: {len(self.tds[function_region].identifiants)}")
+            #     for id, symbol in self.tds[function_region].identifiants.items():
+            #         print(f"  {id}: {symbol.identifiant} ({self.lexique[int(id)] if str(id).isdigit() else id})")
+
+
+            # Vérification sémantique: les paramètres ne doivent pas être similaires
+            parameters_node = node.children[1]  # Second child is Parameters node
+            num_params_ast = len(parameters_node.children)
+            function_region = node.region
+            num_params_tds = len(self.tds[function_region].identifiants)
+
+            # If AST has more parameters than TDS entries, we found duplicates
+            if num_params_ast > num_params_tds:
+                # Find which parameter is duplicated
+                seen_params = set()
+                for param in parameters_node.children:
+                    if param.value.startswith("Ident: "):
+                        param_id = param.value.split(": ")[1]
+                        param_name = self.lexique[int(param_id)]
+                        if param_id in seen_params:
+                            self.errors.append(
+                                f"Error ligne {node.ligne}: Le paramètre '{param_name}' est défini "
+                                f"plusieurs fois dans la fonction '{func_name}'."
+                            )
+                            break
+                        seen_params.add(param_id)
 
     def check_variable_declaration(self, node: Node, current_region: int,var_name):
         """
