@@ -40,7 +40,7 @@ class SemanticAnalyzer:
         # Vérification des déclarations de variables
         if node.value.startswith("Ident: "):
             var_name = node.value.split(": ")[1]
-            self.check_variable_declaration(node, var_name, parent_node)
+            self.check_variable_declaration(node, current_region, var_name)
 
         # Vérification des appels de fonction
         if node.value == "Call":  
