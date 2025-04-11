@@ -280,25 +280,6 @@ class SemanticAnalyzer:
             return parent_node.children[0] == node
         return False
 
-    def check_function_call(self, node: Node, current_region: int):
-        """
-        Vérification que la fonction existe et que les paramètres correspondent.
-        """
-        func_name = node.children[0].value.split(": ")[1]
-        declaration=False
-        for i in self.regions_ouvertes[::-1] :
-            if func_name in self.tds[i].identifiants:
-                declaration=True
-                break
-
-        if not declaration and func_name!= "len" and func_name!="range" and func_name!="list":
-            self.errors.append(f"Error l{node.ligne}: Fonction '{func_name}' n'est pas déclarée.")
-        else:
-            expected_params = self.tds[0].identifiants[func_name].parametres
-            passed_params = len(node.children) - 1  # Premier enfant = nom de la fonction
-            if passed_params != len(expected_params):
-                self.errors.append(f"Error: Fonction '{func_name}' attend {len(expected_params)} paramètre(s), mais {passed_params} ont été passés.")
-
     def check_return_statement(self, node: Node, current_region: int):
         """
         Vérification que les return statements sont bien placés et correspondent au type de la fonction.
