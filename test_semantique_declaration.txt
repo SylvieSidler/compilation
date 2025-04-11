@@ -5,6 +5,8 @@ def sum_10_except_3(a,b,c,):
     sum=z #erreur
     if a==1:
         return sum
+    if a==d: #erreur
+        return a
     else:
         return c
 q=l+[1,] #erreur

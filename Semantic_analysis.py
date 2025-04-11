@@ -18,11 +18,11 @@ class SemanticAnalyzer:
         """
         Débute l'analyse sémantique en traversant l'arbre abstrait.
         """
-        self.traverse(self.ast_root, 0)  # Start with the global scope
+        self.traverse(self.ast_root, 0, None)  # Start with the global scope
         self.detect_unused_symbols()  # Check for unused symbols
         return self.errors
 
-    def traverse(self, node: Node, current_region: int):
+    def traverse(self, node: Node, current_region: int, parent_node: Node):
         """
         Fonction qui traverse l'AST de façon récursive pour détecter les erreurs sémantiques.
         :param node: Le noeud actuel de l'AST 
@@ -37,7 +37,7 @@ class SemanticAnalyzer:
         # Vérification des déclarations de variables
         if node.value.startswith("Ident: "):
             var_name = node.value.split(": ")[1]
-            self.check_variable_declaration(node, current_region, var_name)
+            self.check_variable_declaration(node, current_region, var_name, parent_node)
 
         # Vérification des appels de fonction
         if node.value == "Call":  
@@ -65,19 +65,21 @@ class SemanticAnalyzer:
                 self.regions_ouvertes.append(child.region)
             if child.region == 0 and len(self.regions_ouvertes)>1:
                 self.regions_ouvertes.pop()
-
-            self.traverse(child, child.region)
+            self.traverse(child, child.region,node)
 
     def check_function_def(self,node:Node,current_region:int):
         pass
 
-    def check_variable_declaration(self, node: Node, current_region: int,var_name):
+    def check_variable_declaration(self, node: Node, current_region: int,var_name, parent_node: Node):
         """
         Vérification que la variable a été déclarée avant d'être utilisée.
         """
         # TODO : check que c'est déclaré avant et pas après dans la tds ? (avec la ligne de déclaration ?)
         # TODO : différencier ici si c'est une fonction ou une variable et enlever la redondance
         declaration=False
+        if self.is_a_set_first_node(node, parent_node):
+            # Si c'est le premier enfant d'un noeud set, on ne vérifie pas la déclaration
+            return
         for i in self.regions_ouvertes[::-1] :
             if var_name in self.tds[i].identifiants:
                 print(f"ligne de déclaration : {self.tds[i].identifiants[var_name].ligne_declaration}\nligne d'utilisation : {node.ligne}")
@@ -89,6 +91,14 @@ class SemanticAnalyzer:
 
         if not declaration:
             self.errors.append(f"Error l{node.ligne}: Variable '{var_name}' utilisée avant déclaration.")
+
+    def is_a_set_first_node(self, node: Node, parent_node: Node):
+        """
+        Vérifie si le noeud est le premier enfant d'un noeud set.
+        """
+        if parent_node and parent_node.value == "set" and len(parent_node.children) > 0:
+            return parent_node.children[0] == node
+        return False
 
     def check_function_call(self, node: Node, current_region: int):
         """
