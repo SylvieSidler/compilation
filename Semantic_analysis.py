@@ -270,7 +270,11 @@ class SemanticAnalyzer:
         if not declaration:
             # Convert variable ID to name using lexique
             var_real_name = self.lexique[int(var_name)] if var_name.isdigit() else var_name
-            self.errors.append(f"Error l{node.ligne}: Variable '{var_real_name}' utilisée avant déclaration.")
+            if parent_node.value=="Call":
+                self.errors.append(f"Error l{node.ligne}: Fonction '{var_real_name}' utilisée avant déclaration.")
+            else :
+                self.errors.append(f"Error l{node.ligne}: Variable '{var_real_name}' utilisée avant déclaration.")
+            
     
     def is_a_set_first_node(self, node: Node, parent_node: Node):
         """
