@@ -357,7 +357,7 @@ class Abstract :
                 try :
                     old_type = self.tds[0].identifiants[fun_name].parametres[current_param][1]
                     self.change_type(fun_name, current_param, old_type, self.type_expression)
-                except IndexError:
+                except (IndexError,KeyError):
                     # Si on a pas de paramètre, on fait rien
                     pass
             
