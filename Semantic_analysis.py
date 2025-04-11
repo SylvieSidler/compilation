@@ -253,27 +253,53 @@ class SemanticAnalyzer:
         Vérification que la variable a été déclarée avant d'être utilisée.
         """
         # TODO : check que c'est déclaré avant et pas après dans la tds ? (avec la ligne de déclaration ?)
-        # TODO : différencier ici si c'est une fonction ou une variable et enlever la redondance
+        #TODO : check si c'est une variable qu'est appelée list, range, ou len ?
         declaration=False
-        if self.is_a_set_first_node(node, parent_node):
-            # Si c'est le premier enfant d'un noeud set, on ne vérifie pas la déclaration
-            return
-        for i in self.regions_ouvertes[::-1] :
-            if var_name in self.tds[i].identifiants:
-                print(f"ligne de déclaration : {self.tds[i].identifiants[var_name].ligne_declaration}\nligne d'utilisation : {node.ligne}")
-                print(var_name)
-                if self.tds[i].identifiants[var_name].ligne_declaration<=node.ligne:
-                    print("true")
-                    declaration=True
-                break
 
-        if not declaration:
-            # Convert variable ID to name using lexique
-            var_real_name = self.lexique[int(var_name)] if var_name.isdigit() else var_name
-            if parent_node.value=="Call":
-                self.errors.append(f"Error l{node.ligne}: Fonction '{var_real_name}' utilisée avant déclaration.")
-            else :
+        
+        
+        if parent_node.value == "Parameters": #cas des paramètres
+            # Si c'est un paramètre de fonction on ne vérifie pas la déclaration si c'est une définition
+            # TODO : si c'est un appel de fonction faut check la déclaration des paramètres (faire une fonction différente pour variable et paramètre (celle d'avant marchait pour les paramètres))
+            for i in self.regions_ouvertes[::-1] :
+                if var_name in self.tds[i].identifiants:
+                    # if self.tds[i].identifiants[var_name].ligne_declaration<node.ligne:
+                    declaration=True
+                    break
+
+            if not declaration:
+                # Convert variable ID to name using lexique
+                var_real_name = self.lexique[int(var_name)] if var_name.isdigit() else var_name
                 self.errors.append(f"Error l{node.ligne}: Variable '{var_real_name}' utilisée avant déclaration.")
+        
+        else: #cas des fonctions et variables
+            
+            # Si c'est une fonction vérifier qu'elle est prédéfinie
+            predefined_functions = ["len", "range", "list"]
+            if var_name in predefined_functions and parent_node.value=="Call":
+                return
+
+            if self.is_a_set_first_node(node, parent_node):
+                # Si c'est le premier enfant d'un noeud set, on ne vérifie pas la déclaration
+                return
+
+            if parent_node.value == "def":
+                # Si c'est la définition d'une fonction on vérifie pas la déclaration
+                return
+
+            for i in self.regions_ouvertes[::-1] :
+                if var_name in self.tds[i].identifiants:
+                    if self.tds[i].identifiants[var_name].ligne_declaration<node.ligne:
+                        declaration=True
+                    break
+
+            if not declaration:
+                # Convert variable ID to name using lexique
+                var_real_name = self.lexique[int(var_name)] if var_name.isdigit() else var_name
+                if parent_node.value=="Call":
+                    self.errors.append(f"Error l{node.ligne}: Fonction '{var_real_name}' utilisée avant déclaration.")
+                else :
+                    self.errors.append(f"Error l{node.ligne}: Variable '{var_real_name}' utilisée avant déclaration.")
             
     
     def is_a_set_first_node(self, node: Node, parent_node: Node):

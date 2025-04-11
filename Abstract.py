@@ -290,9 +290,12 @@ class Abstract :
             except KeyError:
                 current_type = self.type_expression
             
-            
-            tds_actuelle.identifiants[c1.value.split(': ')[1]]= Symbole(c1.value.split(': ')[1],current_type,utilite,size,self.line_number,0) # TODO : gérer la taille et le déplacement Et c'est le bon type ?
-
+            try:
+                save_line_declaration=tds_actuelle.identifiants[c1.value.split(': ')[1]].ligne_declaration
+                tds_actuelle.identifiants[c1.value.split(': ')[1]]= Symbole(c1.value.split(': ')[1],current_type,utilite,size,save_line_declaration,0) # TODO : gérer la taille et le déplacement Et c'est le bon type ?
+            except KeyError:
+                # Si l'identifiant n'existe pas encore, on l'ajoute
+                tds_actuelle.identifiants[c1.value.split(': ')[1]]= Symbole(c1.value.split(': ')[1],current_type,utilite,size,self.line_number,0)
             n=Node("set",self.region,self.line_number)
             n.add_children(c1)
             n.add_children(c3)
