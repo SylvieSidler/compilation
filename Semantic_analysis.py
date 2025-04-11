@@ -3,14 +3,16 @@ from Symbole import Symbole
 from Node import Node
 
 class SemanticAnalyzer:
-    def __init__(self, ast_root: Node, tds: dict):
+    def __init__(self, ast_root: Node, tds: dict, lexique: dict):
         """
         Initialisation de l'analyseur Semantique
         :param ast_root: Le noeud root de l'Arbre Abstrait
         :param tds: Dictionnaire de la table de symbole (region -> TDS instance).
+        :param lexique: Dictionnaire qui mappe les IDs vers les noms des identifiants.
         """
         self.ast_root = ast_root
         self.tds = tds
+        self.lexique = lexique
         self.errors = []  # Stores semantic errors
         self.regions_ouvertes=[0] # pile des régions ouvertes
 
@@ -41,7 +43,11 @@ class SemanticAnalyzer:
 
         # Vérification des appels de fonction
         if node.value == "Call":  
-            self.check_function_call(node, current_region)
+            self.check_function_call(node)
+        
+        # Vérification des affectations
+        if node.value == "set":
+            self.check_list_size_modification(node, current_region)
 
         # Vérification des return statements
         if node.value == "return":
@@ -67,8 +73,180 @@ class SemanticAnalyzer:
                 self.regions_ouvertes.pop()
             self.traverse(child, child.region,node)
 
+
+# ------------------------------- DÉBUT Contrôles sémantiques de Divya -------------------------------
     def check_function_def(self,node:Node,current_region:int):
-        pass
+        """
+        Vérifie :
+        1. Que le nom de la fonction n'est pas réservé
+        2. Que les paramètres sont uniques (pas de doublons)
+        
+        Structure des régions:
+        - TDS[0]: région globale, contient toutes les déclarations de fonctions
+        - TDS[1..n]: régions pour chaque fonction, contiennent les paramètres locaux
+        """
+        if not node.children:
+            return
+            
+        # 1. Vérification du nom réservé
+        if node.children[0].value.startswith("Ident: "):
+            func_id = node.children[0].value.split(": ")[1]  # Récupère l'ID numérique
+            func_name = self.lexique[int(func_id)]  # Convertit l'ID en nom de fonction
+            
+            # Vérification du nom réservé avant même de l'ajouter à la TDS
+            reserved_functions = ["len", "range", "list"]
+            if func_name in reserved_functions:
+                self.errors.append(
+                    f"Error ligne {node.ligne}: Impossible de définir la fonction '{func_name}' "
+                    f"car c'est un nom de fonction prédéfinie réservé."
+                )
+                return  # Arrête la vérification si le nom est réservé
+        
+        # 2. Vérification des paramètres uniques
+
+            # Debug prints for Parameters node
+
+            # print(f"\nDebug for function {func_name}:")
+            # parameters_node = node.children[1]  # Second child is Parameters node
+            # print(f"Number of parameters in AST: {len(parameters_node.children)}")
+            # print("Parameters node children values:")
+            # for i, param in enumerate(parameters_node.children):
+            #     print(f"  Parameter {i}: {param.value}")
+
+
+            # Debug prints for Local TDS entries (function's region)
+
+            # function_region = node.region
+            # if function_region in self.tds:
+            #     print(f"\nLocal TDS entries (Region {function_region}):")
+            #     print(f"Number of entries in TDS: {len(self.tds[function_region].identifiants)}")
+            #     for id, symbol in self.tds[function_region].identifiants.items():
+            #         print(f"  {id}: {symbol.identifiant} ({self.lexique[int(id)] if str(id).isdigit() else id})")
+
+
+            # Vérification sémantique: les paramètres ne doivent pas être similaires
+            parameters_node = node.children[1]  # Second child is Parameters node
+            num_params_ast = len(parameters_node.children)
+            function_region = node.region
+            num_params_tds = len(self.tds[function_region].identifiants)
+
+            # If AST has more parameters than TDS entries, we found duplicates
+            if num_params_ast > num_params_tds:
+                # Find which parameter is duplicated
+                seen_params = set()
+                for param in parameters_node.children:
+                    if param.value.startswith("Ident: "):
+                        param_id = param.value.split(": ")[1]
+                        param_name = self.lexique[int(param_id)]
+                        if param_id in seen_params:
+                            self.errors.append(
+                                f"Error ligne {node.ligne}: Le paramètre '{param_name}' est défini "
+                                f"plusieurs fois dans la fonction '{func_name}'."
+                            )
+                            break
+                        seen_params.add(param_id)
+    
+    def check_function_call(self, node: Node):
+        """
+        Vérification que la fonction existe et que les paramètres correspondent.
+        """
+        func_name = node.children[0].value.split(": ")[1]
+        declaration = False
+        
+        # Vérifier si la fonction est prédéfinie
+        predefined_functions = ["len", "range", "list"]
+        if func_name in predefined_functions:
+            return
+                        
+        # On cherche le symbole par son ID
+        if func_name in self.tds[0].identifiants:
+            symbol = self.tds[0].identifiants[func_name]
+            real_name = self.lexique[int(symbol.identifiant)]  # Convertit l'ID en nom de fonction
+            
+            # Vérification que c'est bien une fonction
+            if symbol.utilite != "function":  
+                self.errors.append(f"Error ligne {node.ligne}: '{real_name}' n'est pas une fonction.")
+                return
+            
+            # Vérification des paramètres
+            expected_params = symbol.parametres
+            expected_count = len(expected_params)
+            
+            # Compte le nombre réel de paramètres en tenant compte des opérations
+            actual_params = self.count_actual_parameters(node)
+            
+            if actual_params < expected_count:
+                missing = expected_count - actual_params
+                s = "s" if missing > 1 else ""
+                self.errors.append(
+                    f"Error ligne {node.ligne}: La fonction '{real_name}' n'a pas reçu assez de paramètres. "
+                    f"Il manque {missing} paramètre{s}. "
+                    f"({actual_params} fourni{s if actual_params > 1 else ''} au lieu de {expected_count} attendu{s if expected_count > 1 else ''})."
+                )
+            elif actual_params > expected_count:
+                excess = actual_params - expected_count
+                s = "s" if excess > 1 else ""
+                self.errors.append(
+                    f"Error ligne {node.ligne}: La fonction '{real_name}' a reçu trop de paramètres. "
+                    f"Il y a {excess} paramètre{s} en trop. "
+                    f"({actual_params} fourni{s if actual_params > 1 else ''} au lieu de {expected_count} attendu{s if expected_count > 1 else ''})."
+                )
+
+    def count_actual_parameters(self, call_node: Node) -> int:
+        """
+        Compte le nombre réel de paramètres d'un appel de fonction.
+        Structure AST:
+        Call
+        ├── Ident: nom_fonction  # Premier enfant = identifiant
+        └── Params              # Deuxième enfant = noeud contenant les paramètres
+            ├── param1 (ex: i+1)
+            └── param2 (ex: n)
+        """
+        if not call_node or len(call_node.children) != 2:  # Call node doit avoir exactement 2 enfants
+            return 0
+            
+        # Le deuxième enfant contient le noeud des paramètres
+        params_node = call_node.children[1]
+        return len(params_node.children)  # Nombre de paramètres = nombre d'enfants du noeud paramètres
+    
+    def check_list_size_modification(self, node: Node, current_region: int):
+        left_node = node.children[0]  # Identifier being assigned to
+        right_node = node.children[1]  # List or operation
+        
+        if not left_node.value.startswith("Ident: "):
+            return
+            
+        left_id = left_node.value.split(": ")[1]
+        var_name = self.lexique[int(left_id)]
+
+        # Case 1: Direct list assignment [1,2,3]
+        if right_node.value.startswith("List"):
+            if left_id in self.tds[current_region].identifiants:
+                symbol = self.tds[current_region].identifiants[left_id]
+                new_size = len(right_node.children)
+                if symbol.taille != 0 and symbol.taille != new_size:
+                    self.errors.append(
+                        f"Error ligne {node.ligne}: Modification interdite de la taille de la liste '{var_name}'"
+                    )
+        
+        # Case 2: Operations on lists
+        elif right_node.value in ["Add", "Sub", "Mult", "Div", "Modulo"]:
+            if right_node.value != "Add":
+                # Only + is allowed on lists
+                self.errors.append(
+                    f"Error ligne {node.ligne}: L'opération '{right_node.value}' n'est pas définie pour les listes"
+                )
+                return
+                
+            # For Add operation, check if we're modifying an existing list
+            left_operand = right_node.children[0]
+            if left_operand.value.startswith("Ident: "):
+                op_id = left_operand.value.split(": ")[1]
+                if op_id == left_id:  # x = x + ...
+                    self.errors.append(
+                        f"Error ligne {node.ligne}: Impossible de modifier la taille de la liste '{var_name}' par concaténation"
+                    )
+# ------------------------------- FIN Contrôles sémantiques de Divya -------------------------------
 
     def check_variable_declaration(self, node: Node, current_region: int,var_name, parent_node: Node):
         """
@@ -90,8 +268,10 @@ class SemanticAnalyzer:
                 break
 
         if not declaration:
-            self.errors.append(f"Error l{node.ligne}: Variable '{var_name}' utilisée avant déclaration.")
-
+            # Convert variable ID to name using lexique
+            var_real_name = self.lexique[int(var_name)] if var_name.isdigit() else var_name
+            self.errors.append(f"Error l{node.ligne}: Variable '{var_real_name}' utilisée avant déclaration.")
+    
     def is_a_set_first_node(self, node: Node, parent_node: Node):
         """
         Vérifie si le noeud est le premier enfant d'un noeud set.
@@ -132,7 +312,6 @@ class SemanticAnalyzer:
             if expected_type is not None and expected_type != returned_type:
                 self.errors.append(f"Error: Fonction '{func_name}' devrait retourner '{expected_type}', mais '{returned_type}' est renvoyé.")
 
-
     def detect_unused_symbols(self):
         """
         Détecte les variables et fonctions déclarées mais jamais utilisées.
@@ -142,16 +321,42 @@ class SemanticAnalyzer:
                 if hasattr(symbol, "used") and not symbol.used:
                     self.errors.append(f"Warning: {symbol.utilite} '{name}' déclaré mais jamais utilisé.")
 
+
     def get_node_type(self, node: Node):
         """
         Détermine le type d'un noeud dans l'AST.
         """
+        #print("node_type", node.value)
         if node.value.startswith("Int: "):
+            return int
+        elif node.value == "Integer" :
             return int
         elif node.value.startswith("Str: "):
             return str
+        elif node.value == "String" :
+            return str
         elif node.value in {"True", "False"}:
             return bool
+        elif node.value.split(' - ')[0] in {"List"} :
+            return list
+        elif node.value in {"list_element"} :
+            list_name = node.children[0].value.split(": ")[1]
+            for region in sorted(self.tds.keys(), reverse=True):  
+                if list_name in self.tds[region].identifiants:
+                    type_list_element = self.tds[region].identifiants[list_name].type
+                    if type_list_element == list[int] :
+                        return int
+                    elif type_list_element == list[str] :
+                        return str
+                    elif type_list_element == list[bool] :
+                        return bool
+                    elif type_list_element == list or hasattr(type_list_element, "__args__"):
+                        return type_list_element
+        elif node.value in {"Call"} :
+            ident = node.children[0].value.split(": ")[1]
+            for region in sorted(self.tds.keys(), reverse=True):  
+                if ident in self.tds[region].identifiants:
+                    return self.tds[region].identifiants[ident].type
         elif node.value.startswith("Ident: "):
             var_name = node.value.split(": ")[1]
             for region in sorted(self.tds.keys(), reverse=True):  
@@ -174,4 +379,3 @@ class SemanticAnalyzer:
                 if child.value != identType : 
                     self.errors.append(f"Error: Type d'itération invalide dans la boucle 'for' (région {current_region}).")
                     break
-        return 

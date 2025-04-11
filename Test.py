@@ -40,7 +40,7 @@ def Test(fileName, treeName="tree"):
     
     # Initiate Semantic Analysis
     if hasattr(sa.abstract, 'res') and hasattr(sa.abstract, 'tds'):
-        analyzer = SemanticAnalyzer(sa.abstract.res, sa.abstract.tds)
+        analyzer = SemanticAnalyzer(sa.abstract.res, sa.abstract.tds, sa.lexer.lexique)
         semantic_errors = analyzer.analyze()
 
         # Print semantic analysis errors
