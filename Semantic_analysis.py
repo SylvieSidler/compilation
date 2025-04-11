@@ -37,9 +37,9 @@ class SemanticAnalyzer:
             self.check_function_def(node,current_region)
 
         # Vérification des déclarations de variables
-        # if node.value.startswith("Ident: "):
-        #     var_name = node.value.split(": ")[1]
-        #     self.check_variable_declaration(node, current_region, var_name)
+        if node.value.startswith("Ident: "):
+            var_name = node.value.split(": ")[1]
+            self.check_variable_declaration(node, current_region, var_name)
 
         # Vérification des appels de fonction
         if node.value == "Call":  
