@@ -126,25 +126,24 @@ class SemanticAnalyzer:
 
             # Vérification sémantique: les paramètres ne doivent pas être similaires
             parameters_node = node.children[1]  # Second child is Parameters node
-            num_params_ast = len(parameters_node.children)
-            function_region = node.region
-            num_params_tds = len(self.tds[function_region].identifiants)
+            seen_params = {}  # Dictionary to track parameter names and their positions
 
-            # If AST has more parameters than TDS entries, we found duplicates
-            if num_params_ast > num_params_tds:
-                # Find which parameter is duplicated
-                seen_params = set()
-                for param in parameters_node.children:
-                    if param.value.startswith("Ident: "):
-                        param_id = param.value.split(": ")[1]
-                        param_name = self.lexique[int(param_id)]
-                        if param_id in seen_params:
-                            self.errors.append(
-                                f"Error ligne {node.ligne}: Le paramètre '{param_name}' est défini "
-                                f"plusieurs fois dans la fonction '{func_name}'."
-                            )
-                            break
-                        seen_params.add(param_id)
+            # Check parameters as we encounter them
+            for i, param in enumerate(parameters_node.children):
+                if param.value.startswith("Ident: "):
+                    param_id = param.value.split(": ")[1]
+                    param_name = self.lexique[int(param_id)]
+                    
+                    if param_name in seen_params:
+                        # If we find a duplicate, raise error with both positions
+                        first_pos = seen_params[param_name]
+                        self.errors.append(
+                            f"Error ligne {node.ligne}: Le paramètre '{param_name}' est défini "
+                            f"plusieurs fois dans la fonction '{func_name}' "
+                            f"(positions {first_pos + 1} et {i + 1})"
+                        )
+                    else:
+                        seen_params[param_name] = i
     
     def check_function_call(self, node: Node):
         """
