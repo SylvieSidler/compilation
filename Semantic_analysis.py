@@ -148,6 +148,7 @@ class SemanticAnalyzer:
     def check_function_call(self, node: Node):
         """
         Vérification que la fonction existe et que les paramètres correspondent.
+        Vérification de l'utilisation de list et range seulement dans l'expression list(range(e))
         """
         func_name = node.children[0].value.split(": ")[1]
         declaration = False
@@ -156,6 +157,7 @@ class SemanticAnalyzer:
         predefined_functions = ["len", "range", "list"]
         func_real_name=self.lexique[int(func_name)]
         if func_real_name in predefined_functions:
+
             #vérifier que range et list sont utilisés que dans l'expression list(range(e))
             if func_real_name == "list":
                 #on récupère son paramètre et on vérifie que c'est l'appel de range
@@ -167,7 +169,10 @@ class SemanticAnalyzer:
                     return
                 
             elif func_real_name == "range":
-                pass
+                if node.parent.value=="Parameters" and node.parent.parent.value=="Call" and self.lexique[int(node.parent.parent.children[0].value.split(": ")[1])]=="list":
+                    return
+                else:
+                    self.errors.append(f"Error l.{node.ligne}: la fonction range ne peut être utilisée que dans l'expression list(range(e))")
 
             return
                         
