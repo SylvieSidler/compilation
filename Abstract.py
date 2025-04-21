@@ -75,20 +75,26 @@ class Abstract :
         self.Ana_terminal(36)
         #self.Ana_terminal(36)
         if (c1.value!="epsilon"):
+            c1.parent=self.res
             self.res.add_children(c1)
         if (c2.value!="epsilon"):
             if c3.value=="epsilon":
                 # On met statements dans tous les cas pour que ça soit cohérent et plus pratique pour la suite
                 node_statements = Node("Statements",self.region,save_l)
+                c2.parent=node_statements
                 node_statements.add_children(c2)
+                node_statements.parent=self.res
                 self.res.add_children(node_statements)
             else:
                 # Si on a au moins un statement après le statement obligatoire, on regroupe tout
                 # On recrée une nouvelle node pour qu'ils soient dans le bon ordre
                 new_statements = Node("Statements",self.region,save_l)
+                c2.parent=new_statements
                 new_statements.add_children(c2)
                 for child in c3.children:
+                    child.parent=new_statements
                     new_statements.add_children(child)
+                new_statements.parent=self.res
                 self.res.add_children(new_statements)
         self.transform_to_left_associative(self.res)
         return
@@ -126,27 +132,34 @@ class Abstract :
             c8=self.Ana_def()
             n=Node("def",reg,l)
             #n.add_children(c1)
+            c2.parent=n
             n.add_children(c2)
             #n.add_children(c3)
             if (c4.value!="epsilon"):
+                c4.parent=n
                 n.add_children(c4)
             #n.add_children(c5)
             #n.add_children(c6)
+            c7.parent=n
             n.add_children(c7)
             if (c8.value!="epsilon"):
                 m=Node("functions",self.region,l) # On regroupe les fonctions pour qu'elles soients au même niveau de l'arbre après
+                n.parent=m
                 m.add_children(n)
                 if c8.value=="functions":
                     # S'il y a plusieurs fonctions après celle-ci, on les ajoute toutes, pour être au même niveau
                     for child in c8.children:
+                        child.parent=m
                         m.add_children(child)
                 else:
                     # Il y a une seule fonction après celle-ci et on l'ajoute
+                    c8.parent=m
                     m.add_children(c8)
                 return m
             else:
                 # On met functions dans tous les cas pour que ça soit cohérent et plus pratique pour la suite
                 res = Node("functions",self.region,l)
+                n.parent=res
                 res.add_children(n)
                 return res
         else:
@@ -162,12 +175,14 @@ class Abstract :
         if (type(self.tokens[self.current])==tuple) and (self.tokens[self.current][0] == 35) : # ident -> tuple (35, id_ident)
             node5 = Node("Parameters",self.region,self.line_number)
             child=self.Ana_terminal(35)
+            child.parent=node5
             node5.add_children(child)
             self.Ana_terminal(4)
             c=self.Ana_P()
             if (c.value!="epsilon"):
                 # On récupère les enfants de c pour les ajouter à node5, plutôt qu'avoir pleins de parameters imbriqués
                 for child in c.children:
+                    child.parent=node5
                     node5.add_children(child)
             #if self.erreur == True : # erreur true pdt enfants
             #    return Node("ERREUR")
@@ -208,6 +223,7 @@ class Abstract :
             # else:
             # Règle 7
             node_res = Node("suite",self.region,self.line_number)
+            node_simple_stmt.parent=node_res
             node_res.add_children(node_simple_stmt)
             # if self.erreur:
             #     self.erreur = False
@@ -221,10 +237,12 @@ class Abstract :
             node_res = Node("bloc",self.region,self.line_number)
             self.Ana_terminal(31) # begin
             node_res.add_children(self.Ana_stmt())
+            node_res.children[-1].parent=node_res
             c1=self.Ana_stmts()
             if (c1.value!="epsilon"):
                 # On récupère tous les statements plutôt que d'avoir un noeud statements imbriqué évitable
                 for child in c1.children:
+                    child.parent=node_res
                     node_res.add_children(child)
             self.Ana_terminal(32) # end
             # if self.erreur:
@@ -261,6 +279,7 @@ class Abstract :
                 symbole.type = self.type_expression
 
             n=Node("return",self.region,self.line_number)
+            c2.parent=n
             n.add_children(c2)
             return n
         elif type(self.tokens[self.current])==tuple and self.tokens[self.current][0]==35 and self.tokens[self.current+1]==11: # ident =
@@ -297,7 +316,9 @@ class Abstract :
                 # Si l'identifiant n'existe pas encore, on l'ajoute
                 tds_actuelle.identifiants[c1.value.split(': ')[1]]= Symbole(c1.value.split(': ')[1],current_type,utilite,size,self.line_number,0)
             n=Node("set",self.region,self.line_number)
+            c1.parent=n
             n.add_children(c1)
+            c3.parent=n
             n.add_children(c3)
             return n
         elif self.tokens[self.current]==7: # print
@@ -306,6 +327,7 @@ class Abstract :
             c3=self.Ana_expr_or()
             self.Ana_terminal(3)
             n=Node("print",self.region,self.line_number)
+            c3.parent=n
             n.add_children(c3)
             return n
         else:
@@ -318,7 +340,9 @@ class Abstract :
                 return c1
             else: #set
                 n=Node("set",self.region,self.line_number)
+                c1.parent=n
                 n.add_children(c1)
+                c2.parent=n
                 n.add_children(c2)
                 return n
             
@@ -350,6 +374,7 @@ class Abstract :
         else:
             self.Ana_terminal(4) # ,
             n.value="List_content"
+            c1.parent=n
             n.add_children(c1)
             
             # Faut potentiellement changer le type du paramètre de la fonction après un call
@@ -377,9 +402,11 @@ class Abstract :
         if self.tokens[self.current] in [2, 6, 7, 8, 9, 12, 14, 16, 28, 29, 30] or (type(self.tokens[self.current]) == tuple and self.tokens[self.current][0] in [33, 34, 35]):
             node_res = Node("Statements",self.region,self.line_number)
             node_res.add_children(self.Ana_stmt())
+            node_res.children[-1].parent=node_res
             node_stmts = self.Ana_stmts()
             if node_stmts.value != "epsilon":
                 for child in node_stmts.children:
+                    child.parent=node_res
                     node_res.add_children(child)
         else:
             return Node("epsilon",self.region,self.line_number)
@@ -398,11 +425,13 @@ class Abstract :
                 self.new_for = True
                 node_res = Node("For",self.region,self.line_number)
                 c=self.Ana_terminal(35)
+                c.parent=node_res
                 node_res.add_children(c) # ident
 
                 self.Ana_terminal(37) # in
                 self.new_for = False
                 node_res.add_children(self.Ana_expr_or()) # Expression
+                node_res.children[-1].parent=node_res
                 
                  # ajout de l'ident à la TDS
                 tds_actuelle=self.tds[self.region] # la tds actuelle
@@ -423,15 +452,19 @@ class Abstract :
                 
                 self.Ana_terminal(5) # :
                 node_res.add_children(self.Ana_suite()) # Suite / Bloc
+                node_res.children[-1].parent=node_res
         else:
             # Règle 20
             node_res = Node("If",self.region,self.line_number)
             node_expr = self.Ana_expr_or()
+            node_expr.parent=node_res
             node_res.add_children(node_expr) # Expression
             self.Ana_terminal(5) # :
             node_res.add_children(self.Ana_suite()) # Suite / Bloc
+            node_res.children[-1].parent=node_res
             node_else = self.Ana_B() # Else
             if node_else.value != "Epsilon":
+                node_else.parent=node_res
                 node_res.add_children(node_else)
         return node_res
                 
@@ -447,6 +480,7 @@ class Abstract :
         else:
             self.Ana_terminal(5) # :
             node_res.add_children(self.Ana_suite())
+            node_res.children[-1].parent=node_res
             return node_res
     
     def Ana_expr_or(self) :
@@ -456,7 +490,9 @@ class Abstract :
             return node1
         else:
             node_res = Node("Or",self.region,self.line_number)
+            node1.parent=node_res
             node_res.add_children(node1)
+            node2.parent=node_res
             node_res.add_children(node2)
             self.type_expression = BoolType()
             return node_res
@@ -475,7 +511,9 @@ class Abstract :
             return node1
         else:
             node_res = Node("And",self.region,self.line_number)
+            node1.parent=node_res
             node_res.add_children(node1)
+            node2.parent=node_res
             node_res.add_children(node2)
             self.type_expression = BoolType()
             return node_res
@@ -497,6 +535,7 @@ class Abstract :
             nextNode = self.Ana_expr_not()
             if nextNode.value == "epsilon" : # si on trouve epsilon on le remonte
                 return nextNode
+            nextNode.parent=node31
             node31.add_children(nextNode)
             self.type_expression = BoolType()
             return node31
@@ -515,9 +554,11 @@ class Abstract :
         if nextNode.value == "epsilon":
             return addNode
         else:
-            node32 = Node(nextNode.value,nextNode.region,nextNode.ligne)
+            node32 = Node(nextNode.value,nextNode.region,nextNode.ligne,nextNode.parent)
+            addNode.parent=node32
             node32.add_children(addNode)
             node32.add_children(nextNode.children[0])
+            node32.children[-1].parent=node32
             self.type_expression = BoolType()
             return node32
 
@@ -534,6 +575,7 @@ class Abstract :
             nodeComp = self.Ana_expr_comp()
             if nodeComp.value == "ERREUR":
                 return Node("ERREUR",self.region,self.line_number)
+            nodeComp.parent=node34
             node34.add_children(nodeComp)
             self.type_expression = BoolType()
             return node34
@@ -544,6 +586,7 @@ class Abstract :
             nodeComp = self.Ana_expr_comp()
             if nodeComp.value == "ERREUR":
                 return Node("ERREUR",self.region,self.line_number)
+            nodeComp.parent=node35
             node35.add_children(nodeComp)
             self.type_expression = BoolType()
             return node35
@@ -554,6 +597,7 @@ class Abstract :
             nodeComp = self.Ana_expr_comp()
             if nodeComp.value == "ERREUR":
                 return Node("ERREUR",self.region,self.line_number)
+            nodeComp.parent=node35
             node35.add_children(nodeComp)
             self.type_expression = BoolType()
             return node35
@@ -564,6 +608,7 @@ class Abstract :
             nodeComp = self.Ana_expr_comp()
             if nodeComp.value == "ERREUR":
                 return Node("ERREUR",self.region,self.line_number)
+            nodeComp.parent=node35
             node35.add_children(nodeComp)
             self.type_expression = BoolType()
             return node35
@@ -574,6 +619,7 @@ class Abstract :
             nodeComp = self.Ana_expr_comp()
             if nodeComp.value == "ERREUR":
                 return Node("ERREUR",self.region,self.line_number)
+            nodeComp.parent=node36
             node36.add_children(nodeComp)
             self.type_expression = BoolType()
             return node36 
@@ -584,6 +630,7 @@ class Abstract :
             nodeComp = self.Ana_expr_comp()
             if nodeComp.value == "ERREUR":
                 return Node("ERREUR",self.region,self.line_number)
+            nodeComp.parent=node37
             node37.add_children(nodeComp)
             self.type_expression = BoolType()
             return node37
@@ -601,9 +648,11 @@ class Abstract :
         if addPrimeNode.value == "epsilon":
             return multNode
         else:
-            node40 = Node(addPrimeNode.value,addPrimeNode.region,addPrimeNode.ligne)
+            node40 = Node(addPrimeNode.value,addPrimeNode.region,addPrimeNode.ligne,addPrimeNode.parent)
+            multNode.parent=node40
             node40.add_children(multNode)
             node40.add_children(addPrimeNode.children[0])
+            node40.children[-1].parent=node40
             return node40
 
     
@@ -619,11 +668,13 @@ class Abstract :
                 self.type_expression = IntType()
                 node_res = Node("Sub",self.region,self.line_number)
                 node_res.add_children(self.Ana_expr_add())
+                node_res.children[-1].parent=node_res
                 return node_res
         else:
             self.type_expression = AnyType()
             node_res = Node("Add",self.region,self.line_number)
             node_res.add_children(self.Ana_expr_add())
+            node_res.children[-1].parent=node_res
             return node_res
         
     
@@ -633,9 +684,11 @@ class Abstract :
         if multPrimeNode.value == "epsilon":
             return negNode
         else:
-            resNode = Node(multPrimeNode.value,multPrimeNode.region,multPrimeNode.ligne)
+            resNode = Node(multPrimeNode.value,multPrimeNode.region,multPrimeNode.ligne,multPrimeNode.parent)
+            negNode.parent=resNode
             resNode.add_children(negNode)
-            resNode.add_children(multPrimeNode.children[0])            
+            resNode.add_children(multPrimeNode.children[0])
+            resNode.children[-1].parent=resNode            
             return resNode
         
         
@@ -646,6 +699,7 @@ class Abstract :
             self.Ana_terminal(17)
             m = self.Ana_expr_mult()
             if (m.value != "epsilon") :
+                m.parent=n
                 n.add_children(m)
             return n
                 
@@ -655,6 +709,7 @@ class Abstract :
             self.Ana_terminal(18)
             m = self.Ana_expr_mult()
             if (m.value != "epsilon") :
+                m.parent=n
                 n.add_children(m)
             return n
 
@@ -664,6 +719,7 @@ class Abstract :
             self.Ana_terminal(19)
             m = self.Ana_expr_mult()
             if (m.value != "epsilon") :
+                m.parent=n
                 n.add_children(m)
             return n
                 
@@ -679,6 +735,7 @@ class Abstract :
             self.Ana_terminal(16)
             m = self.Ana_expr_neg()
             if (m.value != "epsilon") :
+                m.parent=n
                 n.add_children(m)
             return n
             
@@ -699,10 +756,12 @@ class Abstract :
                 return m
             else:
                 self.Ana_terminal(3)
+            n.parent=n1
             n1.add_children(n)
             m = self.Ana_expr_crochet()
             if (m.value != "epsilon") :
                 for child in m.children:
+                    child.parent=n1
                     n1.add_children(child)
             else :
                 return n
@@ -711,12 +770,14 @@ class Abstract :
         else :
             n = Node("list_element",self.region,self.line_number)
             node = self.Ana_expr()
+            node.parent=n
             n.add_children(node)
             m = self.Ana_expr_crochet()
             if (m.value != "epsilon") :
                 nb_child = 0
                 for child in m.children:
                     nb_child += 1
+                    child.parent=n
                     n.add_children(child)
                 self.type_expression = AnyType()
             else :
@@ -730,12 +791,14 @@ class Abstract :
             self.Ana_terminal(9) # [
             m = self.Ana_expr_or()
             if (m.value != "epsilon") :
+                m.parent=n
                 n.add_children(m)
             if self.tokens[self.current] == 10 : # ]
                 self.Ana_terminal(10)
                 new_crochet = self.Ana_expr_crochet()
                 if new_crochet.value != "epsilon":
                     n.add_children(new_crochet.children[0])
+                    n.children[-1].parent=n
             else :
                 m = Node("ERREUR",self.region,self.line_number)
                 self.erreur = True
@@ -771,11 +834,13 @@ class Abstract :
             
             n = Node("Call",self.region,self.line_number)
             node35 = self.Ana_terminal(35)
+            node35.parent=n
             n.add_children(node35)
             m = self.Ana_C(call=True, fun_name=node35.value.split(': ')[1])
             if (m.value == "epsilon") :
                 return node35
             m.value = "Parameters" # On renomme en parameters plutôt que parenthèses
+            m.parent=n
             n.add_children(m)
             try:
                 self.type_expression = self.tds[0].identifiants[node35.value.split(': ')[1]].type
@@ -792,6 +857,7 @@ class Abstract :
             n = Node("Parenthèses",self.region,self.line_number)
             self.Ana_terminal(2)
             for child in self.Ana_X(call=call, fun_name=fun_name)[0].children:
+                child.parent=n
                 n.add_children(child)
             if self.tokens[self.current] != 3 :
                 m = Node("ERREUR",self.region,self.line_number)
@@ -827,12 +893,14 @@ class Abstract :
                 n = Node("Integer",self.region,self.line_number)
                 # Le type d'expression est changé dans terminal
                 n.add_children(self.Ana_terminal(33)) # Integer
+                n.children[-1].parent=n
                 return n
             
             elif self.tokens[self.current][0] == 34 :
                 n = Node("String",self.region,self.line_number)
                 # Le type d'expression est changé dans terminal
                 n.add_children(self.Ana_terminal(34)) # String
+                n.children[-1].parent=n
                 return n
             
             else :
