@@ -17,3 +17,4 @@ l=y+2 #erreur
 l=a #erreur
 sum_10_except_3(l,l,absent,) #erreur
 test() #erreur
+a=list(range(len(l,),),) #pas d'erreur car list et range prédéfs

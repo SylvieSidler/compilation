@@ -39,7 +39,7 @@ class SemanticAnalyzer:
         # Vérification des déclarations de variables
         if node.value.startswith("Ident: "):
             var_name = node.value.split(": ")[1]
-            self.check_variable_declaration(node, current_region, var_name, parent_node)
+            self.check_variable_declaration(node, var_name, parent_node)
 
         # Vérification des appels de fonction
         if node.value == "Call":  
@@ -156,6 +156,13 @@ class SemanticAnalyzer:
         # Vérifier si la fonction est prédéfinie
         predefined_functions = ["len", "range", "list"]
         if func_name in predefined_functions:
+
+            #vérifier que range et list sont utilisés que dans l'expression list(range(e))
+            if func_name == "list":
+                pass
+            elif func_name == "range":
+                pass
+
             return
                         
         # On cherche le symbole par son ID
@@ -248,19 +255,18 @@ class SemanticAnalyzer:
                     )
 # ------------------------------- FIN Contrôles sémantiques de Divya -------------------------------
 
-    def check_variable_declaration(self, node: Node, current_region: int,var_name, parent_node: Node):
+    def check_variable_declaration(self, node: Node, var_name, parent_node: Node):
         """
         Vérification que la variable a été déclarée avant d'être utilisée.
         """
-        # TODO : check que c'est déclaré avant et pas après dans la tds ? (avec la ligne de déclaration ?)
         #TODO : check si c'est une variable qu'est appelée list, range, ou len ?
         declaration=False
 
+        # Convert variable ID to name using lexique
+        var_real_name = self.lexique[int(var_name)] if var_name.isdigit() else var_name
         
         
         if parent_node.value == "Parameters": #cas des paramètres
-            # Si c'est un paramètre de fonction on ne vérifie pas la déclaration si c'est une définition
-            # TODO : si c'est un appel de fonction faut check la déclaration des paramètres (faire une fonction différente pour variable et paramètre (celle d'avant marchait pour les paramètres))
             for i in self.regions_ouvertes[::-1] :
                 if var_name in self.tds[i].identifiants:
                     # if self.tds[i].identifiants[var_name].ligne_declaration<node.ligne:
@@ -274,9 +280,9 @@ class SemanticAnalyzer:
         
         else: #cas des fonctions et variables
             
-            # Si c'est une fonction vérifier qu'elle est prédéfinie
+            # Si c'est une fonction, vérifier qu'elle est prédéfinie
             predefined_functions = ["len", "range", "list"]
-            if var_name in predefined_functions and parent_node.value=="Call":
+            if var_real_name in predefined_functions and parent_node.value=="Call":
                 return
 
             if self.is_a_set_first_node(node, parent_node):
@@ -294,8 +300,6 @@ class SemanticAnalyzer:
                     break
 
             if not declaration:
-                # Convert variable ID to name using lexique
-                var_real_name = self.lexique[int(var_name)] if var_name.isdigit() else var_name
                 if parent_node.value=="Call":
                     self.errors.append(f"Error l{node.ligne}: Fonction '{var_real_name}' utilisée avant déclaration.")
                 else :
