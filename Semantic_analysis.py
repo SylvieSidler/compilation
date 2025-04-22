@@ -398,17 +398,18 @@ class SemanticAnalyzer:
         """
         # un node "For" a 3 children : Indent, List, bloc
         if node is None or not node.children or len(node.children) != 3:
-            self.errors.append(f"Error: Syntaxe invalide dans la boucle 'for' (région {current_region}).")
+            self.errors.append(f"Error line {node.ligne}: Syntaxe invalide dans la boucle 'for'.")
             return 1
         if ("List" not in node.children[1].value): # si `e` n'est pas une liste
-            self.errors.append(f"Error: Type d'itération invalide dans la boucle 'for' (région {current_region}) : on doit itérer dans une liste.")
+            self.errors.append(f"Error line {node.ligne}: Type d'itération invalide dans la boucle 'for' : l'itération doit être faite dans une liste.")
             return 1
         else: # si `e` est une liste
             if  "List - 0" not in node.children[1].value : # si la liste n'est pas vide
                 identType = node.children[1].children[0].value # type de l'identifiant `x`
                 for child in node.children[1].children: # pour chaque élément de `e`
-                    if child.value != identType : 
-                        self.errors.append(f"Error: Type d'itération invalide dans la boucle 'for' (région {current_region}) : les éléments de la liste doivent avoir le même type.")
+                    if child.value != identType and not ( (child.value == "True" and identType == "False") or (child.value == "False" and identType == "True") ) : 
+                        # True et False sont des booléens enregistré par leur valeur
+                        self.errors.append(f"Error line {node.ligne}: Type d'itération invalide dans la boucle 'for' : les éléments de la liste doivent avoir le même type. {identType} != {child.value}.")
                         return 1
         return 0
     
@@ -427,13 +428,13 @@ class SemanticAnalyzer:
         identType = node.children[1].value
         dicoTypes = {int: "Integer", str: "String", bool: "True False", list: "List", None: "None"}
         if "list" in str(valueType) and not "List" in identType: 
-            self.errors.append(f"Error: {valueType} cannot be assigned to variable of type {identType} (region {current_region}).")
+            self.errors.append(f"Error line {node.ligne}: {valueType} cannot be assigned to variable of type {identType}.")
             res = 1
         elif "list" in str(valueType) and "List" in identType: 
             res = 0
         elif identType not in dicoTypes[valueType]: 
-            self.errors.append(f"Error: {valueType} cannot be assigned to variable of type {identType} (region {current_region}).") 
+            self.errors.append(f"Error line {node.ligne}: {valueType} cannot be assigned to variable of type {identType}.") 
             res = 1 
         if res == 0: 
-            print(f"Variable of type {identType} is assigned {valueType} (region {current_region}).")
+            print(f"Error line {node.ligne}: variable of type {identType} is assigned {valueType}.")
         return res
