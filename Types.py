@@ -11,6 +11,10 @@ class IntType(Type):
         return "int"
 
 class ListType(Type):
+    #def __init__(self,type):
+    #    self.type=type
+    #def typeList(self,type):
+    #    self.type=type
     def __str__(self):
         return "list"
 

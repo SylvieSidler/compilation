@@ -1,6 +1,7 @@
 from TDS import TDS
 from Symbole import Symbole
 from Node import Node
+from Types import *
 
 class SemanticAnalyzer:
     def __init__(self, ast_root: Node, tds: dict, lexique: dict):
@@ -44,6 +45,7 @@ class SemanticAnalyzer:
         # Vérification des appels de fonction
         if node.value == "Call":  
             self.check_function_call(node)
+            self.check_type_param(node, current_region)
         
         # Vérification des affectations
         if node.value == "set":
@@ -382,14 +384,7 @@ class SemanticAnalyzer:
             for region in sorted(self.tds.keys(), reverse=True):  
                 if list_name in self.tds[region].identifiants:
                     type_list_element = self.tds[region].identifiants[list_name].type
-                    if type_list_element == list[int] :
-                        return int
-                    elif type_list_element == list[str] :
-                        return str
-                    elif type_list_element == list[bool] :
-                        return bool
-                    elif type_list_element == list or hasattr(type_list_element, "__args__"):
-                        return type_list_element
+                    return type_list_element
         elif node.value in {"Call"} :
             ident = node.children[0].value.split(": ")[1]
             for region in sorted(self.tds.keys(), reverse=True):  
@@ -519,3 +514,19 @@ class SemanticAnalyzer:
                 if sous_liste_type == None or sous_liste_type_child != sous_liste_type:
                     self.errors.append(f"Error: ligne {node.ligne} Au moins types différents dans une liste.")
         return type_l
+    
+
+    def check_type_param(self, node: Node, region) :
+        children = node.children
+        ident = children[0].value.split(": ")[1]
+        params_ident = self.tds[region].identifiants[ident].parametres
+        params = children[1::]
+        if len(params_ident) != len(params):
+            self.errors.append(f"Error: ligne {node.ligne} Pas le bon nombre de paramètres")
+        for i in range(len(params_ident)):
+            if params_ident.type != params.type :
+                self.errors.append(f"Error: ligne {node.ligne} Pas le bon type de paramètre")
+
+
+
+
