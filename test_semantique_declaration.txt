@@ -2,14 +2,19 @@
 def sum_10_except_3(a,b,c,):
     sum = 0
     sum=b
-    sum=z
+    sum=z #erreur
     if a==1:
         return sum
+    if a==d: #erreur
+        return a
     else:
         return c
-q=l+[1,]
+q=l+[1,] #erreur
+l= l+[1,] #erreur
 l = [1,2,3,4,]
-l=y+2
-l=a
-sum_10_except_3(l,l,l,)
-test()
+testtest = l
+l=y+2 #erreur
+l=a #erreur
+sum_10_except_3(l,l,absent,) #erreur
+test() #erreur
+a=list(range(len(l,),),) #pas d'erreur car list et range prédéfs
