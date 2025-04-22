@@ -1,0 +1,16 @@
+
+a=range(3,) #erreur range
+a= list(range(3,),)
+a= list(range(a,),) #erreur ?
+a=list(3,) #erreur list
+c=2
+d=range(list(1,),) #erreur list et range
+a= list(range(c,),)
+b=range(c,) #erreur range
+a=list(b,) #erreur list
+print(1) #list(range(e))
+print(1) # -> est-ce qu'il faut vérifier que le e c'est un entier ?
+print(1) # si on a list -> il faut que le paramètre de list soit range et que le paramètre de range soit un entier (déjà fait par quelqu'un d'autre ou pas ?)
+print(1) # si on a range : vérifier qu'il est paramètre de list et qu'il a pour paramètre un entier
+print(1) # conclusion : si on croise range ou list : vérifier qu'il est utilisé dans list(range(e))
+print(1) # pour vérifier que e est un entier voir avec Lise (a déjà fait les types pour les fonctions prédéfs ?) (pareil pour le nb de paramètres ? cf Divya)
