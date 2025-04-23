@@ -32,3 +32,5 @@ def f(a,b,c,):
     return s+c
 f(1,2,3,)
 f(1,"a",True,)
+s="abcd"
+s="abcde"

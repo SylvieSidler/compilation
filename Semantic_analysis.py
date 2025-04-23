@@ -50,6 +50,7 @@ class SemanticAnalyzer:
         # Vérification des affectations
         if node.value == "set":
             self.check_list_size_modification(node, current_region)
+            self.check_String(node, current_region)
 
         # Vérification des return statements
         #if node.value == "return":
@@ -508,5 +509,10 @@ class SemanticAnalyzer:
                 self.errors.append(f"Error: ligne {node.ligne} Le paramètre {i} devrait être de type {params_set[i][1]} mais est de type {self.get_node_type(params_call[i])}")
 
 
+    def check_String(self, node: Node, region):
+        ident = node.children[0].value.split(": ")[1]
+        if self.get_node_type(node.children[1]) == str :
+            if self.tds[region].identifiants[ident].ligne_declaration != node.ligne :
+                self.errors.append(f"Error: ligne {node.ligne} Modification d'un objet immuable")
 
 
