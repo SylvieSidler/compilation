@@ -60,12 +60,9 @@ class SemanticAnalyzer:
             self.check_type_OP(node, current_region)
 
         #Vérifier que l'on accède à une liste avec des entiers
-        if node.value == "List_element" :
-            self.check_acces_list(node, current_region)
+        if node.value == "list_element" :
+            self.check_acces_list(node)
 
-        #Vérifier les types dans une liste/un tableau
-        if node.value == "List" :
-            self.check_type_list(node)
 
         # Marquer les variables comme utilisées
         if node.value.startswith("Ident: "):
@@ -446,14 +443,14 @@ class SemanticAnalyzer:
     def check_type_comp(self, node: Node, current_region):
         children = node.children
         type_g = self.get_node_type(children[0])
-        if type_g != int and type_g != str and type_g != bool and not hasattr(type_g, "__args__") :
+        if type_g != int and not isinstance(type_g, IntType) and type_g != str and not isinstance(type_g, StringType) and type_g != bool and not isinstance(type_g, BoolType) and not hasattr(type_g, "__args__") :
             self.errors.append(f"Error: ligne {node.ligne} Type int ou str ou list ou bool attendu, type {type_g} donné.")
         if len(children) == 1:
             return type_g
         type_d = self.check_type_OP(children[1], current_region)
-        if type_d != int and type_d != str and type_d != bool and not hasattr(type_d, "__args__") :
+        if type_d != int and not isinstance(type_d, IntType) and type_d != str and not isinstance(type_d, StringType) and type_d != bool and not isinstance(type_d, BoolType) and not hasattr(type_d, "__args__") :
             self.errors.append(f"Error: ligne {node.ligne} Type int ou str ou bool ou list attendu, type {type_d} donné.")
-        if type_d != type_g :
+        if type_d != type_g and not(isinstance(type_d,IntType) and type_g == int) and not(isinstance(type_g,IntType) and type_d == int) and not(isinstance(type_d, IntType) and isinstance(type_g, IntType)) and not(isinstance(type_d,StringType) and type_g == str) and not(isinstance(type_g,StringType) and type_d == str) and not(isinstance(type_d, StringType) and isinstance(type_g, StringType)) and not(isinstance(type_d,BoolType) and type_g == bool) and not(isinstance(type_g,BoolType) and type_d == bool) and not(isinstance(type_d, BoolType) and isinstance(type_g, BoolType)) :
             self.errors.append(f"Error: ligne {node.ligne} Deux types différents.")
         return type_g
 
@@ -466,66 +463,49 @@ class SemanticAnalyzer:
     def check_type_add(self, node: Node, current_region):
         children = node.children
         type_g = self.get_node_type(children[0])
-        if type_g != int and type_g != str and not(hasattr(type_g, "__args__")) and type_g != list :
-            print(hasattr(type_g, "__args__"))
+        if type_g != int and not isinstance(type_g, IntType) and type_g != str and not isinstance(type_g, StringType) and type_g != list and not isinstance(type_g, ListType):
             self.errors.append(f"Error: ligne {node.ligne} Type int ou str ou list attendu, type {type_g} donné.")
         if len(children) == 1:
             return type_g
         type_d = self.check_type_OP(children[1], current_region)
-        if type_d != int and type_d != str and not(hasattr(type_d, "__args__")) :
+        if type_d != int and not isinstance(type_d, IntType) and type_d != str and not isinstance(type_d, StringType) and type_g != list and not isinstance(type_g, ListType):
             self.errors.append(f"Error: ligne {node.ligne} Type int ou str ou list attendu, type {type_d} donné.")
-        if type_d != type_g and (not(type_d == list and hasattr(type_g, "__args__")) and not(type_g == list and hasattr(type_d, "__args__"))):
+        if type_d != type_g and not(type_d == list and isinstance(type_g, ListType)) and not(type_g == list and isinstance(type_d, ListType)) and not(isinstance(type_d,IntType) and type_g == int) and not(isinstance(type_g,IntType) and type_d == int) and not(isinstance(type_d,StringType) and type_g == str) and not(isinstance(type_g,StringType) and type_d == str) and not(isinstance(type_d, IntType) and isinstance(type_g, IntType)) and not(isinstance(type_d, StringType) and isinstance(type_g, StringType)) and not(isinstance(type_g, ListType) and isinstance(type_d, ListType)):
             self.errors.append(f"Error: ligne {node.ligne} Deux types différents.")
         return type_g
     
     def check_type_op(self, node: Node, current_region):
         children = node.children
         type_g = self.check_type_OP(children[0], current_region)
-        if type_g != int :
+        if type_g != int and not isinstance(type_g, IntType) :
             self.errors.append(f"Error: ligne {node.ligne} Type int attendu, type {type_g} donné.")
         if len(children) == 1:
             return int
         type_d = self.check_type_OP(children[1], current_region)
-        if type_d != int :
+        if type_d != int and not isinstance(type_d, IntType) :
             self.errors.append(f"Error: ligne {node.ligne} Type int attendu, type {type_d} donné.")
-        if type_d != type_g :
-            self.errors.append(f"Error: ligne {node.ligne} Deux types différents.")
         return int
 
 
     def check_acces_list(self, node: Node):
         children = node.children
-        for child in children :
-            if self.get_node_type(child) != int :
+        for child in children[1::] :
+            if self.get_node_type(child) != int and not isinstance(self.get_node_type(child), IntType) :
                 self.errors.append(f"Error: ligne {node.ligne} Type int attendu, type {self.get_node_type(child)} donné.")
-
-    
-    def check_type_list(self, node: Node) :
-        children = node.children
-        type_l = self.get_node_type(children[0])
-        sous_liste_type = None
-        if  hasattr(self.get_node_type(children[0]), "__args__") :
-            sous_liste_type= self.check_acces_list(self, children[0])
-        for child in children :
-            if self.get_node_type(child) != type_l :
-                self.errors.append(f"Error: ligne {node.ligne} Au moins types différents dans une liste.")
-            if  hasattr(self.get_node_type(child), "__args__") :
-                sous_liste_type_child = self.check_acces_list(self, child)
-                if sous_liste_type == None or sous_liste_type_child != sous_liste_type:
-                    self.errors.append(f"Error: ligne {node.ligne} Au moins types différents dans une liste.")
-        return type_l
-    
+   
 
     def check_type_param(self, node: Node, region) :
         children = node.children
         ident = children[0].value.split(": ")[1]
-        params_ident = self.tds[region].identifiants[ident].parametres
-        params = children[1::]
-        if len(params_ident) != len(params):
+        params_set = self.tds[region].identifiants[ident].parametres
+        params_call = children[1].children
+        if len(params_set) != len(params_call):
             self.errors.append(f"Error: ligne {node.ligne} Pas le bon nombre de paramètres")
-        for i in range(len(params_ident)):
-            if params_ident.type != params.type :
-                self.errors.append(f"Error: ligne {node.ligne} Pas le bon type de paramètre")
+        for i in range(len(params_set)):
+            type_set = params_set[i][1]
+            type_call = self.get_node_type(params_call[i])
+            if type_set != type_call and not(type_set == int and isinstance(type_call, IntType)) and not(type_call == int and isinstance(type_set, IntType)) and not(isinstance(type_set, IntType) and isinstance(type_call, IntType)) and not(type_set == str and isinstance(type_call, StringType)) and not(type_call == str and isinstance(type_set, StringType)) and not(isinstance(type_set, StringType) and isinstance(type_call, StringType)) and not(type_set == bool and isinstance(type_call, BoolType)) and not(type_call == bool and isinstance(type_set, BoolType)) and not(isinstance(type_set, BoolType) and isinstance(type_call, BoolType)) and not(type_set == list and isinstance(type_call, ListType)) and not(type_call == list and isinstance(type_set, ListType)) and not(isinstance(type_set, ListType) and isinstance(type_call, ListType)) :
+                self.errors.append(f"Error: ligne {node.ligne} Le paramètre {i} devrait être de type {params_set[i][1]} mais est de type {self.get_node_type(params_call[i])}")
 
 
 
