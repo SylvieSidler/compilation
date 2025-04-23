@@ -33,6 +33,7 @@ class ARMGenerator:
             "    @ Real code generation will be implemented later"
         ])
         self.visit_Root(self.ast)
+        # le code sera écrit dans self.code_section (qui est un dico avec pour clés les différents labels et pour valeurs les lsites d'insstructions du label)
         self._write_to_file('output.s')
         
     def _write_to_file(self, filename):
@@ -54,7 +55,7 @@ class ARMGenerator:
             elif n.value=="Statements":
                 for child in n.children:
                     self.visit_statement(child)
-                    if child.value=="Call":
+                    if child.value=="Call": # que pour tester call le temps que visit_stat soit faite
                         print("testtest")
                         self.visit_Call(child)
         return
