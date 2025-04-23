@@ -502,11 +502,12 @@ class SemanticAnalyzer:
         params_call = children[1].children
         if len(params_set) != len(params_call):
             self.errors.append(f"Error: ligne {node.ligne} Pas le bon nombre de paramètres")
-        for i in range(len(params_set)):
-            type_set = params_set[i][1]
-            type_call = self.get_node_type(params_call[i])
-            if type_set != type_call and not(type_set == int and isinstance(type_call, IntType)) and not(type_call == int and isinstance(type_set, IntType)) and not(isinstance(type_set, IntType) and isinstance(type_call, IntType)) and not(type_set == str and isinstance(type_call, StringType)) and not(type_call == str and isinstance(type_set, StringType)) and not(isinstance(type_set, StringType) and isinstance(type_call, StringType)) and not(type_set == bool and isinstance(type_call, BoolType)) and not(type_call == bool and isinstance(type_set, BoolType)) and not(isinstance(type_set, BoolType) and isinstance(type_call, BoolType)) and not(type_set == list and isinstance(type_call, ListType)) and not(type_call == list and isinstance(type_set, ListType)) and not(isinstance(type_set, ListType) and isinstance(type_call, ListType)) :
-                self.errors.append(f"Error: ligne {node.ligne} Le paramètre {i} devrait être de type {params_set[i][1]} mais est de type {self.get_node_type(params_call[i])}")
+        else :
+            for i in range(len(params_set)):
+                type_set = params_set[i][1]
+                type_call = self.get_node_type(params_call[i])
+                if type_set != type_call and not(type_set == int and isinstance(type_call, IntType)) and not(type_call == int and isinstance(type_set, IntType)) and not(isinstance(type_set, IntType) and isinstance(type_call, IntType)) and not(type_set == str and isinstance(type_call, StringType)) and not(type_call == str and isinstance(type_set, StringType)) and not(isinstance(type_set, StringType) and isinstance(type_call, StringType)) and not(type_set == bool and isinstance(type_call, BoolType)) and not(type_call == bool and isinstance(type_set, BoolType)) and not(isinstance(type_set, BoolType) and isinstance(type_call, BoolType)) and not(type_set == list and isinstance(type_call, ListType)) and not(type_call == list and isinstance(type_set, ListType)) and not(isinstance(type_set, ListType) and isinstance(type_call, ListType)) :
+                    self.errors.append(f"Error: ligne {node.ligne} Le paramètre {i} devrait être de type {params_set[i][1]} mais est de type {self.get_node_type(params_call[i])}")
 
 
     def check_String(self, node: Node, region):
