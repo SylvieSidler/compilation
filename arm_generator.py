@@ -117,7 +117,7 @@ class ARMGenerator:
         """Gérer les paramètres de fonction"""
         pass
 
-    # ====== Ethan : VARIABLES & GESTION MÉMOIRE ======
+    # ====== Victor Hugo : VARIABLES & GESTION MÉMOIRE ======
     def visit_set(self, node):
         """Générer le code pour l'affectation de variables"""
         pass
