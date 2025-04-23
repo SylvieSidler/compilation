@@ -2,13 +2,9 @@
 test_var: .word 42
 
 .text
-.global _start
-_start:
-    mov r0, #42
-    @ This is a test output
-    @ Real code generation will be implemented later
+.global main
 
-start:
+main:
 MOV r14,r15
 BL test
 

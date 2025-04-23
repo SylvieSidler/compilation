@@ -249,6 +249,11 @@ class SemanticAnalyzer:
         left_id = left_node.value.split(": ")[1]
         var_name = self.lexique[int(left_id)]
 
+        # First check if the variable is actually a list
+        var_type = self.get_node_type(left_node)
+        if var_type != list and not isinstance(var_type, ListType):
+            return  # Exit if not a list type
+
         # Case 1: Direct list assignment [1,2,3]
         if right_node.value.startswith("List"):
             if left_id in self.tds[current_region].identifiants:
