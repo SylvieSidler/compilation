@@ -5,9 +5,9 @@ class ARMGenerator:
         self.lexique = lexique
         self.text_section = [] #a voir
         self.data_section = [] #a voir
-        self.current_function = "start"
+        self.current_function = "main"
         self.label_counter = 0
-        self.code_section={"start":[]}
+        self.code_section={"main":[]}
         
         # Registres ARM
         self.general_registers = ['r4', 'r5', 'r6', 'r7', 'r8', 'r9', 'r10']  # Registres à usage général
@@ -26,11 +26,7 @@ class ARMGenerator:
         # Test content - just to verify pipeline
         self.data_section.append("test_var: .word 42")
         self.text_section.extend([
-            ".global _start",
-            "_start:",
-            "    mov r0, #42",
-            "    @ This is a test output",
-            "    @ Real code generation will be implemented later"
+            ".global main"
         ])
         self.visit_Root(self.ast)
         # le code sera écrit dans self.code_section (qui est un dico avec pour clés les différents labels et pour valeurs les lsites d'insstructions du label)
