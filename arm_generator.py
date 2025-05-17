@@ -64,7 +64,6 @@ class ARMGenerator:
         fun(node)
 
     # ====== Divya : OPÉRATIONS ARITHMÉTIQUES ======    def visit_Add(self, node):
-    def visit_Add(self, node):
         """Générer le code pour l'addition"""
         # On appelle visit récursivement pour évaluer les opérandes
         left_fun = self.node_value_to_fun(node.children[0].value)
