@@ -521,7 +521,9 @@ class SemanticAnalyzer:
 
 
     def check_String(self, node: Node, region):
-        ident = node.children[0].value.split(": ")[1]
-        if self.get_node_type(node.children[1]) == str :
-            if self.tds[region].identifiants[ident].ligne_declaration != node.ligne :
-                self.errors.append(f"Error: ligne {node.ligne} Modification d'un objet immuable")
+        if node.children[0].value.startswith("Ident: "):
+            ident = node.children[0].value.split(": ")[1]
+            if self.get_node_type(node.children[1]) == str :
+                if self.tds[region].identifiants[ident].ligne_declaration != node.ligne :
+                    self.errors.append(f"Error: ligne {node.ligne} Modification d'un objet immuable")
+    
