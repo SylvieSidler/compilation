@@ -976,7 +976,7 @@ class Abstract :
                                (node.value == "Sub" and current.value == "Add") or
                                (node.value == "Mult" and current.value in ["Mult", "Div", "Modulo"]) or
                                (node.value == "Div" and current.value in ["Mult", "Div", "Modulo"]) or
-                               (node.value == "Modulto" and current.value in ["Mult", "Div", "Modulo"])):
+                               (node.value == "Modulo" and current.value in ["Mult", "Div", "Modulo"])):
                 if len(current.children) == 2:
                     nodes_chain.append(current.children[0])
                     nodes_chain_name.append(current.value)
