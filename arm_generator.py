@@ -275,7 +275,12 @@ class ARMGenerator:
         reg_val = fun(node.children[1])
         
         # On récupère l'id de la variable à affecter
-        var = int(node.children[0].value.split(": ")[1])
+        if "list_element" in node.children[0].value:
+            var = int(node.children[0].children[0].value.split(": ")[1])
+            nb_elt = int(node.children[0].children[1].children[0].value.split(": ")[1])
+        else:
+            var = int(node.children[0].value.split(": ")[1])
+            nb_elt = None
         
         # On s'alloue un registre libre
         reg_var = self.allocate_register()
@@ -343,10 +348,13 @@ class ARMGenerator:
                 if fun == self.current_function:
                     # On génère le code d'affectation
                     code += f"ADR R{reg_var}, VAR{var}\n" # Charger l'adresse de la variable
-                    code += f"STR R{reg_val}, [R{reg_var}]\n" # Stocker la valeur dans la variable
+                    if nb_elt is not None and nb_elt >= 1:
+                        code += f"STR R{reg_val}, [R{reg_var}, #{4*nb_elt}]\n"
+                    else:
+                        code += f"STR R{reg_val}, [R{reg_var}]\n" # Stocker la valeur dans la variable
                     self.code_res[i][1] = code
                 
-                if fun == "vars":
+                if nb_elt is None and fun == "vars":
                     code += f"VAR{var} DCD 0\n"
                     self.code_res[i][1] = code
                     
