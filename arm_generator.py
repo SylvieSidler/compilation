@@ -61,6 +61,7 @@ class ARMGenerator:
         pass
 
     # ====== Divya : OPÉRATIONS ARITHMÉTIQUES ======    def visit_Add(self, node):
+    def visit_Add(self, node):
         """Générer le code pour l'addition"""
         print(f"DEBUG - Processing Add node:")
         print(f"Left operand: {node.children[0].value}")
