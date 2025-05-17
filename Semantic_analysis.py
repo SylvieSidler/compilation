@@ -248,6 +248,7 @@ class SemanticAnalyzer:
             
         left_id = left_node.value.split(": ")[1]
         var_name = self.lexique[int(left_id)]
+        left_type = self.get_node_type(left_node)
 
         # Case 1: Direct list assignment [1,2,3]
         if right_node.value.startswith("List"):
@@ -259,23 +260,32 @@ class SemanticAnalyzer:
                         f"Error ligne {node.ligne}: Modification interdite de la taille de la liste '{var_name}'"
                     )
         
-        # Case 2: Operations on lists
+        # Case 2: Operations with potential list involvement
         elif right_node.value in ["Add", "Sub", "Mult", "Div", "Modulo"]:
-            if right_node.value != "Add":
-                # Only + is allowed on lists
-                self.errors.append(
-                    f"Error ligne {node.ligne}: L'opération '{right_node.value}' n'est pas définie pour les listes"
-                )
-                return
-                
-            # For Add operation, check if we're modifying an existing list
             left_operand = right_node.children[0]
-            if left_operand.value.startswith("Ident: "):
-                op_id = left_operand.value.split(": ")[1]
-                if op_id == left_id:  # x = x + ...
+            right_operand = right_node.children[1]
+            left_op_type = self.get_node_type(left_operand)
+            right_op_type = self.get_node_type(right_operand)
+            
+            # Check if either operand is a list
+            is_list_operation = (isinstance(left_op_type, ListType) or left_op_type == list or 
+                               isinstance(right_op_type, ListType) or right_op_type == list)
+            
+            if is_list_operation:
+                if right_node.value != "Add":
+                    # Only + is allowed on lists
                     self.errors.append(
-                        f"Error ligne {node.ligne}: Impossible de modifier la taille de la liste '{var_name}' par concaténation"
+                        f"Error ligne {node.ligne}: L'opération '{right_node.value}' n'est pas définie pour les listes"
                     )
+                    return
+                
+                # For Add operation, check if we're modifying an existing list
+                if left_operand.value.startswith("Ident: "):
+                    op_id = left_operand.value.split(": ")[1]
+                    if op_id == left_id:  # x = x + ...
+                        self.errors.append(
+                            f"Error ligne {node.ligne}: Impossible de modifier la taille de la liste '{var_name}' par concaténation"
+                        )
 # ------------------------------- FIN Contrôles sémantiques de Divya -------------------------------
 
     def check_variable_declaration(self, node: Node, var_name, parent_node: Node):
@@ -515,5 +525,3 @@ class SemanticAnalyzer:
         if self.get_node_type(node.children[1]) == str :
             if self.tds[region].identifiants[ident].ligne_declaration != node.ligne :
                 self.errors.append(f"Error: ligne {node.ligne} Modification d'un objet immuable")
-
-

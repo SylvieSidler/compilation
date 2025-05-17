@@ -6,9 +6,9 @@ test_var: .word 42
 
 main:
 MOV r14,r15
-BL test
+BL test_arithmetic
 
-test:
+test_arithmetic:
 STMFD r13!,{r11,LR}
 MOV r11,r13
 STMFD SP!,{r4-r7}
