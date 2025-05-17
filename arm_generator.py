@@ -19,6 +19,8 @@ class ARMGenerator:
         self.registers = [False for i in range(13)]
         # False quand le registre est libre, True quand il est utilisé
         # index 0 pour r0, 1 pour r1, etc.
+        # /!\ UTILISER LES FONCTIONS ALLOUER ET LIBÉRER REGISTRE TOUT EN BAS DE CE FICHIER
+        
         # Registres spéciaux:
         # r13 (sp): Stack pointer (pointeur de pile)
         # r14 (lr): Link register (adresse de retour)
@@ -247,30 +249,41 @@ class ARMGenerator:
         pass
 
     # ====== FONCTIONS UTILITAIRES (PARTAGÉES) ======
-    def get_new_label(self):
-        """Générer une nouvelle étiquette unique"""
-        self.label_counter += 1
-        return f'.L{self.label_counter}'
+    # def get_new_label(self):
+    #     """Générer une nouvelle étiquette unique"""
+    #     self.label_counter += 1
+    #     return f'.L{self.label_counter}'
 
     def allocate_register(self):
-        """Obtenir un registre libre"""
-        for reg in self.general_registers:
-            if reg not in self.used_registers:
-                self.used_registers.add(reg)
-                return reg
-        raise Exception("Plus de registres disponibles")
+        """Allouer un registre libre
+
+        Raises:
+            Exception: Aucun registre libre disponible
+
+        Returns:
+            int: le numéro du registre alloué
+        """
+        for i in range(len(self.registers)):
+            if not self.registers[i]:
+                self.registers[i] = True
+                return i
+        raise Exception("Aucun registre libre disponible")
 
     def free_register(self, reg):
-        """Libérer un registre"""
-        if reg in self.used_registers:
-            self.used_registers.remove(reg)
+        """Libérer un registre
 
-    def visit(self, node):
-        """Pattern visiteur pour parcourir l'AST"""
-        method_name = f'visit_{node.value}'
-        visitor = getattr(self, method_name, self.generic_visit)
-        return visitor(node)
+        Args:
+            reg (int): le numéro du registre à libérer
+        """
+        self.registers[reg] = False
+        
 
-    def generic_visit(self, node):
-        """Méthode générique pour les nœuds sans visiteur spécifique"""
-        pass
+    # def visit(self, node):
+    #     """Pattern visiteur pour parcourir l'AST"""
+    #     method_name = f'visit_{node.value}'
+    #     visitor = getattr(self, method_name, self.generic_visit)
+    #     return visitor(node)
+
+    # def generic_visit(self, node):
+    #     """Méthode générique pour les nœuds sans visiteur spécifique"""
+    #     pass
