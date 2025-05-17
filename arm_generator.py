@@ -60,26 +60,204 @@ class ARMGenerator:
         """doit envoyer sur la bonne fonction pour chaque statement"""
         pass
 
-    # ====== Divya : OPÉRATIONS ARITHMÉTIQUES ======
-    def visit_Add(self, node):
+    # ====== Divya : OPÉRATIONS ARITHMÉTIQUES ======    def visit_Add(self, node):
         """Générer le code pour l'addition"""
-        pass
+        print(f"DEBUG - Processing Add node:")
+        print(f"Left operand: {node.children[0].value}")
+        print(f"Right operand: {node.children[1].value}")
+        
+        # Process left operand
+        if node.children[0].value == "Integer":
+            value = int(node.children[0].children[0].value.split(": ")[1])
+            self.code_section[self.current_function].extend([
+                f"    mov r4, #{value}",
+                "    str r4, [sp]"
+            ])
+        else:
+            self.visit(node.children[0])
+            self.code_section[self.current_function].append("    ldr r4, [sp]")
+            
+        # Process right operand
+        if node.children[1].value == "Integer":
+            value = int(node.children[1].children[0].value.split(": ")[1])
+            self.code_section[self.current_function].extend([
+                f"    mov r5, #{value}"
+            ])
+        else:
+            self.visit(node.children[1])
+            self.code_section[self.current_function].append("    ldr r5, [sp]")
+        
+        # Perform addition
+        self.code_section[self.current_function].extend([
+            "    add r0, r4, r5          @ Addition",
+            "    str r0, [sp]            @ Store result"
+        ])
 
     def visit_Sub(self, node):
         """Générer le code pour la soustraction"""
-        pass
+        print(f"DEBUG - Processing Sub node:")
+        print(f"Left operand: {node.children[0].value}")
+        print(f"Right operand: {node.children[1].value}")
+        
+        # Process left operand
+        if node.children[0].value == "Integer":
+            value = int(node.children[0].children[0].value.split(": ")[1])
+            self.code_section[self.current_function].extend([
+                f"    mov r4, #{value}",
+                "    str r4, [sp]"
+            ])
+        else:
+            self.visit(node.children[0])
+            self.code_section[self.current_function].append("    ldr r4, [sp]")
+            
+        # Process right operand
+        if node.children[1].value == "Integer":
+            value = int(node.children[1].children[0].value.split(": ")[1])
+            self.code_section[self.current_function].extend([
+                f"    mov r5, #{value}"
+            ])
+        else:
+            self.visit(node.children[1])
+            self.code_section[self.current_function].append("    ldr r5, [sp]")
+        
+        # Perform subtraction
+        self.code_section[self.current_function].extend([
+            "    sub r0, r4, r5          @ Soustraction",
+            "    str r0, [sp]            @ Store result"
+        ])
 
     def visit_Mult(self, node):
         """Générer le code pour la multiplication"""
-        pass
+        print(f"DEBUG - Processing Mult node:")
+        print(f"Left operand: {node.children[0].value}")
+        print(f"Right operand: {node.children[1].value}")
+        
+        # Process left operand
+        if node.children[0].value == "Integer":
+            value = int(node.children[0].children[0].value.split(": ")[1])
+            self.code_section[self.current_function].extend([
+                f"    mov r4, #{value}",
+                "    str r4, [sp]"
+            ])
+        else:
+            self.visit(node.children[0])
+            self.code_section[self.current_function].append("    ldr r4, [sp]")
+            
+        # Process right operand
+        if node.children[1].value == "Integer":
+            value = int(node.children[1].children[0].value.split(": ")[1])
+            self.code_section[self.current_function].extend([
+                f"    mov r5, #{value}"
+            ])
+        else:
+            self.visit(node.children[1])
+            self.code_section[self.current_function].append("    ldr r5, [sp]")
+        
+        # Perform multiplication
+        self.code_section[self.current_function].extend([
+            "    mul r0, r4, r5          @ Multiplication",
+            "    str r0, [sp]            @ Store result"
+        ])
 
     def visit_Div(self, node):
         """Générer le code pour la division"""
-        pass
+        print(f"DEBUG - Processing Div node:")
+        print(f"Left operand: {node.children[0].value}")
+        print(f"Right operand: {node.children[1].value}")
+        
+        # Process left operand
+        if node.children[0].value == "Integer":
+            value = int(node.children[0].children[0].value.split(": ")[1])
+            self.code_section[self.current_function].extend([
+                f"    mov r4, #{value}",
+                "    str r4, [sp]"
+            ])
+        else:
+            self.visit(node.children[0])
+            self.code_section[self.current_function].append("    ldr r4, [sp]")
+            
+        # Process right operand
+        if node.children[1].value == "Integer":
+            value = int(node.children[1].children[0].value.split(": ")[1])
+            self.code_section[self.current_function].extend([
+                f"    mov r5, #{value}"
+            ])
+        else:
+            self.visit(node.children[1])
+            self.code_section[self.current_function].append("    ldr r5, [sp]")
+        
+        # Check for division by zero
+        label = f"div_error_{self.label_counter}"
+        self.label_counter += 1
+        self.code_section[self.current_function].extend([
+            "    cmp r5, #0              @ Vérifier division par zéro",
+            f"    beq {label}",
+            "    sdiv r0, r4, r5         @ Division",
+            "    str r0, [sp]            @ Store result",
+            f"    b {label}_end",
+            f"{label}:",
+            "    ldr r0, =div_error_msg  @ Message d'erreur",
+            "    bl println",
+            "    mov r7, #1              @ Exit code",
+            "    mov r0, #1",
+            "    svc #0",
+            f"{label}_end:"
+        ])
+        
+        # Add error message to data section
+        if 'div_error_msg' not in [line.split(':')[0] for line in self.data_section]:
+            self.data_section.append('div_error_msg: .asciz "Erreur: Division par zéro\\n"')
 
     def visit_Modulo(self, node):
         """Générer le code pour le modulo"""
-        pass
+        print(f"DEBUG - Processing Modulo node:")
+        print(f"Left operand: {node.children[0].value}")
+        print(f"Right operand: {node.children[1].value}")
+        
+        # Process left operand
+        if node.children[0].value == "Integer":
+            value = int(node.children[0].children[0].value.split(": ")[1])
+            self.code_section[self.current_function].extend([
+                f"    mov r4, #{value}",
+                "    str r4, [sp]"
+            ])
+        else:
+            self.visit(node.children[0])
+            self.code_section[self.current_function].append("    ldr r4, [sp]")
+            
+        # Process right operand
+        if node.children[1].value == "Integer":
+            value = int(node.children[1].children[0].value.split(": ")[1])
+            self.code_section[self.current_function].extend([
+                f"    mov r5, #{value}"
+            ])
+        else:
+            self.visit(node.children[1])
+            self.code_section[self.current_function].append("    ldr r5, [sp]")
+        
+        # Check for modulo by zero
+        label = f"mod_error_{self.label_counter}"
+        self.label_counter += 1
+        self.code_section[self.current_function].extend([
+            "    cmp r5, #0              @ Vérifier modulo par zéro",
+            f"    beq {label}",
+            "    sdiv r0, r4, r5         @ Division entière",
+            "    mul r3, r0, r5          @ Multiplier quotient par diviseur",
+            "    sub r0, r4, r3          @ Soustraire pour obtenir le reste",
+            "    str r0, [sp]            @ Store result",
+            f"    b {label}_end",
+            f"{label}:",
+            "    ldr r0, =mod_error_msg  @ Message d'erreur",
+            "    bl println",
+            "    mov r7, #1              @ Exit code",
+            "    mov r0, #1",
+            "    svc #0",
+            f"{label}_end:"
+        ])
+        
+        # Add error message to data section
+        if 'mod_error_msg' not in [line.split(':')[0] for line in self.data_section]:
+            self.data_section.append('mod_error_msg: .asciz "Erreur: Modulo par zéro\\n"')
 
     # ====== Lise : CONTRÔLE DE FLUX & COMPARAISONS ======
     def visit_If(self, node):
