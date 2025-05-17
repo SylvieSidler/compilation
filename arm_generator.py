@@ -1,47 +1,41 @@
 class ARMGenerator:
     def __init__(self, ast, symbol_table, lexique):
+        # Les variables qu'on file au constructeur
         self.ast = ast
         self.symbol_table = symbol_table
         self.lexique = lexique
-        self.text_section = [] #a voir
-        self.data_section = [] #a voir
+        
+        # Le code qu'il va falloit écrire dans le fichier
+        self.code_res = [("main", ""), ("vars", "")]
+        # Je pense le mieux c des tuples avec le nom de la fonction et le code
+        # Le code faut penser aux \n et normalement pas besoin de tabulations mais à vérifier
+        # Pour vars on met les instantiations de variables
+        # Faut penser à laisser main en premier et vars en dernier (ou pas ?)
+        
+        # La fonction actuelle
         self.current_function = "main"
-        self.label_counter = 0
-        self.code_section={"main":[]}
         
         # Registres ARM
-        self.general_registers = ['r4', 'r5', 'r6', 'r7', 'r8', 'r9', 'r10']  # Registres à usage général
-        self.parameter_registers = ['r0', 'r1', 'r2', 'r3']  # Registres pour passage de paramètres
+        self.registers = [False for i in range(13)]
+        # False quand le registre est libre, True quand il est utilisé
+        # index 0 pour r0, 1 pour r1, etc.
         # Registres spéciaux:
-        # r11 (fp): Frame pointer (pointeur de base de la pile)
-        # r12 (ip): Registre temporaire intra-procédure
         # r13 (sp): Stack pointer (pointeur de pile)
         # r14 (lr): Link register (adresse de retour)
         # r15 (pc): Program counter (compteur ordinal)
-        
-        self.used_registers = set()
 
     def generate(self):
         """Point d'entrée principal pour la génération de code"""
-        # Test content - just to verify pipeline
-        self.data_section.append("test_var: .word 42")
-        self.text_section.extend([
-            ".global main"
-        ])
         self.visit_Root(self.ast)
-        # le code sera écrit dans self.code_section (qui est un dico avec pour clés les différents labels et pour valeurs les lsites d'insstructions du label)
         self._write_to_file('output.s')
         
     def _write_to_file(self, filename):
         """Écrire l'assembleur généré dans un fichier"""
         with open(filename, 'w') as f:
-            f.write('.data\n')
-            f.write('\n'.join(self.data_section))
-            f.write('\n\n.text\n')
-            f.write('\n'.join(self.text_section))
-            for func in self.code_section:
-                f.write(f'\n\n{func}:\n')
-                f.write('\n'.join(self.code_section[func]))
+            for func, code in self.code_res:
+                f.write(f"{func.capitalize()}\n")
+                f.write(code)
+                f.write("\n")
     
     def visit_Root(self,node):
         for n in node.children:
