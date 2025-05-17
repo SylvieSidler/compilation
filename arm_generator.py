@@ -38,6 +38,7 @@ class ARMGenerator:
         
     def _write_to_file(self, filename):
         """Écrire l'assembleur généré dans un fichier"""
+        print(f"Registers (faut tout à False sinon c'est une fuite) : {self.registers}")
         with open(filename, 'w') as f:
             for func, code in self.code_res:
                 if func != "vars":
@@ -70,6 +71,7 @@ class ARMGenerator:
         left_fun = self.node_value_to_fun(node.children[0].value)
         right_fun = self.node_value_to_fun(node.children[1].value)
         
+        # On récupère les registres contenant les valeurs des opérandes
         left = left_fun(node.children[0])
         right = right_fun(node.children[1])
         
@@ -275,33 +277,77 @@ class ARMGenerator:
         reg_val = fun(node.children[1])
         
         # On récupère l'id de la variable à affecter
-        if "list_element" in node.children[0].value:
-            var = int(node.children[0].children[0].value.split(": ")[1])
-            nb_elt = int(node.children[0].children[1].children[0].value.split(": ")[1])
+        if "list_element" in node.children[0].value:           
+            index_list = []
+            for i, child in enumerate(node.children[0].children):
+                if i == 0:
+                    var = int(child.value.split(": ")[1])
+                else:
+                    index_list.append(int(child.children[0].value.split(": ")[1]))
         else:
             var = int(node.children[0].value.split(": ")[1])
-            nb_elt = None
+            index_list = None
         
         # On s'alloue un registre libre
         reg_var = self.allocate_register()
         
-        if type(reg_val) == str and "STRING" in reg_val:
+        # if type(reg_val) == str and "STRING" in reg_val:
+        #     for i, (fun, code) in enumerate(self.code_res):
+        #         if fun == "vars":
+        #             # On génère le code d'affectation
+        #             # Pas besoin de réaffecter les valeurs de la string
+        #             # On peut juste faire un alias
+        #             code += f"VAR{var} EQU {reg_val}\n"
+        #             self.code_res[i][1] = code
+                    
+                    
+        if type(reg_val) == str:
+            if "LIST" in reg_val:
+                is_list = True
+            else:
+                is_list = False
             for i, (fun, code) in enumerate(self.code_res):
-                if fun == "vars":
-                    # On génère le code d'affectation
-                    # Pas besoin de réaffecter les valeurs de la string
-                    # On peut juste faire un alias
-                    code += f"VAR{var} EQU {reg_val}\n"
-                    self.code_res[i][1] = code
-        elif type(reg_val) == str and "LIST" in reg_val:
-            for i, (fun, code) in enumerate(self.code_res):
-                if fun == "vars":
-                    # On génère le code d'affectation
-                    # Pas besoin de réaffecter les valeurs de la liste
-                    # On peut juste faire un alias
-                    code += f"VAR{var} EQU {reg_val}\n"
-                    code += f"VAR{var}LEN EQU {reg_val}LEN\n"
-                    self.code_res[i][1] = code
+                if index_list is None :
+                    if fun == "vars":
+                        # On génère le code d'affectation
+                        # Pas besoin de réaffecter les valeurs de la liste
+                        # On peut juste faire un alias
+                        code += f"VAR{var} EQU {reg_val}\n"
+                        if is_list:
+                            code += f"VAR{var}LEN EQU {reg_val}LEN\n"
+                        self.code_res[i][1] = code
+                elif len(index_list) == 1:
+                    if fun == self.current_function:
+                        reg_temp = self.allocate_register()
+                        code += f"ADR R{reg_var}, VAR{var}\n" # Charger l'adresse de la variable
+                        code += f"ADR R{reg_temp}, {reg_val}\n" # Charger l'adresse de la nouvelle sous liste
+                        if index_list[0] == 0:
+                            code += f"STR R{reg_temp}, [R{reg_var}]\n"
+                        else:
+                            code += f"STR R{reg_temp}, [R{reg_var}, #{index_list[-1]*4}]\n"
+                        self.free_register(reg_temp) # Libérer le registre temporaire
+                        self.code_res[i][1] = code
+                else:
+                    if fun == self.current_function:
+                        reg_temp = self.allocate_register()
+                        reg_temp_val = self.allocate_register()
+                        code += f"ADR R{reg_var}, VAR{var}\n" # Charger l'adresse de la variable
+                        code += f"ADR R{reg_temp_val}, {reg_val}\n" # Charger l'adresse de la nouvelle sous liste
+                        for index in index_list[:-1]:
+                            # Pour chaque niveau on récupère l'adresse de la bonne sous liste
+                            if index == 0:
+                                code += f"LDR R{reg_temp}, [R{reg_var}]\n"
+                            else:
+                                code += f"LDR R{reg_temp}, [R{reg_var}, #{index*4}]\n"
+                        # On stocke la valeur au bon index
+                        if index_list[-1] == 0:
+                            code += f"STR R{reg_temp_val}, [R{reg_temp}]\n"
+                        else:
+                            code += f"STR R{reg_temp_val}, [R{reg_temp}, #{index_list[-1]*4}]\n"
+                        self.free_register(reg_temp) # Libérer le registre temporaire
+                        self.free_register(reg_temp_val) # Libérer le registre temporaire
+                        self.code_res[i][1] = code
+                    
                     
             # CA C UN CODE POUR DUPPLIQUER UNE LISTE QUI SERT PAS
             # MAIS IL EST SI BEAU QUE JE LE LAISSE
@@ -347,19 +393,54 @@ class ARMGenerator:
             for i, (fun, code) in enumerate(self.code_res):
                 if fun == self.current_function:
                     # On génère le code d'affectation
-                    code += f"ADR R{reg_var}, VAR{var}\n" # Charger l'adresse de la variable
-                    if nb_elt is not None and nb_elt >= 1:
-                        code += f"STR R{reg_val}, [R{reg_var}, #{4*nb_elt}]\n"
-                    else:
+                    
+                    # code += f"ADR R{reg_var}, VAR{var}\n" # Charger l'adresse de la variable
+                    # if nb_elt is not None and nb_elt >= 1:
+                    #     code += f"STR R{reg_val}, [R{reg_var}, #{4*nb_elt}]\n"
+                    # else:
+                    #     code += f"STR R{reg_val}, [R{reg_var}]\n" # Stocker la valeur dans la variable
+                    
+                    # Dans ce cas là on modifie une valeur pas dans une liste donc facile
+                    if index_list is None:
                         code += f"STR R{reg_val}, [R{reg_var}]\n" # Stocker la valeur dans la variable
+                        
+                        
+                    # Si c'est juste l'index direct d'une liste ça passe
+                    elif len(index_list) == 1:
+                        code += f"ADR R{reg_var}, VAR{var}\n"
+                        if index_list[0] == 0:
+                            code += f"STR R{reg_val}, [R{reg_var}]\n"
+                        else:
+                            code += f"STR R{reg_val}, [R{reg_var}, #{index_list[-1]*4}]\n"
+                            
+                            
+                    # Et là un code infernal pour gérer les listes de listes de listes de listes de listes ....
+                    else:
+                        code += f"ADR R{reg_var}, VAR{var}\n" # Charger l'adresse de la variable
+                        reg_temp = self.allocate_register() # Registre temporaire pour stocker les sous listes
+                        for index in index_list[:-1]:
+                            # Pour chaque niveau on récupère l'adresse de la bonne sous liste
+                            if index == 0:
+                                code += f"LDR R{reg_temp}, [R{reg_var}]\n"
+                            else:
+                                code += f"LDR R{reg_temp}, [R{reg_var}, #{index*4}]\n"
+                        # On stocke la valeur au bon index
+                        if index_list[-1] == 0:
+                            code += f"STR R{reg_val}, [R{reg_temp}]\n"
+                        else:
+                            code += f"STR R{reg_val}, [R{reg_temp}, #{index_list[-1]*4}]\n"
+                        self.free_register(reg_temp) # Libérer le registre temporaire
+                        
+                        
+                    # On ajoute tout ça au code
                     self.code_res[i][1] = code
                 
-                if nb_elt is None and fun == "vars":
+                if index_list is None and fun == "vars":
                     code += f"VAR{var} DCD 0\n"
                     self.code_res[i][1] = code
                     
-            self.free_register(reg_var)
             self.free_register(reg_val)
+        self.free_register(reg_var)
 
     def visit_List(self, node):
         """Générer le code pour les opérations sur les listes"""
@@ -376,7 +457,7 @@ class ARMGenerator:
         for i, child in enumerate(node.children):
             fun = self.node_value_to_fun(child.value)
             reg = fun(child)
-            if type(reg) == str and "LIST" in reg:
+            if type(reg) == str:
                 # FAUT CHANGER LA VALEUR DU DCD
                 dcd_val += f"{reg}, "
             else:
@@ -390,6 +471,7 @@ class ARMGenerator:
                         else:
                             code += f"STR R{reg}, [R{reg_list}, #{i*4}]\n"
                         self.code_res[j][1] = code
+                self.free_register(reg)
               
         for i, (fun, code) in enumerate(self.code_res):          
             if fun == "vars":
