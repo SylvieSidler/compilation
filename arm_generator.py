@@ -6,14 +6,15 @@ class ARMGenerator:
         self.lexique = lexique
         
         # Le code qu'il va falloit écrire dans le fichier
-        self.code_res = [("main", ""), ("vars", "")]
+        self.code_res = [["main", ""], ["vars", ""]]
         # Je pense le mieux c des tuples avec le nom de la fonction et le code
         # Le code faut penser aux \n et normalement pas besoin de tabulations mais à vérifier
-        # Pour vars on met les instantiations de variables
+        # Pour vars on met les instantiations de variables, avec VAR0 pour la variable 0 du lexique, VAR1 pour la 1, etc.
         # Faut penser à laisser main en premier et vars en dernier (ou pas ?)
         
         # La fonction actuelle
         self.current_function = "main"
+        # Faut que ça correspond à la valeur dans self.code_res
         
         # Registres ARM
         self.registers = [False for i in range(13)]
@@ -25,6 +26,10 @@ class ARMGenerator:
         # r13 (sp): Stack pointer (pointeur de pile)
         # r14 (lr): Link register (adresse de retour)
         # r15 (pc): Program counter (compteur ordinal)
+        
+        # Compteurs en tout genre
+        self.list_counter = 0
+        self.string_counter = 0
 
     def generate(self):
         """Point d'entrée principal pour la génération de code"""
@@ -35,7 +40,8 @@ class ARMGenerator:
         """Écrire l'assembleur généré dans un fichier"""
         with open(filename, 'w') as f:
             for func, code in self.code_res:
-                f.write(f"{func.capitalize()}\n")
+                if func != "vars":
+                    f.write(f"{func}\n")
                 f.write(code)
                 f.write("\n")
     
@@ -52,43 +58,36 @@ class ARMGenerator:
                         self.visit_Call(child)
         return
     
-    def visit_statement(self,node):
+    def visit_statement(self, node):
         """doit envoyer sur la bonne fonction pour chaque statement"""
-        pass
+        fun = self.node_value_to_fun(node.value)
+        fun(node)
 
     # ====== Divya : OPÉRATIONS ARITHMÉTIQUES ======    def visit_Add(self, node):
     def visit_Add(self, node):
         """Générer le code pour l'addition"""
-        print(f"DEBUG - Processing Add node:")
-        print(f"Left operand: {node.children[0].value}")
-        print(f"Right operand: {node.children[1].value}")
+        # On appelle visit récursivement pour évaluer les opérandes
+        left_fun = self.node_value_to_fun(node.children[0].value)
+        right_fun = self.node_value_to_fun(node.children[1].value)
         
-        # Process left operand
-        if node.children[0].value == "Integer":
-            value = int(node.children[0].children[0].value.split(": ")[1])
-            self.code_section[self.current_function].extend([
-                f"    mov r4, #{value}",
-                "    str r4, [sp]"
-            ])
-        else:
-            self.visit(node.children[0])
-            self.code_section[self.current_function].append("    ldr r4, [sp]")
-            
-        # Process right operand
-        if node.children[1].value == "Integer":
-            value = int(node.children[1].children[0].value.split(": ")[1])
-            self.code_section[self.current_function].extend([
-                f"    mov r5, #{value}"
-            ])
-        else:
-            self.visit(node.children[1])
-            self.code_section[self.current_function].append("    ldr r5, [sp]")
+        left = left_fun(node.children[0])
+        right = right_fun(node.children[1])
         
-        # Perform addition
-        self.code_section[self.current_function].extend([
-            "    add r0, r4, r5          @ Addition",
-            "    str r0, [sp]            @ Store result"
-        ])
+        # On s'alloue un registre libre
+        reg_result = self.allocate_register()
+        
+        # On génère le code d'addition
+        for i, (fun, code) in enumerate(self.code_res):
+            if fun == self.current_function:
+                # On génère le code d'addition
+                code += f"ADD R{reg_result}, R{left}, R{right}\n"
+                self.code_res[i][1] = code
+                
+        # On libère les registres utilisés
+        self.free_register(left)
+        self.free_register(right)
+        
+        return reg_result
 
     def visit_Sub(self, node):
         """Générer le code pour la soustraction"""
@@ -272,9 +271,17 @@ class ARMGenerator:
     def visit_GT(self, node):
         """Générer le code pour la comparaison 'plus grand que'"""
         pass
+    
+    def visit_GTE(self, node):
+        """Générer le code pour la comparaison 'plus grand que ou égal'"""
+        pass
 
     def visit_LT(self, node):
         """Générer le code pour la comparaison 'plus petit que'"""
+        pass
+    
+    def visit_LTE(self, node):
+        """Générer le code pour la comparaison 'plus petit que ou égal'"""
         pass
 
     # ====== Sylvie : BOUCLES & OPÉRATIONS BOOLÉENNES ======
@@ -413,20 +420,206 @@ class ARMGenerator:
     # ====== Victor Hugo : VARIABLES & GESTION MÉMOIRE ======
     def visit_set(self, node):
         """Générer le code pour l'affectation de variables"""
-        pass
+        # On appelle visit récursivement pour évaluer la valeur à affecter
+        fun = self.node_value_to_fun(node.children[1].value)
+        reg_val = fun(node.children[1])
+        
+        # On récupère l'id de la variable à affecter
+        var = int(node.children[0].value.split(": ")[1])
+        
+        # On s'alloue un registre libre
+        reg_var = self.allocate_register()
+        
+        if type(reg_val) == str and "STRING" in reg_val:
+            for i, (fun, code) in enumerate(self.code_res):
+                if fun == "vars":
+                    # On génère le code d'affectation
+                    # Pas besoin de réaffecter les valeurs de la string
+                    # On peut juste faire un alias
+                    code += f"VAR{var} EQU {reg_val}\n"
+                    self.code_res[i][1] = code
+        elif type(reg_val) == str and "LIST" in reg_val:
+            for i, (fun, code) in enumerate(self.code_res):
+                if fun == "vars":
+                    # On génère le code d'affectation
+                    # Pas besoin de réaffecter les valeurs de la liste
+                    # On peut juste faire un alias
+                    code += f"VAR{var} EQU {reg_val}\n"
+                    code += f"VAR{var}LEN EQU {reg_val}LEN\n"
+                    self.code_res[i][1] = code
+                    
+            # CA C UN CODE POUR DUPPLIQUER UNE LISTE QUI SERT PAS
+            # MAIS IL EST SI BEAU QUE JE LE LAISSE
+            # nb_list = int(reg_val.split("LIST")[1].split("_")[0])
+            # length_list = int(reg_val.split("LIST")[1].split("_")[1])
+            # reg_val = self.allocate_register()
+            # reg_len = self.allocate_register()
+            # reg_counter = self.allocate_register()
+            # reg_index = self.allocate_register()
+            # reg_temp = self.allocate_register()
+            
+            # for i, (fun, code) in enumerate(self.code_res):
+            #     if fun == self.current_function:
+            #         # On génère le code d'affectation
+            #         code += f"ADR R{reg_var}, VAR{var}\n" # Charger l'adresse de la variable
+            #         code += f"ADR R{reg_val}, LIST{nb_list}\n" # Charger l'adresse de la liste
+            #         code += f"ADR R{reg_len}, LIST{nb_list}LEN\n" # Charger la longueur de la liste
+            #         code += f"LDR R{reg_len}, [R{reg_len}]\n" # Charger la longueur de la liste
+            #         code += f"MOV R{reg_counter}, #0\n" # Initialiser le compteur à 0
+            #         code += f"COPY_LOOP_{nb_list}\n" # Début de la boucle
+            #         code += f"CMP R{reg_counter}, R{reg_len}\n" # Comparer le compteur à la longueur de la liste
+            #         code += f"BEQ END_COPY_LOOP_{nb_list}\n" # Si l'index == longueur, sortir de la boucle
+            #         code += f"LSL R{reg_index}, R{reg_counter}, #2\n" # Multiplier le compteur par 4 (taille d'un entier)
+            #         code += f"LDR R{reg_temp}, [R{reg_val}, R{reg_index}]\n" # Charger la valeur de la liste dans un registre temporaire
+            #         code += f"STR R{reg_temp}, [R{reg_var}, R{reg_index}]\n" # Stocker la valeur dans la variable
+            #         code += f"ADD R{reg_counter}, R{reg_counter}, #1\n" # Incrémenter le compteur
+            #         code += f"B COPY_LOOP_{nb_list}\n" # Retourner au début de la boucle
+            #         code += f"END_COPY_LOOP_{nb_list}\n" # Fin de la boucle
+            #         self.code_res[i][1] = code
+            #     if fun == "vars":
+            #         code += f"VAR{var} DCD {"0, "*(length_list-1)} 0\n"
+            #         code += f"VAR{var}LEN DCD {length_list}\n"
+            #         self.code_res[i][1] = code
+            # self.free_register(reg_var)
+            # self.free_register(reg_val)
+            # self.free_register(reg_len)
+            # self.free_register(reg_counter)
+            # self.free_register(reg_index)
+            # self.free_register(reg_temp)
+            
+        else:
+            # On génère le code d'affectation
+            for i, (fun, code) in enumerate(self.code_res):
+                if fun == self.current_function:
+                    # On génère le code d'affectation
+                    code += f"ADR R{reg_var}, VAR{var}\n" # Charger l'adresse de la variable
+                    code += f"STR R{reg_val}, [R{reg_var}]\n" # Stocker la valeur dans la variable
+                    self.code_res[i][1] = code
+                
+                if fun == "vars":
+                    code += f"VAR{var} DCD 0\n"
+                    self.code_res[i][1] = code
+                    
+            self.free_register(reg_var)
+            self.free_register(reg_val)
 
     def visit_List(self, node):
         """Générer le code pour les opérations sur les listes"""
-        pass
-
+        # On prend une valeur pour la liste
+        num_list = self.list_counter
+        self.list_counter += 1
+        
+        # On alloue un registre libre pour stocker la liste
+        reg_list = self.allocate_register()
+        
+        # On garde en mémoire la valeur à mettre dans le DCD de la liste
+        dcd_val = ""
+        
+        for i, child in enumerate(node.children):
+            fun = self.node_value_to_fun(child.value)
+            reg = fun(child)
+            if type(reg) == str and "LIST" in reg:
+                # FAUT CHANGER LA VALEUR DU DCD
+                dcd_val += f"{reg}, "
+            else:
+                dcd_val += f"0, "
+                for j, (fun, code) in enumerate(self.code_res):
+                    if fun == self.current_function:
+                        # On génère le code d'affectation
+                        if i==0:
+                            code += f"ADR R{reg_list}, LIST{num_list}\n" # Charger l'adresse de la liste
+                            code += f"STR R{reg}, [R{reg_list}]\n"
+                        else:
+                            code += f"STR R{reg}, [R{reg_list}, #{i*4}]\n"
+                        self.code_res[j][1] = code
+              
+        for i, (fun, code) in enumerate(self.code_res):          
+            if fun == "vars":
+                code += f"LIST{num_list} DCD {dcd_val[:-2]}\n"
+                code += f"LIST{num_list}LEN DCD {len(node.children)}\n"
+                self.code_res[i][1] = code
+        
+        # On libère le registre utilisé pour la liste
+        self.free_register(reg_list)
+        
+        # On renvoie une valeur speciale pour indiquer que c'est une liste
+        return f"LIST{num_list}"
+        # On peut potentiellement renvoyer la longueur si besoin
+        # mais ça va faire de la merde dans les fonctions qui apppellent déjà cette fonction
+        # /!\ c'est plus chiant de gérer les listes que les variables simples
+        # PAS BESOIN DE FAIRE DE COPIE DE CETTE LISTE, ON PEUT JUSTE FAIRE UN ALIAS AVEC EQU
+        
+        
+        
     def visit_String(self, node):
         """Gérer les constantes string"""
-        pass
+        # On récupère la valeur string à partir du nœud
+        str_val = self.lexique[int(node.children[0].value.split(": ")[1])][1:-1] # faut retirer les guillemets
+                
+        # Ajoute le null-terminator
+        b = bytearray(str_val.encode("ascii") + b'\x00')
+        
+        # Complète à un multiple de 4
+        while len(b) % 4 != 0:
+            b.append(0)
+        
+        # Regroupe par blocs de 4 octets
+        dcd_values = []
+        for i in range(0, len(b), 4):
+            word = b[i:i+4]
+            # Little-endian: le 1er octet est le LSB
+            value = int.from_bytes(word, byteorder='little')
+            dcd_values.append(f"0x{value:08X}")
+        
+        # On écrit le code
+        num_string = self.string_counter
+        self.string_counter += 1
+        for i, (fun, code) in enumerate(self.code_res):
+            if fun == "vars":
+                code += f"STRING{num_string} DCD " + ", ".join(dcd_values) + "\n"
+                self.code_res[i][1] = code
+        
+        # On renvoie une valeur spéciale pour indiquer que c'est une chaîne
+        return f"STRING{num_string}"
+        
 
     def visit_Integer(self, node):
         """Gérer les constantes entières"""
-        pass
-
+        # On récupère la valeur entière à partir du nœud
+        int_val = node.children[0].value.split(": ")[1]
+        # On alloue un registre libre pour stocker la valeur entière
+        reg_val = self.allocate_register()
+        
+        # On ajoute le code
+        for i, (fun, code) in enumerate(self.code_res):
+            if fun == self.current_function:
+                # Charger la valeur entière dans le registre
+                code += f"MOV R{reg_val}, #{int_val}\n"
+                self.code_res[i][1] = code
+                
+        # On renvoie le registre contenant la valeur entière
+        return reg_val
+    
+    def visit_Ident(self, node):
+        """Gérer les ident"""
+        # On alloue un registre libre pour stocker la valeur de l'ident
+        reg_val = self.allocate_register()
+        
+        # On récupère l'id de la variable à partir du nœud
+        var = int(node.value.split(": ")[1])
+        
+        # On charge en mémoire la valeur de la variable
+        for i, (fun, code) in enumerate(self.code_res):
+            if fun == self.current_function:
+                # Charger l'adresse de la variable
+                code += f"ADR R{reg_val}, VAR{var}\n"
+                # Charger la valeur de la variable dans le registre
+                code += f"LDR R{reg_val}, [R{reg_val}]\n"
+                self.code_res[i][1] = code
+        
+        # On renvoie le registre contenant la valeur de l'ident
+        return reg_val
+        
     # ====== FONCTIONS UTILITAIRES (PARTAGÉES) ======
     # def get_new_label(self):
     #     """Générer une nouvelle étiquette unique"""
@@ -466,3 +659,38 @@ class ARMGenerator:
     # def generic_visit(self, node):
     #     """Méthode générique pour les nœuds sans visiteur spécifique"""
     #     pass
+    
+    def node_value_to_fun(self, v):
+        """Convertit la valeur d'un nœud en fonction"""
+        # A VERIFIER LES CLEFS DU DICO
+        fun_map = {
+            "Add": self.visit_Add,
+            "Sub": self.visit_Sub,
+            "Mult": self.visit_Mult,
+            "Div": self.visit_Div,
+            "Modulo": self.visit_Modulo,
+            "If": self.visit_If,
+            "Equal": self.visit_Equal,
+            "Not Equal": self.visit_Not_Equal,
+            "GT": self.visit_GT,
+            "GTE": self.visit_GTE,
+            "LT": self.visit_LT,
+            "LTE": self.visit_LTE,
+            "For": self.visit_For,
+            "And": self.visit_And,
+            "Or": self.visit_Or,
+            "Not": self.visit_Not,
+            "def": self.visit_def,
+            "Call": self.visit_Call,
+            "return": self.visit_return,
+            "Parameters": self.visit_Parameters,
+            "set": self.visit_set,
+            "Integer": self.visit_Integer,
+            "String": self.visit_String,
+            "List": self.visit_List,
+            "Ident": self.visit_Ident,
+        }
+        for key, value in fun_map.items():
+            if key in v:
+                return value
+        raise Exception(f"Fonction non reconnue : {v}")
