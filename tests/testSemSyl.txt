@@ -1,0 +1,10 @@
+def f():
+    return 1
+x = [1,2,3,]
+x = []
+y = 2
+y = f()
+for a in ["1","2","3",] : 
+    y = a
+    x = f()
+    print(y)
