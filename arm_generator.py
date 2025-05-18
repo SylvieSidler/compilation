@@ -27,9 +27,13 @@ class ARMGenerator:
         # r14 (lr): Link register (adresse de retour)
         # r15 (pc): Program counter (compteur ordinal)
         
-        # Compteurs en tout genre
+        # Longueurs de listes
+        self.lists_length = {}
+        
+        # Compteurs en tout genre, si vous vous servez de l'un d'eux, incrémentez-le après l'avoir utilisé
         self.list_counter = 0
         self.string_counter = 0
+        self.loop_counter = 0
 
     def generate(self):
         """Point d'entrée principal pour la génération de code"""
@@ -75,21 +79,91 @@ class ARMGenerator:
         left = left_fun(node.children[0])
         right = right_fun(node.children[1])
         
-        # On s'alloue un registre libre
-        reg_result = self.allocate_register()
-        
-        # On génère le code d'addition
-        for i, (fun, code) in enumerate(self.code_res):
-            if fun == self.current_function:
-                # On génère le code d'addition
-                code += f"ADD R{reg_result}, R{left}, R{right}\n"
-                self.code_res[i][1] = code
-                
-        # On libère les registres utilisés
-        self.free_register(left)
-        self.free_register(right)
-        
-        return reg_result
+        if type(left) == str: # BLOC POUR LES STRINGS ET LISTS
+            # ON PART DU PRINCIPE QUE C DEUX LISTS
+            # On s'alloue des registres libres
+            reg_list_to_copy = self.allocate_register()
+            reg_list_to_copy_len = self.allocate_register()
+            reg_result = self.allocate_register()
+            reg_counter = self.allocate_register()
+            reg_counter_bis = self.allocate_register()
+            reg_temp = self.allocate_register()
+            
+            # On prend des valeurs de boucle pour éviter les conflits
+            first_loop = self.loop_counter
+            self.loop_counter += 1
+            second_loop = self.loop_counter
+            self.loop_counter += 1
+            
+            num_result = self.list_counter # On prend un nouveau numéro de liste
+            self.list_counter += 1
+            res_length = self.lists_length[left] + self.lists_length[right] # On additionne les longueurs des deux listes
+            
+            for i, (fun, code) in enumerate(self.code_res):   
+                if fun == "vars":
+                    code += f"LIST{num_result} DCD " + "0, "*(res_length-1) + "0\n" # Initialiser la liste résultat
+                    code += f"LIST{num_result}LEN DCD {res_length}\n" # Initialiser la longueur de la liste résultat
+                    self.code_res[i][1] = code
+                                     
+                if fun == self.current_function:
+                    code += f"ADR R{reg_list_to_copy}, {left}\n" # Charger l'adresse de la liste gauche
+                    code += f"LDR R{reg_list_to_copy_len}, ={left}LEN\n"
+                    code += f"LDR R{reg_list_to_copy_len}, [R{reg_list_to_copy_len}]\n" # Charger la longueur de la liste gauche
+                    
+                    code += f"ADR R{reg_result}, LIST{num_result}\n" # Charger l'adresse de la liste résultat
+                    code += f"MOV R{reg_counter}, #0\n" # Initialiser le compteur à 0
+                    
+                    code += f"COPY_{left}_{num_result}_{first_loop}\n" # Début de la boucle pour copier la liste gauche
+                    code += f"CMP R{reg_counter}, R{reg_list_to_copy_len}\n" # Comparer le compteur à la longueur de la liste gauche
+                    code += f"BEQ COPY_{right}_{num_result}_{second_loop}\n" # Si le compteur == longueur, sortir de la boucle
+                    code += f"LDR R{reg_temp}, [R{reg_list_to_copy}, R{reg_counter}, LSL #2]\n" # Charger la valeur de la liste gauche dans un registre temporaire
+                    code += f"STR R{reg_temp}, [R{reg_result}, R{reg_counter}, LSL #2]\n" # Stocker la valeur dans la liste résultat
+                    code += f"ADD R{reg_counter}, R{reg_counter}, #1\n" # Incrémenter le compteur
+                    code += f"B COPY_{left}_{num_result}_{first_loop}\n" # Retourner au début de la boucle
+                    
+                    code += f"COPY_{right}_{num_result}_{second_loop}\n" # Initialisation de la boucle pour copier la liste droite
+                    code += f"ADR R{reg_list_to_copy}, {right}\n" # Charger l'adresse de la liste droite
+                    code += f"LDR R{reg_list_to_copy_len}, ={right}LEN\n"
+                    code += f"LDR R{reg_list_to_copy_len}, [R{reg_list_to_copy_len}]\n" # Charger la longueur de la liste droite
+                    code += f"MOV R{reg_counter_bis}, #0\n" # Initialiser le compteur bis à 0
+                    
+                    code += f"COPY_{right}_{num_result}_LOOP_{second_loop}\n" # Début de la boucle pour copier la liste droite
+                    code += f"CMP R{reg_counter_bis}, R{reg_list_to_copy_len}\n" # Comparer le compteur à la longueur de la liste droite
+                    code += f"BEQ END_COPY_{right}_{num_result}_{second_loop}\n" # Si le compteur == longueur, sortir de la boucle
+                    code += f"LDR R{reg_temp}, [R{reg_list_to_copy}, R{reg_counter_bis}, LSL #2]\n" # Charger la valeur de la liste droite dans un registre temporaire
+                    code += f"STR R{reg_temp}, [R{reg_result}, R{reg_counter}, LSL #2]\n" # Stocker la valeur dans la liste résultat
+                    code += f"ADD R{reg_counter}, R{reg_counter}, #1\n" # Incrémenter le compteur
+                    code += f"ADD R{reg_counter_bis}, R{reg_counter_bis}, #1\n" # Incrémenter le compteur bis
+                    code += f"B COPY_{right}_{num_result}_LOOP_{second_loop}\n" # Retourner au début de la boucle
+                    
+                    code += f"END_COPY_{right}_{num_result}_{second_loop}\n" # Fin de la boucle
+                    self.code_res[i][1] = code
+                    
+            # On libère les registres utilisés
+            self.free_register(reg_list_to_copy)
+            self.free_register(reg_list_to_copy_len)
+            self.free_register(reg_result)
+            self.free_register(reg_counter)
+            self.free_register(reg_temp)
+            
+            return f"LIST{num_result}" # On renvoie la liste résultat
+            
+        else: # BLOC POUR LES INTS
+            # On s'alloue un registre libre
+            reg_result = self.allocate_register()
+            
+            # On génère le code d'addition
+            for i, (fun, code) in enumerate(self.code_res):
+                if fun == self.current_function:
+                    # On génère le code d'addition
+                    code += f"ADD R{reg_result}, R{left}, R{right}\n"
+                    self.code_res[i][1] = code
+                    
+            # On libère les registres utilisés
+            self.free_register(left)
+            self.free_register(right)
+            
+            return reg_result
 
     def visit_Sub(self, node):
         """Générer le code pour la soustraction"""
@@ -477,6 +551,7 @@ class ARMGenerator:
             if fun == "vars":
                 code += f"LIST{num_list} DCD {dcd_val[:-2]}\n"
                 code += f"LIST{num_list}LEN DCD {len(node.children)}\n"
+                self.lists_length[f"LIST{num_list}"] = len(node.children)
                 self.code_res[i][1] = code
         
         # On libère le registre utilisé pour la liste
