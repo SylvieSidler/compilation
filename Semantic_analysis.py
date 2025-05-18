@@ -64,6 +64,7 @@ class SemanticAnalyzer:
         #Vérifier que l'on accède à une liste avec des entiers
         if node.value == "list_element" :
             self.check_acces_list(node)
+            # self.check_var_unmodified(node, current_region)
 
         # Marquer les variables comme utilisées
         if node.value.startswith("Ident: "):
@@ -438,42 +439,58 @@ class SemanticAnalyzer:
         return 0
 
     
-    # def check_var_unmodified(self, node: Node, current_region: int):
-    #     """ Vérifie que les variables ne sont pas modifiées après leur déclaration.\n
-    #     vérifie que la nouvelle valeur est du même type que celui de la variable\n
-    #     retourne : 1 si erreur, 0 sinon 
-    #     """
-    #     # le node "set" a 2 children : Ident, valeur 
-    #     res = 0
-    #     if node is None or not node.children or len(node.children) != 2 : # si le neud est vide ou n'a pas le bon nb d'enfants
-    #         self.errors.append(f"Error line {node.ligne}") 
-    #         res = 1 
-        
-    #     dicoTypes = {"int": "Integer", "string": "String", "bool": "True False", "list": "List", "None": "None"}
-    #     IdentID = node.children[0].value.split(": ")[1]                         # id de la variable à set
-    #     identType = str(self.tds[current_region].identifiants[IdentID].type)    # type de la variable récupéré dans la TDS 
-    #     valType = str(node.children[1].value)                                   # type de la valeur à set 
-    #     if node.ligne == 8: print(valType)
-    #     if valType.startswith("List - "): # si c'est une liste on récupère que le type (la taille on s'en fiche)
-    #         valType = valType.split(" - ")[0]
-    #     elif valType.startswith("Ident: "): # pareil pour un identifiant on récupère que son type
-    #         valType = str(self.get_node_type(node.children[1]))
-    #         # print(f"Something type on line {node.ligne} : {valType}")
-    #     elif valType.startswith("Call") :
-    #         valType = str(self.get_node_type(node.children[1]))
-    #     elif valType.startswith("And") or valType.startswith("Or") or valType.startswith("Not"):
-    #         valType = 'bool'
-        
-    #     if node.parent.parent is not None and node.parent.parent.value == "For":
-    #         # print(f"For loop at line {node.ligne} : {identType} - {valType}")
-    #         if valType not in dicoTypes[identType] and valType != identType : 
-    #             self.errors.append(f"Error line {node.ligne}: '{valType}' ne peut pas être assigné à une variable de type '{identType.lower()}'.") 
+    def check_var_unmodified(self, node: Node, current_region: int): # FIXME 
+        """ Vérifie que les variables ne sont pas modifiées après leur déclaration.\n
+        vérifie que la nouvelle valeur est du même type que celui de la variable\n
+        retourne : 1 si erreur, 0 sinon 
+        """
+        # le node "set" a 2 children : Ident, valeur 
+        res = 0
+        if node is None or not node.children or len(node.children) != 2 : # si le neud est vide ou n'a pas le bon nb d'enfants
+            self.errors.append(f"Error line {node.ligne}") 
+            res = 1 
+        listElement = False # si on fait x[0] = 1
 
-    #     elif valType not in dicoTypes[identType] and valType != identType : 
-    #         # en général : type identifiant correspond pas au type de la valeur à set
-    #         self.errors.append(f"Error line {node.ligne}: le type '{valType.lower()}' ne peut pas être assigné à une variable de type '{identType.lower()}'.") 
-    #         res = 1 
-    #     return res
+        dicoTypes = {"int": "Integer", "string": "String", "bool": "True False", "list": "List", "None": "None"}
+        # id de la variable à set
+        if not node.children[0].value.startswith("list_element") :
+            IdentID = node.children[0].value.split(": ")[1]     
+        else : 
+            listElement = True
+            IdentID = node.children[0].children[0].value.split(": ")[1]
+
+        # type de la variable récupérée dans la TDS 
+        identType = str(self.tds[current_region].identifiants[IdentID].type) 
+
+        # récupérer le type de la valeur à set 
+        valType = str(node.children[1].value) 
+        if valType.startswith("List - "): # si c'est une liste on récupère que le type (la taille on s'en fiche)
+            valType = valType.split(" - ")[0]
+        elif valType.startswith("Ident: "): # pareil pour un identifiant on récupère que son type
+            valType = str(self.get_node_type(node.children[1]))
+            # print(f"Something type on line {node.ligne} : {valType}")
+        elif valType.startswith("Call") :
+            valType = str(self.get_node_type(node.children[1]))
+        elif valType.startswith("And") or valType.startswith("Or") or valType.startswith("Not"):
+            valType = 'bool'
+        # else : 
+        print("ligne", node.ligne,": valType =",valType, "& identType =", identType)
+        
+        if listElement :
+            print("list element ligne", node.ligne)
+            # return self.check_acces_list(node.children[0])
+            return 0
+
+        elif node.parent.parent is not None and node.parent.parent.value == "For":
+            # print(f"For loop at line {node.ligne} : {identType} - {valType}")
+            if valType not in dicoTypes[identType] and valType != identType : 
+                self.errors.append(f"Error line {node.ligne}: '{valType}' ne peut pas être assigné à une variable de type '{identType.lower()}'.") 
+
+        elif valType not in dicoTypes[identType] and valType != identType and not listElement: 
+            # en général : type identifiant correspond pas au type de la valeur à set
+            self.errors.append(f"Error line {node.ligne}: le type '{valType.lower()}' ne peut pas être assigné à une variable de type '{identType.lower()}'.") 
+            res = 1 
+        return res
 
 
     def check_type_OP(self, node: Node, current_region):
@@ -556,6 +573,8 @@ class SemanticAnalyzer:
         for child in children[1::] :
             if self.get_node_type(child) != int and not isinstance(self.get_node_type(child), IntType) :
                 self.errors.append(f"Error: ligne {node.ligne} Type int attendu, type {self.get_node_type(child)} donné.")
+                return 1
+        return 0
    
 
     def check_type_param(self, node: Node, region) :
