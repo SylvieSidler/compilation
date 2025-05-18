@@ -1,3 +1,6 @@
+import sys
+import os
+sys.path.append(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
 from Semantic_analysis import SemanticAnalyzer
 from Abstract import Abstract
@@ -138,7 +141,7 @@ x = ["4", "5", "6",]
 
 
 def test3():
-    Test("testSemSyl.txt")
+    Test("tests/testSemSyl.txt")
 
 
 if __name__ == '__main__':
