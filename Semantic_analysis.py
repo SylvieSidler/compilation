@@ -50,6 +50,7 @@ class SemanticAnalyzer:
         # Vérification des affectations
         if node.value == "set":
             self.check_list_size_modification(node, current_region)
+            self.check_var_unmodified(node, current_region)
             self.check_String(node, current_region)
 
         # Vérification des return statements
@@ -335,7 +336,7 @@ class SemanticAnalyzer:
             if not declaration:
                 if parent_node.value=="Call":
                     self.errors.append(f"Error l{node.ligne}: Fonction '{var_real_name}' utilisée avant déclaration.")
-                else :
+                elif not parent_node.value=="For" :
                     self.errors.append(f"Error l{node.ligne}: Variable '{var_real_name}' utilisée avant déclaration.")
             
     
@@ -406,20 +407,74 @@ class SemanticAnalyzer:
         return None  # Type inconnu
     
     def check_forIn_type(self, node: Node, current_region: int):
-        """
-        Vérifie le type d'itération dans une boucle for : `for x in e:` 
-        `e` doit etre une liste
-        chaque élément de `e` doit être le même que celui de `x`
+        """ Vérifie le type d'itération dans une boucle for `for x in e:` :
+        - `e` doit etre une liste
+        - chaque élément de `e` doit être le même que celui de `x`
+        retourne : 1 si erreur, 0 sinon 
         """
         # un node "For" a 3 children : Indent, List, bloc
-        identType = self.get_node_type(node.children[0])
-        if (node.children[1].value != "List"): # si `e` n'est pas une liste
-            self.errors.append(f"Error: Type d'itération invalide dans la boucle 'for' (région {current_region}).")
+        if node is None or not node.children or len(node.children) != 3: # si commentaire du dessus pas respectée 
+            self.errors.append(f"Error line {node.ligne}: Syntaxe invalide dans la boucle 'for'.")
+            return 1
+        nodeIdent = int(node.children[0].value.split(": ")[1]) # id de la variable d'itération 'i'
+        nameVar = self.lexique[nodeIdent]
+        nodeList = node.children[1]
+        if ("List" not in nodeList.value): # si `e` n'est pas une liste
+            self.errors.append(f"Error line {node.ligne}: Type d'itération invalide dans la boucle 'for' : l'itération doit être faite dans une liste.")
+            return 1
         else: # si `e` est une liste
-            for child in node.children[1].children: # pour chaque élément de `e`
-                if child.value != identType : 
-                    self.errors.append(f"Error: Type d'itération invalide dans la boucle 'for' (région {current_region}).")
-                    break
+            if  "List - 0" not in nodeList.value : # si la liste n'a pas une taille 0
+                listType = nodeList.children[0].value # type de l'identifiant 'i',  correspond à la valeur du dico
+                dicoTypes = {"Integer":"int", "String":"string", "True False":"bool", "List":"list", "None":"None"}
+                element_type = dicoTypes[listType]
+                self.tds[current_region].identifiants[str(nodeIdent)].type = element_type
+                # print(f"type dans la tds : '{self.tds[current_region].identifiants[str(nodeIdent)].type}'")
+                # print(f"type de la var d'itération '{nameVar}' depuis les enfants de 'For': {nodeList.children[0].value}")
+
+                for child in nodeList.children: # pour chaque élément de 'e'
+                    if child.value != listType and not ( (child.value == "True" and listType == "False") or (child.value == "False" and listType == "True") ) : 
+                        # True et False sont des booléens enregistré par leur valeur
+                        self.errors.append(f"Error line {node.ligne}: Type d'itération invalide dans la boucle 'for' : les éléments de la liste doivent avoir le même type. {listType} != {child.value}.")
+                        return 1
+        return 0
+
+    
+    def check_var_unmodified(self, node: Node, current_region: int):
+        """ Vérifie que les variables ne sont pas modifiées après leur déclaration.\n
+        vérifie que la nouvelle valeur est du même type que celui de la variable\n
+        retourne : 1 si erreur, 0 sinon 
+        """
+        # le node "set" a 2 children : Ident, valeur 
+        res = 0
+        if node is None or not node.children or len(node.children) != 2 : # si le neud est vide ou n'a pas le bon nb d'enfants
+            self.errors.append(f"Error line {node.ligne}") 
+            res = 1 
+        
+        dicoTypes = {"int": "Integer", "string": "String", "bool": "True False", "list": "List", "None": "None"}
+        IdentID = node.children[0].value.split(": ")[1]                         # id de la variable à set
+        identType = str(self.tds[current_region].identifiants[IdentID].type)    # type de la variable récupéré dans la TDS 
+        valType = str(node.children[1].value)                                   # type de la valeur à set 
+
+        if valType.startswith("List - "):
+            # si c'est une liste on récupère uninquement le type (la taille on s'en fiche)
+            valType = valType.split(" - ")[0]
+        elif valType.startswith("Ident: "):
+            valType = str(self.get_node_type(node.children[1]))
+            # print(f"Something type on line {node.ligne} : {valType}")
+        
+        if node.parent.parent is not None and node.parent.parent.value == "For":
+            # print("For loop detected at line ", node.ligne)
+            if valType not in dicoTypes[identType]: 
+                self.errors.append(f"Error line {node.ligne}: '{valType}' ne peut pas être assigné à une variable de type '{identType.lower()}'.") 
+
+
+        elif valType not in dicoTypes[identType]: 
+            # en général : type identifiant correspond pas au type de la valeur à set
+            self.errors.append(f"Error line {node.ligne}: le type '{valType.lower()}' ne peut pas être assigné à une variable de type '{identType.lower()}'.") 
+            res = 1 
+        # if res == 0: # si pas de problème : print de verif 
+        #     print(f"Line {node.ligne}: variable of type {valType} is assigned {identType}.")
+        return res
         return 
     
 
