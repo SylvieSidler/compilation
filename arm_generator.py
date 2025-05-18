@@ -205,6 +205,7 @@ class ARMGenerator:
             for i, (fun, code) in enumerate(self.code_res):
                 if fun == "vars":
                     code += f"STRING{num_result} DCD " + "0, 0, 0, 0, 0, 0\n" # A CHANGER PAR UNE VALEUR DYNAMIQUE
+                    code += f"STRING{num_result}LEN DCD 0\n" # Initialiser la longueur de la string résultat
                     self.code_res[i][1] = code
                 
                 if fun == self.current_function:
@@ -236,6 +237,15 @@ class ARMGenerator:
                     code += f"B COPY_{right}_TO_{num_result}_{second_loop}_LOOP\n" # Retourner au début de la boucle
                     
                     code += f"END_COPY_{right}_TO_{num_result}_{second_loop}\n" # Fin de la boucle
+                    
+                    # ENSUITE IL FAUT METTRE A JOUR LA LONGUEUR DE LA STRING
+                    code += f"ADR R{reg_string_src}, STRING{num_result}LEN\n" # Charger l'adresse de la string résultat
+                    code += f"LDR R{reg_string_dest}, ={left}LEN\n"
+                    code += f"LDR R{reg_string_dest}, [R{reg_string_dest}]\n" # Charger la longueur de la string source
+                    code += f"LDR R{reg_offset_src}, ={right}LEN\n"
+                    code += f"LDR R{reg_offset_src}, [R{reg_offset_src}]\n" # Charger la longueur de la string source
+                    code += f"ADD R{reg_string_dest}, R{reg_string_dest}, R{reg_offset_src}\n" # Additionner les longueurs
+                    code += f"STR R{reg_string_dest}, [R{reg_string_src}]\n" # Stocker la nouvelle longueur dans la string résultat
                     
                     self.code_res[i][1] = code
             
@@ -511,10 +521,6 @@ class ARMGenerator:
                     
                     
         if type(reg_val) == str:
-            if "LIST" in reg_val:
-                is_list = True
-            else:
-                is_list = False
             for i, (fun, code) in enumerate(self.code_res):
                 if index_list is None :
                     if fun == "vars":
@@ -522,8 +528,7 @@ class ARMGenerator:
                         # Pas besoin de réaffecter les valeurs de la liste
                         # On peut juste faire un alias
                         code += f"VAR{var} EQU {reg_val}\n"
-                        if is_list:
-                            code += f"VAR{var}LEN EQU {reg_val}LEN\n"
+                        code += f"VAR{var}LEN EQU {reg_val}LEN\n"
                         self.code_res[i][1] = code
                 elif len(index_list) == 1:
                     if fun == self.current_function:
@@ -728,6 +733,7 @@ class ARMGenerator:
         for i, (fun, code) in enumerate(self.code_res):
             if fun == "vars":
                 code += f"STRING{num_string} DCD " + ", ".join(dcd_values) + "\n"
+                code += f"STRING{num_string}LEN DCD {len(str_val)}\n"
                 self.code_res[i][1] = code
         
         # On renvoie une valeur spéciale pour indiquer que c'est une chaîne
