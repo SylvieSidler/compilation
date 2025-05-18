@@ -204,11 +204,15 @@ class ARMGenerator:
             
             for i, (fun, code) in enumerate(self.code_res):
                 if fun == "vars":
-                    code += f"STRING{num_result} DCD " + "0, 0, 0, 0, 0, 0\n" # A CHANGER PAR UNE VALEUR DYNAMIQUE
+                    code += f"STRING{num_result} DCD " + "0, "*99 +  "0\n" # ça devrait suffir pour la taille de la string mais c relou de pas avoir de taille dynamique
                     code += f"STRING{num_result}LEN DCD 0\n" # Initialiser la longueur de la string résultat
                     self.code_res[i][1] = code
                 
                 if fun == self.current_function:
+                    # Je suis parti du principe que les strings sont null-terminated
+                    # Alors qu'au final j'ai sauvegardé la longueur de la string dans une variable
+                    # Donc on pourrait le refaire en prenant en compte la longueur
+                    # Mais bon, ça marche comme ça aussi donc flemme
                     code += f"ADR R{reg_string_src}, {left}\n" # Charger l'adresse de la string source (gauche pour commencer)
                     code += f"ADR R{reg_string_dest}, STRING{num_result}\n" # Charger l'adresse de la nouvelle string
                     code += f"MOV R{reg_offset_src}, #0\n" # Initialiser l'offset source à 0
