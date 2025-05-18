@@ -401,7 +401,7 @@ class SemanticAnalyzer:
         if node is None or not node.children or len(node.children) != 3: # si commentaire du dessus pas respectée 
             self.errors.append(f"Error line {node.ligne}: Syntaxe invalide dans la boucle 'for'.")
             return 1
-        nodeIdent = int(node.children[0].value.split(": ")[1]) # id de la variable d'itération
+        nodeIdent = int(node.children[0].value.split(": ")[1]) # id de la variable d'itération 'i'
         nameVar = self.lexique[nodeIdent]
         nodeList = node.children[1]
         if ("List" not in nodeList.value): # si `e` n'est pas une liste
@@ -409,14 +409,23 @@ class SemanticAnalyzer:
             return 1
         else: # si `e` est une liste
             if  "List - 0" not in nodeList.value : # si la liste n'a pas une taille 0
-                listType = nodeList.children[0].value # type de l'identifiant `x`
-                for child in nodeList.children: # pour chaque élément de `e`
+                listType = nodeList.children[0].value # type de l'identifiant 'i'
+                print(listType) # correspond à la valeur du dico
+
+                # Déterminer le type des éléments de la liste
+                dicoTypes = {"Integer":"int", "String":"string", "True False":"bool", "List":"list", "None":"None"}
+                element_type = dicoTypes[listType]
+                self.tds[current_region].identifiants[str(nodeIdent)].type = element_type
+                print(f"type dans la tds : '{self.tds[current_region].identifiants[str(nodeIdent)].type}'")
+                print(f"type de la var d'itération '{nameVar}' depuis les enfants de 'For': {nodeList.children[0].value}")
+
+                for child in nodeList.children: # pour chaque élément de 'e'
                     if child.value != listType and not ( (child.value == "True" and listType == "False") or (child.value == "False" and listType == "True") ) : 
                         # True et False sont des booléens enregistré par leur valeur
                         self.errors.append(f"Error line {node.ligne}: Type d'itération invalide dans la boucle 'for' : les éléments de la liste doivent avoir le même type. {listType} != {child.value}.")
                         return 1
-                print(f"type de la var d'itération '{nameVar}' : {nodeList.children[0].value}")
         return 0
+
     
     def check_var_unmodified(self, node: Node, current_region: int):
         """ Vérifie que les variables ne sont pas modifiées après leur déclaration.\n
@@ -446,7 +455,7 @@ class SemanticAnalyzer:
         if node.parent.parent is not None and node.parent.parent.value == "For":
             print("For loop detected at line ", node.ligne)
             if valType not in dicoTypes[identType]: 
-                self.errors.append(f"Error line {node.ligne}: {valType} ne peut pas être assigné à une variable de type {identType.lower()}.") 
+                self.errors.append(f"Error line {node.ligne}: '{valType}' ne peut pas être assigné à une variable de type '{identType.lower()}'.") 
 
 
         elif valType not in dicoTypes[identType]: 
