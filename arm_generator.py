@@ -324,7 +324,7 @@ class ARMGenerator:
         """Générer le code pour la comparaison 'plus petit que ou égal'"""
         pass
 
-    # ====== Sylvie : BOUCLES & OPÉRATIONS BOOLÉENNES ====== 
+    # ====== Sylvie : BOOL & BOUCLE FOR & OPÉRATIONS BOOLÉENNES ====== 
     def visit_Bool_True(self, node):
         """Génère le code pour la valeur booléenne True"""
         result = self.allocate_register()
@@ -342,6 +342,46 @@ class ARMGenerator:
                 code += f"MOV R{result}, #0\n"  # False = 0
                 self.code_res[i][1] = code
         return result
+    
+    def convert_to_bool(self, value_reg):
+        """**Convertit n'importe quelle valeur en booléen (0 ou 1) :**\n
+        None, False, 0, "", [] -> False\n
+        le reste -> True
+        """
+        if isinstance(value_reg, str):
+            # Pour les listes et strings
+            result = self.allocate_register()
+            temp = self.allocate_register()
+
+            for i, (fun, code) in enumerate(self.code_res):
+                if fun == self.current_function:
+                    if "LIST" in value_reg:
+                        # Vérifie si la liste est vide
+                        code += f"LDR R{temp}, ={value_reg}LEN\n"
+                        code += f"LDR R{temp}, [R{temp}]\n"
+                        code += f"CMP R{temp}, #0\n"
+                        code += f"MOVEQ R{result}, #0\n"  # Si longueur = 0, retourne False
+                        code += f"MOVNE R{result}, #1\n"  # Sinon retourne True
+                    elif "STRING" in value_reg:
+                        # Vérifie si la chaîne est vide
+                        code += f"LDR R{temp}, [{value_reg}]\n"
+                        code += f"CMP R{temp}, #0\n"
+                        code += f"MOVEQ R{result}, #0\n"  # Si premier caractère = 0, retourne False
+                        code += f"MOVNE R{result}, #1\n"  # Sinon retourne True
+                    self.code_res[i][1] = code
+
+            self.free_register(temp)
+            return result
+        else:
+            # Pour les entiers et autres valeurs
+            result = self.allocate_register()
+            for i, (fun, code) in enumerate(self.code_res):
+                if fun == self.current_function:
+                    code += f"CMP R{value_reg}, #0\n"
+                    code += f"MOVEQ R{result}, #0\n"  # Si valeur = 0, retourne False
+                    code += f"MOVNE R{result}, #1\n"  # Sinon retourne True
+                    self.code_res[i][1] = code
+            return result
 
     def visit_For(self, node):
         """Générer le code pour les boucles for"""
@@ -354,7 +394,9 @@ class ARMGenerator:
         right_fun = self.node_value_to_fun(node.children[1].value)
         # recupère les registres pour chaque opérande
         left = left_fun(node.children[0])
+        left_bool = self.convert_to_bool(left)
         right = right_fun(node.children[1])
+        right_bool = self.convert_to_bool(right)
         # alloue le registre pour le resultat
         result_register = self.allocate_register()
 

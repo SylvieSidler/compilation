@@ -461,6 +461,8 @@ class SemanticAnalyzer:
             # print(f"Something type on line {node.ligne} : {valType}")
         elif valType.startswith("Call") :
             valType = str(self.get_node_type(node.children[1]))
+        elif valType.startswith("And") or valType.startswith("Or") or valType.startswith("Not"):
+            valType = 'bool'
         
         if node.parent.parent is not None and node.parent.parent.value == "For":
             # print(f"For loop at line {node.ligne} : {identType} - {valType}")
