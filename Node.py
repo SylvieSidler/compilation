@@ -41,11 +41,11 @@ class Node:
     def add_to_graph(self, dot, lexique, parent_id=None, debug_region=False):
         if debug_region:
             if "Ident:" in self.value:
-                dot.node(str(self.id), label=self.value + f" ({lexique[int(self.value.split(' ')[1])]})"+f" - region : {self.region}"+f" - ligne : {self.ligne}"+f"\nparent : {self.parent.value if self.parent!=None else "None"}")
+                dot.node(str(self.id), label=self.value + f" ({lexique[int(self.value.split(' ')[1])]})"+f" - region : {self.region}"+f" - ligne : {self.ligne}"+f"\nparent : {self.parent.value if self.parent!=None else 'None'}")
             elif "Str:" in self.value:
-                dot.node(str(self.id), label=self.value + f" ({lexique[int(self.value.split(' ')[1])][1:-1]})"+f" - region : {self.region}"+f" - ligne : {self.ligne}"+f"\nparent : {self.parent.value if self.parent!=None else "None"}")
+                dot.node(str(self.id), label=self.value + f" ({lexique[int(self.value.split(' ')[1])][1:-1]})"+f" - region : {self.region}"+f" - ligne : {self.ligne}"+f"\nparent : {self.parent.value if self.parent!=None else 'None'}")
             else:
-                dot.node(str(self.id), label=self.value+f" - region : {self.region}"+f" - ligne : {self.ligne}"+f"\nparent : {self.parent.value if self.parent!=None else "None"}")
+                dot.node(str(self.id), label=self.value+f" - region : {self.region}"+f" - ligne : {self.ligne}"+f"\nparent : {self.parent.value if self.parent!=None else 'None'}")
             if parent_id is not None:
                 dot.edge(str(parent_id), str(self.id))
             for child in self.children:

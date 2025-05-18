@@ -1,0 +1,72 @@
+def test(a, b,):
+    return a + b
+def wrong(a, b,a,): # Interdit: plusieurs occurrences du même paramètre
+    return a
+def len(x,): # Interdit: redéfinition de fonctions prédéfinies
+    return x + 1
+def range(start, end,): # Interdit: redéfinition de fonctions prédéfinies
+    return [start,]
+def list(x,): # Interdit: redéfinition de fonctions prédéfinies
+    return [x,]
+def sum_10_except_3(a,b,c,):
+    sum = 0
+    sum=b
+    sum=z #erreur déclaration
+    if a==1:
+        return sum
+    if a==d: #erreur déclaration
+        return a
+    else:
+        return c
+def f(a,b,c,):
+    s=a//b
+    return s+c
+q=l+[1,] #erreur déclaration
+l= l+[1,] #erreur déclaration
+l = [1,2,3,4,]
+testtest = l
+l=y+2 #erreur déclaration
+l=a #erreur déclaration
+sum_10_except_3(l,l,absent,) #erreur déclaration
+test() #erreur déclaration
+a=list(range(len(l,),),) #pas d'erreur déclaration car list et range prédéfs
+x = test(1,) # Trop peu de paramètres
+y = test(1, 2, 3,) # Trop de paramètres
+l1 = [1, 2, 3,]
+l2 = [4, 5, 6,]
+l2 = [4, 5, 6, 7,] # Interdit: tentative de changer la taille à 4
+l1 = l1 + l2 # Interdit: modification de la liste existante
+l3 = l1 - l2 # Interdit: opération de soustraction sur une liste
+l1 = l1 - [1,] # Interdit: opération de soustraction sur une liste
+l4 = l1 * l2 # Interdit: opération de multiplication sur une liste
+l1 = l1 * 2  # Interdit: opération de multiplication sur une liste
+l5 = l1 // l2 # Interdit: opération de division sur une liste
+l1 = l1 // 2 # Interdit: opération de division sur une liste
+l6 = l1 % l2 # Interdit: opération de modulo sur une liste
+l1 = l1 % 3  # Interdit: opération de modulo sur une liste
+x = 5
+y = x(3,) # Variable utilisée comme fonction
+d = wrong(1,2,3,)
+7//8
+7//"a"
+a=8
+7//a
+7+8
+7+"a"
+"a"+ "b"
+a=8
+7+a
+b="a"
+b+"b"
+True>False
+0>1
+"a">"b"
+"a">0
+a>b
+a>8
+b>"a"
+f(1,2,3,)
+f(1,"a",True,)
+s="abcd"
+s="abcde"
+a=list(3,) #erreur list doit être utilisé dans list(range(e))

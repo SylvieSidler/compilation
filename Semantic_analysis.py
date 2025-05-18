@@ -1,6 +1,7 @@
 from TDS import TDS
 from Symbole import Symbole
 from Node import Node
+from Types import *
 
 class SemanticAnalyzer:
     def __init__(self, ast_root: Node, tds: dict, lexique: dict):
@@ -44,15 +45,26 @@ class SemanticAnalyzer:
         # Vérification des appels de fonction
         if node.value == "Call":  
             self.check_function_call(node)
+            self.check_type_param(node, current_region)
         
         # Vérification des affectations
         if node.value == "set":
             self.check_list_size_modification(node, current_region)
             self.check_var_unmodified(node, current_region)
+            self.check_String(node, current_region)
 
         # Vérification des return statements
-        if node.value == "return":
-            self.check_return_statement(node, current_region)
+        #if node.value == "return":
+        #    self.check_return_statement(node, current_region)
+
+        #Vérifier les types de part et d'autre des opérateurs
+        if node.value == "Or" or node.value == "And" or node.value == "Not" or node.value == "LT" or node.value == "GT" or node.value == "LTE" or node.value == "GTE" or node.value == "Not Equal" or node.value == "Equal" or node.value == "Add" or node.value == "Sub" or node.value == "Mult" or node.value == "Div" or node.value == "Modulo" :
+            self.check_type_OP(node, current_region)
+
+        #Vérifier que l'on accède à une liste avec des entiers
+        if node.value == "list_element" :
+            self.check_acces_list(node)
+
 
         # Marquer les variables comme utilisées
         if node.value.startswith("Ident: "):
@@ -62,8 +74,8 @@ class SemanticAnalyzer:
                     self.tds[region].identifiants[var_name].used = True
 
         # Vérification du type d'itération dans les boucles 'for'
-        if node.value == "For":
-            self.check_forIn_type(node, current_region)
+        #if node.value == "For":
+        #   self.check_forIn_type(node, current_region)
 
         # Vérification récursive des noeuds enfants
         for child in node.children:
@@ -237,6 +249,7 @@ class SemanticAnalyzer:
             
         left_id = left_node.value.split(": ")[1]
         var_name = self.lexique[int(left_id)]
+        left_type = self.get_node_type(left_node)
 
         # Case 1: Direct list assignment [1,2,3]
         if right_node.value.startswith("List"):
@@ -248,23 +261,32 @@ class SemanticAnalyzer:
                         f"Error ligne {node.ligne}: Modification interdite de la taille de la liste '{var_name}'"
                     )
         
-        # Case 2: Operations on lists
+        # Case 2: Operations with potential list involvement
         elif right_node.value in ["Add", "Sub", "Mult", "Div", "Modulo"]:
-            if right_node.value != "Add":
-                # Only + is allowed on lists
-                self.errors.append(
-                    f"Error ligne {node.ligne}: L'opération '{right_node.value}' n'est pas définie pour les listes"
-                )
-                return
-                
-            # For Add operation, check if we're modifying an existing list
             left_operand = right_node.children[0]
-            if left_operand.value.startswith("Ident: "):
-                op_id = left_operand.value.split(": ")[1]
-                if op_id == left_id:  # x = x + ...
+            right_operand = right_node.children[1]
+            left_op_type = self.get_node_type(left_operand)
+            right_op_type = self.get_node_type(right_operand)
+            
+            # Check if either operand is a list
+            is_list_operation = (isinstance(left_op_type, ListType) or left_op_type == list or 
+                               isinstance(right_op_type, ListType) or right_op_type == list)
+            
+            if is_list_operation:
+                if right_node.value != "Add":
+                    # Only + is allowed on lists
                     self.errors.append(
-                        f"Error ligne {node.ligne}: Impossible de modifier la taille de la liste '{var_name}' par concaténation"
+                        f"Error ligne {node.ligne}: L'opération '{right_node.value}' n'est pas définie pour les listes"
                     )
+                    return
+                
+                # For Add operation, check if we're modifying an existing list
+                if left_operand.value.startswith("Ident: "):
+                    op_id = left_operand.value.split(": ")[1]
+                    if op_id == left_id:  # x = x + ...
+                        self.errors.append(
+                            f"Error ligne {node.ligne}: Impossible de modifier la taille de la liste '{var_name}' par concaténation"
+                        )
 # ------------------------------- FIN Contrôles sémantiques de Divya -------------------------------
 
     def check_variable_declaration(self, node: Node, var_name, parent_node: Node):
@@ -371,14 +393,7 @@ class SemanticAnalyzer:
             for region in sorted(self.tds.keys(), reverse=True):  
                 if list_name in self.tds[region].identifiants:
                     type_list_element = self.tds[region].identifiants[list_name].type
-                    if type_list_element == list[int] :
-                        return int
-                    elif type_list_element == list[str] :
-                        return str
-                    elif type_list_element == list[bool] :
-                        return bool
-                    elif type_list_element == list or hasattr(type_list_element, "__args__"):
-                        return type_list_element
+                    return type_list_element
         elif node.value in {"Call"} :
             ident = node.children[0].value.split(": ")[1]
             for region in sorted(self.tds.keys(), reverse=True):  
@@ -465,3 +480,110 @@ class SemanticAnalyzer:
         # if res == 0: # si pas de problème : print de verif 
         #     print(f"Line {node.ligne}: variable of type {valType} is assigned {identType}.")
         return res
+        return 
+    
+
+    def check_type_OP(self, node: Node, current_region):
+        if node.value == "Or" or node.value == "And" or node.value == "Not" :
+            return self.check_type_or_and_not(node, current_region)
+            
+        if node.value == "LT" or node.value == "GT" or node.value == "LTE" or node.value == "GTE" :
+            return self.check_type_comp(node, current_region)
+
+        if node.value == "Not Equal" or node.value == "Equal" :
+            return self.check_type_equal(node, current_region)
+
+        if node.value == "Add" :
+            return self.check_type_add(node, current_region)
+        
+        if node.value == "Sub" or node.value == "Mult" or node.value == "Div" or node.value == "Modulo" :
+            return self.check_type_op(node, current_region)
+        
+        else :
+            return self.get_node_type(node)
+
+
+    def check_type_or_and_not(self, node: Node, current_region):
+        children = node.children
+        self.check_type_OP(children[0], current_region)
+        if len(children) != 1:
+            self.check_type_OP(children[1], current_region)
+        return bool
+
+
+    def check_type_comp(self, node: Node, current_region):
+        children = node.children
+        type_g = self.get_node_type(children[0])
+        if type_g != int and not isinstance(type_g, IntType) and type_g != str and not isinstance(type_g, StringType) and type_g != bool and not isinstance(type_g, BoolType) and not hasattr(type_g, "__args__") :
+            self.errors.append(f"Error: ligne {node.ligne} Type int ou str ou list ou bool attendu, type {type_g} donné.")
+        if len(children) == 1:
+            return type_g
+        type_d = self.check_type_OP(children[1], current_region)
+        if type_d != int and not isinstance(type_d, IntType) and type_d != str and not isinstance(type_d, StringType) and type_d != bool and not isinstance(type_d, BoolType) and not hasattr(type_d, "__args__") :
+            self.errors.append(f"Error: ligne {node.ligne} Type int ou str ou bool ou list attendu, type {type_d} donné.")
+        if type_d != type_g and not(isinstance(type_d,IntType) and type_g == int) and not(isinstance(type_g,IntType) and type_d == int) and not(isinstance(type_d, IntType) and isinstance(type_g, IntType)) and not(isinstance(type_d,StringType) and type_g == str) and not(isinstance(type_g,StringType) and type_d == str) and not(isinstance(type_d, StringType) and isinstance(type_g, StringType)) and not(isinstance(type_d,BoolType) and type_g == bool) and not(isinstance(type_g,BoolType) and type_d == bool) and not(isinstance(type_d, BoolType) and isinstance(type_g, BoolType)) :
+            self.errors.append(f"Error: ligne {node.ligne} Deux types différents.")
+        return type_g
+
+    def check_type_equal(self, node: Node, current_region):
+        children = node.children
+        self.check_type_OP(children[0], current_region)
+        self.check_type_OP(children[1], current_region)
+        return bool
+    
+    def check_type_add(self, node: Node, current_region):
+        children = node.children
+        type_g = self.get_node_type(children[0])
+        if type_g != int and not isinstance(type_g, IntType) and type_g != str and not isinstance(type_g, StringType) and type_g != list and not isinstance(type_g, ListType):
+            self.errors.append(f"Error: ligne {node.ligne} Type int ou str ou list attendu, type {type_g} donné.")
+        if len(children) == 1:
+            return type_g
+        type_d = self.check_type_OP(children[1], current_region)
+        if type_d != int and not isinstance(type_d, IntType) and type_d != str and not isinstance(type_d, StringType) and type_g != list and not isinstance(type_g, ListType):
+            self.errors.append(f"Error: ligne {node.ligne} Type int ou str ou list attendu, type {type_d} donné.")
+        if type_d != type_g and not(type_d == list and isinstance(type_g, ListType)) and not(type_g == list and isinstance(type_d, ListType)) and not(isinstance(type_d,IntType) and type_g == int) and not(isinstance(type_g,IntType) and type_d == int) and not(isinstance(type_d,StringType) and type_g == str) and not(isinstance(type_g,StringType) and type_d == str) and not(isinstance(type_d, IntType) and isinstance(type_g, IntType)) and not(isinstance(type_d, StringType) and isinstance(type_g, StringType)) and not(isinstance(type_g, ListType) and isinstance(type_d, ListType)):
+            self.errors.append(f"Error: ligne {node.ligne} Deux types différents.")
+        return type_g
+    
+    def check_type_op(self, node: Node, current_region):
+        children = node.children
+        type_g = self.check_type_OP(children[0], current_region)
+        if type_g != int and not isinstance(type_g, IntType) :
+            self.errors.append(f"Error: ligne {node.ligne} Type int attendu, type {type_g} donné.")
+        if len(children) == 1:
+            return int
+        type_d = self.check_type_OP(children[1], current_region)
+        if type_d != int and not isinstance(type_d, IntType) :
+            self.errors.append(f"Error: ligne {node.ligne} Type int attendu, type {type_d} donné.")
+        return int
+
+
+    def check_acces_list(self, node: Node):
+        children = node.children
+        for child in children[1::] :
+            if self.get_node_type(child) != int and not isinstance(self.get_node_type(child), IntType) :
+                self.errors.append(f"Error: ligne {node.ligne} Type int attendu, type {self.get_node_type(child)} donné.")
+   
+
+    def check_type_param(self, node: Node, region) :
+        children = node.children
+        ident = children[0].value.split(": ")[1]
+        params_set = self.tds[region].identifiants[ident].parametres
+        params_call = children[1].children
+        if len(params_set) != len(params_call):
+            self.errors.append(f"Error: ligne {node.ligne} Pas le bon nombre de paramètres")
+        else :
+            for i in range(len(params_set)):
+                type_set = params_set[i][1]
+                type_call = self.get_node_type(params_call[i])
+                if type_set != type_call and not(type_set == int and isinstance(type_call, IntType)) and not(type_call == int and isinstance(type_set, IntType)) and not(isinstance(type_set, IntType) and isinstance(type_call, IntType)) and not(type_set == str and isinstance(type_call, StringType)) and not(type_call == str and isinstance(type_set, StringType)) and not(isinstance(type_set, StringType) and isinstance(type_call, StringType)) and not(type_set == bool and isinstance(type_call, BoolType)) and not(type_call == bool and isinstance(type_set, BoolType)) and not(isinstance(type_set, BoolType) and isinstance(type_call, BoolType)) and not(type_set == list and isinstance(type_call, ListType)) and not(type_call == list and isinstance(type_set, ListType)) and not(isinstance(type_set, ListType) and isinstance(type_call, ListType)) :
+                    self.errors.append(f"Error: ligne {node.ligne} Le paramètre {i} devrait être de type {params_set[i][1]} mais est de type {self.get_node_type(params_call[i])}")
+
+
+    def check_String(self, node: Node, region):
+        if node.children[0].value.startswith("Ident: "):
+            ident = node.children[0].value.split(": ")[1]
+            if self.get_node_type(node.children[1]) == str :
+                if self.tds[region].identifiants[ident].ligne_declaration != node.ligne :
+                    self.errors.append(f"Error: ligne {node.ligne} Modification d'un objet immuable")
+    

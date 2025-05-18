@@ -1,0 +1,20 @@
+def test_arithmetic():
+    x = 5 + 3
+    y = 10 - 4  
+    print(x)
+    print(y) 
+    z = 6 * 7 
+    print(z) 
+    a = 15 // 3 
+    print(a)
+    b = 17 % 5 
+    print(b)
+    c = (10 + 5) * 2 
+    print(c)
+    d = 20 
+    e = d + 5
+    print(e)
+    f = 10 // 0 
+    g = 10 % 0 
+    return 0
+test_arithmetic()

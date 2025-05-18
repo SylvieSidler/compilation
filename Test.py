@@ -1,6 +1,7 @@
 import argparse
 from Syntax_analysis import Syntax_analysis
 from Semantic_analysis import SemanticAnalyzer
+from arm_generator import ARMGenerator
 
 
 
@@ -30,7 +31,7 @@ def Test(fileName, treeName="tree"):
     # sa.print_parser()
 
     # créé l'affichage de l'arbre abstrait
-    sa.draw_tree(filename=treeName, debug_region=True)
+    #sa.draw_tree(filename=treeName, debug_region=True)
     
     print("\nTDS : \n")
     
@@ -47,7 +48,12 @@ def Test(fileName, treeName="tree"):
         if semantic_errors:
             print("\nSemantic Errors Found:")
             for error in semantic_errors:
-                print(error)  # Consider logging errors to a file or handling them accordingly
+                print(error)
+        else:
+            print("\nNo semantic errors found. Generating ARM code...")
+            arm_gen = ARMGenerator(sa.abstract.res, sa.abstract.tds, sa.lexer.lexique)
+            arm_gen.generate()
+            print("\nARM code generated in output.s")
     else:
         print("No AST or TDS available for semantic analysis.")
 
