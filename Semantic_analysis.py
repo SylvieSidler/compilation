@@ -424,15 +424,12 @@ class SemanticAnalyzer:
             return 1
         else: # si `e` est une liste
             if  "List - 0" not in nodeList.value : # si la liste n'a pas une taille 0
-                listType = nodeList.children[0].value # type de l'identifiant 'i'
-                print(listType) # correspond à la valeur du dico
-
-                # Déterminer le type des éléments de la liste
+                listType = nodeList.children[0].value # type de l'identifiant 'i',  correspond à la valeur du dico
                 dicoTypes = {"Integer":"int", "String":"string", "True False":"bool", "List":"list", "None":"None"}
                 element_type = dicoTypes[listType]
                 self.tds[current_region].identifiants[str(nodeIdent)].type = element_type
-                print(f"type dans la tds : '{self.tds[current_region].identifiants[str(nodeIdent)].type}'")
-                print(f"type de la var d'itération '{nameVar}' depuis les enfants de 'For': {nodeList.children[0].value}")
+                # print(f"type dans la tds : '{self.tds[current_region].identifiants[str(nodeIdent)].type}'")
+                # print(f"type de la var d'itération '{nameVar}' depuis les enfants de 'For': {nodeList.children[0].value}")
 
                 for child in nodeList.children: # pour chaque élément de 'e'
                     if child.value != listType and not ( (child.value == "True" and listType == "False") or (child.value == "False" and listType == "True") ) : 
@@ -463,12 +460,10 @@ class SemanticAnalyzer:
             valType = valType.split(" - ")[0]
         elif valType.startswith("Ident: "):
             valType = str(self.get_node_type(node.children[1]))
-            print(f"Something type on line {node.ligne} : {valType}")
+            # print(f"Something type on line {node.ligne} : {valType}")
         
-        # if node.ligne == 9 :
-        #     print(node.parent.parent.value)
         if node.parent.parent is not None and node.parent.parent.value == "For":
-            print("For loop detected at line ", node.ligne)
+            # print("For loop detected at line ", node.ligne)
             if valType not in dicoTypes[identType]: 
                 self.errors.append(f"Error line {node.ligne}: '{valType}' ne peut pas être assigné à une variable de type '{identType.lower()}'.") 
 
