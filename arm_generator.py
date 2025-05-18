@@ -30,6 +30,13 @@ class ARMGenerator:
         # Longueurs de listes
         self.lists_length = {}
         
+        # Conserve le type attribué à chaque variable
+        self.var_types = {x: None for x in self.lexique}
+        # self.var_types = {var_name: var_type} pour chaque variable
+        # None : pas encore de type
+        # "" : int (ou bool c pareil)
+        # "LISTx" ou "STRINGx" : liste ou string, avec x le numéro de la liste ou de la string dont c l'alias
+        
         # Compteurs en tout genre, si vous vous servez de l'un d'eux, incrémentez-le après l'avoir utilisé
         self.list_counter = 0
         self.string_counter = 0
@@ -43,6 +50,7 @@ class ARMGenerator:
     def _write_to_file(self, filename):
         """Écrire l'assembleur généré dans un fichier"""
         print(f"Registers (faut tout à False sinon c'est une fuite) : {self.registers}")
+        print(self.var_types)
         with open(filename, 'w') as f:
             for func, code in self.code_res:
                 if func != "vars":
@@ -561,18 +569,12 @@ class ARMGenerator:
         
         # On s'alloue un registre libre
         reg_var = self.allocate_register()
-        
-        # if type(reg_val) == str and "STRING" in reg_val:
-        #     for i, (fun, code) in enumerate(self.code_res):
-        #         if fun == "vars":
-        #             # On génère le code d'affectation
-        #             # Pas besoin de réaffecter les valeurs de la string
-        #             # On peut juste faire un alias
-        #             code += f"VAR{var} EQU {reg_val}\n"
-        #             self.code_res[i][1] = code
-                    
                     
         if type(reg_val) == str:
+            
+            if index_list is None:
+                self.var_types[var] = reg_val
+            
             for i, (fun, code) in enumerate(self.code_res):
                 if index_list is None :
                     if fun == "vars":
@@ -655,6 +657,10 @@ class ARMGenerator:
             # self.free_register(reg_temp)
             
         else:
+            
+            if index_list is None:
+                self.var_types[var] = "" # C'est un int (ou bool c pareil)
+            
             # On génère le code d'affectation
             for i, (fun, code) in enumerate(self.code_res):
                 if fun == self.current_function:
@@ -810,24 +816,30 @@ class ARMGenerator:
         return reg_val
     
     def visit_Ident(self, node):
-        """Gérer les ident"""
-        # On alloue un registre libre pour stocker la valeur de l'ident
-        reg_val = self.allocate_register()
-        
+        """Gérer les ident"""        
         # On récupère l'id de la variable à partir du nœud
         var = int(node.value.split(": ")[1])
         
-        # On charge en mémoire la valeur de la variable
-        for i, (fun, code) in enumerate(self.code_res):
-            if fun == self.current_function:
-                # Charger l'adresse de la variable
-                code += f"ADR R{reg_val}, VAR{var}\n"
-                # Charger la valeur de la variable dans le registre
-                code += f"LDR R{reg_val}, [R{reg_val}]\n"
-                self.code_res[i][1] = code
-        
-        # On renvoie le registre contenant la valeur de l'ident
-        return reg_val
+        if self.var_types[var] == "":
+            # On alloue un registre libre pour stocker la valeur de l'ident
+            reg_val = self.allocate_register()
+            # On charge en mémoire la valeur de la variable
+            for i, (fun, code) in enumerate(self.code_res):
+                if fun == self.current_function:
+                    # Charger l'adresse de la variable
+                    code += f"ADR R{reg_val}, VAR{var}\n"
+                    # Charger la valeur de la variable dans le registre
+                    code += f"LDR R{reg_val}, [R{reg_val}]\n"
+                    self.code_res[i][1] = code
+            
+            # On renvoie le registre contenant la valeur de l'ident
+            return reg_val
+        elif self.var_types[var] == None:
+            raise Exception(f"Variable {var} non initialisée")
+        else:
+            # C'est une liste ou une string
+            # Donc on renvoie une valeur spéciale pour indiquer que c'est une liste ou une string
+            return self.var_types[var]
         
     # ====== FONCTIONS UTILITAIRES (PARTAGÉES) ======
     # def get_new_label(self):
