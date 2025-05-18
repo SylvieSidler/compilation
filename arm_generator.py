@@ -97,6 +97,7 @@ class ARMGenerator:
             num_result = self.list_counter # On prend un nouveau numéro de liste
             self.list_counter += 1
             res_length = self.lists_length[left] + self.lists_length[right] # On additionne les longueurs des deux listes
+            self.lists_length[f"LIST{num_result}"] = res_length # On met à jour la longueur de la liste résultat
             
             for i, (fun, code) in enumerate(self.code_res):   
                 if fun == "vars":
