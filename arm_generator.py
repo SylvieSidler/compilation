@@ -310,14 +310,44 @@ class ARMGenerator:
         """Générer le code pour la comparaison 'plus petit que ou égal'"""
         pass
 
-    # ====== Sylvie : BOUCLES & OPÉRATIONS BOOLÉENNES ======
+    # ====== Sylvie : BOUCLES & OPÉRATIONS BOOLÉENNES ====== 
+    def visit_Bool_True(self, node):
+        """Génère le code pour la valeur booléenne True"""
+        result = self.allocate_register()
+        for i, (fun, code) in enumerate(self.code_res):
+            if fun == self.current_function:
+                code += f"MOV R{result}, #1\n"  # True = 1
+                self.code_res[i][1] = code
+        return result
+
+    def visit_Bool_False(self, node):
+        """Génère le code pour la valeur booléenne False"""
+        result = self.allocate_register()
+        for i, (fun, code) in enumerate(self.code_res):
+            if fun == self.current_function:
+                code += f"MOV R{result}, #0\n"  # False = 0
+                self.code_res[i][1] = code
+        return result
+
     def visit_For(self, node):
         """Générer le code pour les boucles for"""
         pass
 
     def visit_And(self, node):
         """Générer le code pour l'opération AND logique"""
-        pass
+        # Évalue récursivement chaque coté de l'opération
+        left_fun = self.node_value_to_fun(node.children[0].value)
+        right_fun = self.node_value_to_fun(node.children[1].value)
+        # recupère les registres pour chaque opérande
+        left = left_fun(node.children[0])
+        right = right_fun(node.children[1])
+        # alloue le registre pour le resultat
+        result_register = self.allocate_register()
+
+        print(enumerate(self.code_res))
+        self.free_register(left)
+        self.free_register(right)
+        return result_register
 
     def visit_Or(self, node):
         """Générer le code pour l'opération OR logique"""
@@ -811,8 +841,11 @@ class ARMGenerator:
     #     """Méthode générique pour les nœuds sans visiteur spécifique"""
     #     pass
     
-    def node_value_to_fun(self, v):
-        """Convertit la valeur d'un nœud en fonction"""
+    def node_value_to_fun(self, v:str):
+        """Convertit la valeur d'un nœud en fonction        
+        v : \n
+        return : la valeur correspondant à la clé
+        """
         # A VERIFIER LES CLEFS DU DICO
         fun_map = {
             "Add": self.visit_Add,
@@ -840,6 +873,8 @@ class ARMGenerator:
             "String": self.visit_String,
             "List": self.visit_List,
             "Ident": self.visit_Ident,
+            "True": self.visit_Bool_True,
+            "False": self.visit_Bool_False,
         }
         for key, value in fun_map.items():
             if key in v:
