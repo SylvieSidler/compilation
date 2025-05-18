@@ -424,31 +424,6 @@ class ARMGenerator:
 
     # ====== Chloé : GESTION DES FONCTIONS & PARAMÈTRES ======
 
-    # en fait c'est pas l'arm 32 bits qu'on a utilisé l'année dernière du coup c'est pas tout à fait pareil :
-    # le .section .data et le .section .text servent à garder les données et les commentaires ?
-    # on doit écrire les lignes d'assembleur dans "_start:"
-    # ressemble à ça :
-    #    .section .data
-    # ma_variable:   .word 0         @ Réserve 4 octets (32 bits), initialisé à 0
-    # 
-        # .section .text
-        # .global _start
-    # 
-    # _start:
-        # ldr r0, =42                @ Charger 42 dans R0
-        # ldr r1, =ma_variable       @ Charger l’adresse de ma_variable dans R1
-        # str r0, [r1]               @ Stocker le contenu de R0 à l’adresse pointée par R1
-    # 
-        # @ Appel système pour quitter (exit)
-        # mov r7, #1                 @ syscall number 1 = exit
-        # mov r0, #0                 @ code retour 0
-        # svc #0                     @ appel système
-    # assembler avec as et linker avec ld : 
-        # as -o prog.o prog.s
-        # ld -o prog prog.o
-    # exécutes avec ./prog
-    # l'avantage c'est que ça devrait permettre de faire un print
-
     # Rappels :
     # CO=PC=r15
     # LR=r14 contient l'@ retour
@@ -470,38 +445,61 @@ class ARMGenerator:
         # si on ajoute les lignes d'asm dans une seule liste il faut retenir l'endroit où chaque partie s'arrête : on pourrait faire une liste de listes avec une liste d'istructions par parties du code
         
         # dans def on sauvegarde l'ancienne base, met à jour la pile... tout à partir de juste après avoir mis les paramètres et c'est call qui les dépilera
+        # save_current_function=self.current_function
+        # self.current_function=self.lexique[int(node.children[0].value.split(": ")[1])]
+        # print(self.current_function)
+        func_name=self.lexique[int(node.children[0].value.split(": ")[1])]
         save_current_function=self.current_function
-        self.current_function=self.lexique[int(node.children[0].value.split(": ")[1])]
-        print(self.current_function)
-        self.code_section[self.current_function]=[]
-        # empiler @ retour (qui est dans LR) et ch DYN
-            # STMFD r13!,{r11,LR}
-        self.code_section[self.current_function].append("STMFD r13!,{r11,LR}")
-        # maj base
-            # MOV r11,r13
-        self.code_section[self.current_function].append("MOV r11,r13")
-        # empiler ch.STAT (recalculé ds r0)
-            # STMFD SP!,r0 ou STR r0,[SP,#4]
-        # réserver place pr les variables locales
-            # SUB r13,r13,#taille_locales
-        # sauvegarder les registres de travail (r4 à r7 par ex)
-            # STMFD SP!,{r4-r7}
-        self.code_section[self.current_function].append("STMFD SP!,{r4-r7}")
-        # appeler les instructions de la fonction
-        #restaurer les registres sauvegardés
-            # LDMFD SP!, {r4-r7}
-        self.code_section[self.current_function].append("LDMFD SP!,{r4-r7}")
-        # dépiler var locales et ch STAT
-            # MOV r13,r11
-        self.code_section[self.current_function].append("MOV r13,r11")
-        # restaurer ancienne base
-            # LDMFD r13!,r11 ou STR r11,[SP,#4]
-        self.code_section[self.current_function].append("LDMFD r13!,r11")
-        #retour à l'appelant
-            # LDMFD r13!,{PC}
-        self.code_section[self.current_function].append("LDMFD r13!,{PC}")
+        self.current_function=func_name
+        res=""
+        res+="STMFD r13!, {R0-R11,R12,LR}\n"
+        res+="MOV R12, R13\n"
+        self.code_res.append([func_name,res])
+        # appeler les bonnes fcts pour créer le code de la fonction
+        if node.children[-1].value=="bloc":
+            for child in node.children[-1].children:
+                self.visit_statement(child)
+        else:
+            print(f"erreur : le noeud attendu était bloc mais est : {node.children[-1].value}")
+        res=""
+        res+="MOV R13,R12\n"
+        res+="LDMFD R13!, {R0-R11,R12,PC}\n"
+        for i, (fun, code) in enumerate(self.code_res):
+            if fun==self.current_function:
+                self.code_res[i][1]+=res
+
         self.current_function=save_current_function
-        return
+
+        # # self.code_section[self.current_function]=[]
+        # # empiler @ retour (qui est dans LR) et ch DYN
+        #     # STMFD r13!,{r11,LR}
+        # res+="STMFD r13!,{r11,LR}\n"
+        # # maj base
+        #     # MOV r11,r13
+        # res+="MOV r11,r13\n"
+        # # empiler ch.STAT (recalculé ds r0)
+        #     # STMFD SP!,r0 ou STR r0,[SP,#4]
+        # # réserver place pr les variables locales
+        #     # SUB r13,r13,#taille_locales
+        # # sauvegarder les registres de travail (r4 à r7 par ex)
+        #     # STMFD SP!,{r4-r7}
+        # res+="STMFD SP!,{r4-r7}\n"
+        # self.code_res.append([self.current_function,res])
+        # # appeler les instructions de la fonction
+        # #restaurer les registres sauvegardés
+        #     # LDMFD SP!, {r4-r7}
+        # self.code_section[self.current_function].append("LDMFD SP!,{r4-r7}")
+        # # dépiler var locales et ch STAT
+        #     # MOV r13,r11
+        # self.code_section[self.current_function].append("MOV r13,r11")
+        # # restaurer ancienne base
+        #     # LDMFD r13!,r11 ou STR r11,[SP,#4]
+        # self.code_section[self.current_function].append("LDMFD r13!,r11")
+        # #retour à l'appelant
+        #     # LDMFD r13!,{PC}
+        # self.code_section[self.current_function].append("LDMFD r13!,{PC}")
+        # self.current_function=save_current_function
+        # return
 
     def visit_Call(self, node):
         """Générer le code pour les appels de fonction"""
@@ -515,8 +513,22 @@ class ARMGenerator:
             return self.visit_list_range(node)
         else:
             # Sinon, demerde-toi quoi hein hahahaha
-            raise NotImplementedError("visit_Call not implemented yet")
-        
+            # raise NotImplementedError("visit_Call not implemented yet")
+            func_name=self.lexique[fun_id]
+            res=""
+            res=self.stack_Parameters(node.children[1],res) #lui donner le noeud paramètre
+            # ajoute les lignes pour stocker les paramètres, doit renvoyer le nb de param ?
+            res=self.stack_Result(res)
+            res+=f"BL {func_name}\n"
+            res,result_registers=self.unstack_Resultat(res) #renvoie les registres ds lesquels sont stockés les résultats et les dépile
+            res=self.unstack_Parameters(node.children[1],res)
+            for i, (fun, code) in enumerate(self.code_res):
+                if fun==self.current_function:
+                    self.code_res[i][1]+=res
+            return result_registers
+
+
+
         # JE T TOUT COMMENT PARCE QUE CT PAS FOU <3
         
         # il faut ajouter les paramètres à la pile, sauvegarder les registres, sauvegarder où on en est puis aller à la partie de code correspondante (BL nom fct)
@@ -548,9 +560,31 @@ class ARMGenerator:
         """Générer le code pour les instructions return"""
         pass
 
-    def visit_Parameters(self, node):
-        """Gérer les paramètres de fonction"""
-        pass
+    def stack_Parameters(self, node,res):
+        """Empiler les paramètres de fonction"""
+        return res
+
+    def unstack_Parameters(self,node,res):
+        """Dépiler les paramètres de fonction"""
+        return res
+
+    def stack_Result(self,res):
+        """Laisse la place pour les valeurs de retour"""
+        #pour l'instant considère qu'il y a un unique résultat
+        res+="SUB r13,r13,#4\n"
+        return res
+    
+    def unstack_Resultat(self,res):
+        """dépile les résultats (doivent avoir été récupérés avant)"""
+        #pour l'instant considère qu'il y a un unique résultat
+        #doit permettre de mettre les résultats dans des registres qu'on renvoie
+        registers=[]
+        result_register=self.allocate_register()
+        res+=f"LDR r{result_register}, [r13]\n" # récupère la valeur résultat (faut trouver dans quel registre elle est)
+        res+="ADD R13, R13, #4\n" #dépile le résultat
+        registers.append(result_register)
+                
+        return res,registers
 
     # ====== Victor Hugo : VARIABLES & GESTION MÉMOIRE ======
     def visit_len(self, node):
@@ -949,7 +983,7 @@ class ARMGenerator:
             "def": self.visit_def,
             "Call": self.visit_Call,
             "return": self.visit_return,
-            "Parameters": self.visit_Parameters,
+            # "Parameters": self.visit_Parameters,
             "set": self.visit_set,
             "Integer": self.visit_Integer,
             "String": self.visit_String,
