@@ -50,7 +50,7 @@ class SemanticAnalyzer:
         # Vérification des affectations
         if node.value == "set":
             self.check_list_size_modification(node, current_region)
-            self.check_var_unmodified(node, current_region)
+            # self.check_var_unmodified(node, current_region)
             self.check_String(node, current_region)
 
         # Vérification des return statements
