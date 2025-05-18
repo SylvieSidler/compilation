@@ -410,6 +410,17 @@ class ARMGenerator:
 
     def visit_Call(self, node):
         """Générer le code pour les appels de fonction"""
+        # On récupère l'identifiant de la fonction à appeler
+        fun_id = int(node.children[0].value.split(": ")[1])
+        if self.lexique[fun_id] == "len":
+            # Si c'est len, on appelle la fonction visit_len
+            return self.visit_len(node)
+        else:
+            # Sinon, demerde-toi quoi hein hahahaha
+            raise NotImplementedError("visit_Call not implemented yet")
+        
+        # JE T TOUT COMMENT PARCE QUE CT PAS FOU <3
+        
         # il faut ajouter les paramètres à la pile, sauvegarder les registres, sauvegarder où on en est puis aller à la partie de code correspondante (BL nom fct)
         # param, @retour, chainage dyn, chainage stat, var locales (sauv registres)
         # pas d'imbrication : pas besoin de chainage statique ?
@@ -425,11 +436,11 @@ class ARMGenerator:
             # STR r3,[r13,#-4]
         # calcule du chainage statique (voir p5 cours) -> boucle assembleur qui parcourt Nx-Ny+1 ch STAT depuis PP et met l'@ de cet envir de décl ds un registre r0
         # met dans LR l'@ de la prochaine instruction (celle du PC)
-        self.code_section[self.current_function].append("MOV r14,r15")
+        # self.code_section[self.current_function].append("MOV r14,r15")
         # Branchement au code de l'appelé
             # BL code fct
-        real_name_func=self.lexique[int(node.children[0].value.split(": ")[1])]
-        self.code_section[self.current_function].append(f"BL {real_name_func}")
+        # real_name_func=self.lexique[int(node.children[0].value.split(": ")[1])]
+        # self.code_section[self.current_function].append(f"BL {real_name_func}")
         # dépile les params
             # ADD r13,r13,#taille_param (pour dépiler suffit de déplacer le sommet de la pile)
 
@@ -444,6 +455,30 @@ class ARMGenerator:
         pass
 
     # ====== Victor Hugo : VARIABLES & GESTION MÉMOIRE ======
+    def visit_len(self, node):
+        """Code pour la fonction len"""
+        # On récupère l'id de la variable dont on veut la longueur
+        var_id = int(node.children[1].children[0].value.split(": ")[1])
+        
+        # On s'alloue un registre libre
+        reg_len = self.allocate_register()
+        
+        # On génère le code pour récupérer la longueur de la variable
+        for i, (fun, code) in enumerate(self.code_res):
+            if fun == self.current_function:
+                # On génère le code pour récupérer la longueur de la variable
+                code += f"LDR R{reg_len}, =VAR{var_id}LEN\n"
+                code += f"LDR R{reg_len}, [R{reg_len}]\n" # Charger la longueur de la variable
+                self.code_res[i][1] = code
+        
+        # On renvoie le registre contenant la longueur
+        return reg_len
+        
+    
+    def visit_list_range(self, node):
+        """Code pour el famoso list(range), putain pourquoi c'est pas range(list)"""
+        pass
+    
     def visit_set(self, node):
         """Générer le code pour l'affectation de variables"""
         # On appelle visit récursivement pour évaluer la valeur à affecter
@@ -568,14 +603,9 @@ class ARMGenerator:
                 if fun == self.current_function:
                     # On génère le code d'affectation
                     
-                    # code += f"ADR R{reg_var}, VAR{var}\n" # Charger l'adresse de la variable
-                    # if nb_elt is not None and nb_elt >= 1:
-                    #     code += f"STR R{reg_val}, [R{reg_var}, #{4*nb_elt}]\n"
-                    # else:
-                    #     code += f"STR R{reg_val}, [R{reg_var}]\n" # Stocker la valeur dans la variable
-                    
                     # Dans ce cas là on modifie une valeur pas dans une liste donc facile
                     if index_list is None:
+                        code += f"ADR R{reg_var}, VAR{var}\n" # Charger l'adresse de la variable
                         code += f"STR R{reg_val}, [R{reg_var}]\n" # Stocker la valeur dans la variable
                         
                         
