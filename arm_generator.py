@@ -101,10 +101,11 @@ class ARMGenerator:
             for i, (fun, code) in enumerate(self.code_res):   
                 if fun == "vars":
                     code += f"LIST{num_result} DCD " + "0, "*(res_length-1) + "0\n" # Initialiser la liste résultat
-                    code += f"LIST{num_result}LEN DCD {res_length}\n" # Initialiser la longueur de la liste résultat
+                    code += f"LIST{num_result}LEN DCD {res_length}, " + "0, "*(res_length-1) + "0\n" # Initialiser la longueur de la liste résultat
                     self.code_res[i][1] = code
                                      
                 if fun == self.current_function:
+                    # ON COMMENCE PAR COPIER LE CONTENU DES DEUX LISTES
                     code += f"ADR R{reg_list_to_copy}, {left}\n" # Charger l'adresse de la liste gauche
                     code += f"LDR R{reg_list_to_copy_len}, ={left}LEN\n"
                     code += f"LDR R{reg_list_to_copy_len}, [R{reg_list_to_copy_len}]\n" # Charger la longueur de la liste gauche
@@ -136,6 +137,43 @@ class ARMGenerator:
                     code += f"B COPY_{right}_{num_result}_LOOP_{second_loop}\n" # Retourner au début de la boucle
                     
                     code += f"END_COPY_{right}_{num_result}_{second_loop}\n" # Fin de la boucle
+                    
+                    # ENSUITE IL FAUT COPIER LES LONGUEURS DES LISTES
+                    code += f"ADR R{reg_list_to_copy}, {left}LEN\n" # Charger l'adresse de la liste gauche
+                    code += f"LDR R{reg_list_to_copy_len}, ={left}LEN\n"
+                    code += f"LDR R{reg_list_to_copy_len}, [R{reg_list_to_copy_len}]\n" # Charger la longueur de la liste gauche
+                    code += f"ADD R{reg_list_to_copy_len}, R{reg_list_to_copy_len}, #1\n" # Incrémenter la longueur de 1
+                    
+                    code += f"ADR R{reg_result}, LIST{num_result}LEN\n" # Charger l'adresse de la liste résultat
+                    code += f"MOV R{reg_counter}, #1\n" # Initialiser le compteur à 1
+                    
+                    code += f"COPY_LEN_{left}_{num_result}_{first_loop}\n" # Début de la boucle pour copier la liste gauche
+                    code += f"CMP R{reg_counter}, R{reg_list_to_copy_len}\n" # Comparer le compteur à la longueur de la liste gauche
+                    code += f"BEQ COPY_LEN_{right}_{num_result}_{second_loop}\n" # Si le compteur == longueur, sortir de la boucle
+                    code += f"LDR R{reg_temp}, [R{reg_list_to_copy}, R{reg_counter}, LSL #2]\n" # Charger la valeur de la liste gauche dans un registre temporaire
+                    code += f"STR R{reg_temp}, [R{reg_result}, R{reg_counter}, LSL #2]\n" # Stocker la valeur dans la liste résultat
+                    code += f"ADD R{reg_counter}, R{reg_counter}, #1\n" # Incrémenter le compteur
+                    code += f"B COPY_LEN_{left}_{num_result}_{first_loop}\n" # Retourner au début de la boucle
+                    
+                    code += f"COPY_LEN_{right}_{num_result}_{second_loop}\n" # Initialisation de la boucle pour copier la liste droite
+                    code += f"ADR R{reg_list_to_copy}, {right}LEN\n" # Charger l'adresse de la liste droite
+                    code += f"LDR R{reg_list_to_copy_len}, ={right}LEN\n"
+                    code += f"LDR R{reg_list_to_copy_len}, [R{reg_list_to_copy_len}]\n" # Charger la longueur de la liste droite
+                    code += f"ADD R{reg_list_to_copy_len}, R{reg_list_to_copy_len}, #1\n" # Incrémenter la longueur de 1
+                    code += f"MOV R{reg_counter_bis}, #1\n" # Initialiser le compteur bis à 1
+                    
+                    code += f"COPY_LEN_{right}_{num_result}_LOOP_{second_loop}\n" # Début de la boucle pour copier la liste droite
+                    code += f"CMP R{reg_counter_bis}, R{reg_list_to_copy_len}\n" # Comparer le compteur à la longueur de la liste droite
+                    code += f"BEQ END_COPY_LEN_{right}_{num_result}_{second_loop}\n" # Si le compteur == longueur, sortir de la boucle
+                    code += f"LDR R{reg_temp}, [R{reg_list_to_copy}, R{reg_counter_bis}, LSL #2]\n" # Charger la valeur de la liste droite dans un registre temporaire
+                    code += f"STR R{reg_temp}, [R{reg_result}, R{reg_counter}, LSL #2]\n" # Stocker la valeur dans la liste résultat
+                    code += f"ADD R{reg_counter}, R{reg_counter}, #1\n" # Incrémenter le compteur
+                    code += f"ADD R{reg_counter_bis}, R{reg_counter_bis}, #1\n" # Incrémenter le compteur bis
+                    code += f"B COPY_LEN_{right}_{num_result}_LOOP_{second_loop}\n" # Retourner au début de la boucle
+                    
+                    code += f"END_COPY_LEN_{right}_{num_result}_{second_loop}\n" # Fin de la boucle
+                    
+                    
                     self.code_res[i][1] = code
                     
             # On libère les registres utilisés
@@ -589,6 +627,7 @@ class ARMGenerator:
         
         # On garde en mémoire la valeur à mettre dans le DCD de la liste
         dcd_val = ""
+        dcd_len_val = f"{len(node.children)}, "
         
         for i, child in enumerate(node.children):
             fun = self.node_value_to_fun(child.value)
@@ -596,8 +635,13 @@ class ARMGenerator:
             if type(reg) == str:
                 # FAUT CHANGER LA VALEUR DU DCD
                 dcd_val += f"{reg}, "
+                if "LIST" in reg:
+                    dcd_len_val += f"{reg}LEN, "
+                else:
+                    dcd_len_val += f"0, "
             else:
                 dcd_val += f"0, "
+                dcd_len_val += f"0, "
                 for j, (fun, code) in enumerate(self.code_res):
                     if fun == self.current_function:
                         # On génère le code d'affectation
@@ -612,7 +656,7 @@ class ARMGenerator:
         for i, (fun, code) in enumerate(self.code_res):          
             if fun == "vars":
                 code += f"LIST{num_list} DCD {dcd_val[:-2]}\n"
-                code += f"LIST{num_list}LEN DCD {len(node.children)}\n"
+                code += f"LIST{num_list}LEN DCD {dcd_len_val[:-2]}\n"
                 self.lists_length[f"LIST{num_list}"] = len(node.children)
                 self.code_res[i][1] = code
         
