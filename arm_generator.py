@@ -17,12 +17,13 @@ class ARMGenerator:
         # Faut que ça correspond à la valeur dans self.code_res
         
         # Registres ARM
-        self.registers = [False for i in range(13)]
+        self.registers = [False for i in range(12)]
         # False quand le registre est libre, True quand il est utilisé
         # index 0 pour r0, 1 pour r1, etc.
         # /!\ UTILISER LES FONCTIONS ALLOUER ET LIBÉRER REGISTRE TOUT EN BAS DE CE FICHIER
         
         # Registres spéciaux:
+        # r12 : Frame pointer (base de la fonction en cours)
         # r13 (sp): Stack pointer (pointeur de pile)
         # r14 (lr): Link register (adresse de retour)
         # r15 (pc): Program counter (compteur ordinal)
@@ -59,6 +60,7 @@ class ARMGenerator:
                 f.write("\n")
     
     def visit_Root(self,node):
+        self.code_res[0][1]+="MOV r12,r13\n"
         for n in node.children:
             if n.value=="functions":
                 for child in n.children :
@@ -66,9 +68,7 @@ class ARMGenerator:
             elif n.value=="Statements":
                 for child in n.children:
                     self.visit_statement(child)
-                    if child.value=="Call": # que pour tester call le temps que visit_stat soit faite
-                        print("testtest")
-                        self.visit_Call(child)
+        self.code_res[0][1]+="END\n"
         return
     
     def visit_statement(self, node):
