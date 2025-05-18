@@ -428,9 +428,12 @@ class SemanticAnalyzer:
         if node is None or not node.children or len(node.children) != 2 : # si le neud est vide ou n'a pas le bon nb d'enfants
             self.errors.append(f"Error line {node.ligne}") 
             res = 1 
+        
+        dicoTypes = {"int": "Integer", "string": "String", "bool": "True False", "list": "List", "None": "None"}
         IdentID = node.children[0].value.split(": ")[1]                         # id de la variable à set
         identType = str(self.tds[current_region].identifiants[IdentID].type)    # type de la variable récupéré dans la TDS 
         valType = str(node.children[1].value)                                   # type de la valeur à set 
+
         if valType.startswith("List - "):
             # si c'est une liste on récupère uninquement le type (la taille on s'en fiche)
             valType = valType.split(" - ")[0]
@@ -438,20 +441,17 @@ class SemanticAnalyzer:
             valType = str(self.get_node_type(node.children[1]))
             print(f"Something type on line {node.ligne} : {valType}")
         
-        dicoTypes = {"int": "Integer", "string": "String", "bool": "True False", "list": "List", "None": "None"}
-
         # if node.ligne == 9 :
         #     print(node.parent.parent.value)
         if node.parent.parent is not None and node.parent.parent.value == "For":
             print("For loop detected at line ", node.ligne)
-            self.errors.append(f"Error line {node.ligne}: {valType} ne peut pas être assigné à une variable de type {identType}.") 
-            # Check if the parent node is a For loop
-            # Perform specific checks for For loop here
-            
+            if valType not in dicoTypes[identType]: 
+                self.errors.append(f"Error line {node.ligne}: {valType} ne peut pas être assigné à une variable de type {identType.lower()}.") 
 
-        if valType not in dicoTypes[identType]: 
+
+        elif valType not in dicoTypes[identType]: 
             # en général : type identifiant correspond pas au type de la valeur à set
-            self.errors.append(f"Error line {node.ligne}: {valType} ne peut pas être assigné à une variable de type {identType}.") 
+            self.errors.append(f"Error line {node.ligne}: le type '{valType.lower()}' ne peut pas être assigné à une variable de type '{identType.lower()}'.") 
             res = 1 
         # if res == 0: # si pas de problème : print de verif 
         #     print(f"Line {node.ligne}: variable of type {valType} is assigned {identType}.")
