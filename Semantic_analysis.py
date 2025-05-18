@@ -65,7 +65,6 @@ class SemanticAnalyzer:
         if node.value == "list_element" :
             self.check_acces_list(node)
 
-
         # Marquer les variables comme utilisées
         if node.value.startswith("Ident: "):
             var_name = node.value.split(": ")[1]
@@ -74,8 +73,8 @@ class SemanticAnalyzer:
                     self.tds[region].identifiants[var_name].used = True
 
         # Vérification du type d'itération dans les boucles 'for'
-        #if node.value == "For":
-        #   self.check_forIn_type(node, current_region)
+        if node.value == "For":
+          self.check_forIn_type(node, current_region)
 
         # Vérification récursive des noeuds enfants
         for child in node.children:
@@ -454,29 +453,26 @@ class SemanticAnalyzer:
         IdentID = node.children[0].value.split(": ")[1]                         # id de la variable à set
         identType = str(self.tds[current_region].identifiants[IdentID].type)    # type de la variable récupéré dans la TDS 
         valType = str(node.children[1].value)                                   # type de la valeur à set 
-
-        if valType.startswith("List - "):
-            # si c'est une liste on récupère uninquement le type (la taille on s'en fiche)
+        if node.ligne == 8: print(valType)
+        if valType.startswith("List - "): # si c'est une liste on récupère que le type (la taille on s'en fiche)
             valType = valType.split(" - ")[0]
-        elif valType.startswith("Ident: "):
+        elif valType.startswith("Ident: "): # pareil pour un identifiant on récupère que son type
             valType = str(self.get_node_type(node.children[1]))
             # print(f"Something type on line {node.ligne} : {valType}")
+        elif valType.startswith("Call") :
+            valType = str(self.get_node_type(node.children[1]))
         
         if node.parent.parent is not None and node.parent.parent.value == "For":
-            # print("For loop detected at line ", node.ligne)
-            if valType not in dicoTypes[identType]: 
+            # print(f"For loop at line {node.ligne} : {identType} - {valType}")
+            if valType not in dicoTypes[identType] and valType != identType : 
                 self.errors.append(f"Error line {node.ligne}: '{valType}' ne peut pas être assigné à une variable de type '{identType.lower()}'.") 
 
-
-        elif valType not in dicoTypes[identType]: 
+        elif valType not in dicoTypes[identType] and valType != identType : 
             # en général : type identifiant correspond pas au type de la valeur à set
             self.errors.append(f"Error line {node.ligne}: le type '{valType.lower()}' ne peut pas être assigné à une variable de type '{identType.lower()}'.") 
             res = 1 
-        # if res == 0: # si pas de problème : print de verif 
-        #     print(f"Line {node.ligne}: variable of type {valType} is assigned {identType}.")
         return res
-        return 
-    
+
 
     def check_type_OP(self, node: Node, current_region):
         if node.value == "Or" or node.value == "And" or node.value == "Not" :

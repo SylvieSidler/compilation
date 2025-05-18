@@ -91,6 +91,7 @@ def test1():
 
 
 def test2() :
+    """test de la fonction `check_var_unmodified`"""
 
     print("\nTest 1 -> `x` garde le type int")
     test("""x = 5
@@ -145,8 +146,8 @@ def test3():
 
 
 if __name__ == '__main__':
-    # test1()
-    # test2()
+    test1()
+    test2()
     test3()
 
 
