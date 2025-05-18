@@ -425,6 +425,9 @@ class ARMGenerator:
         if self.lexique[fun_id] == "len":
             # Si c'est len, on appelle la fonction visit_len
             return self.visit_len(node)
+        elif self.lexique[fun_id] == "list" and self.lexique[int(node.children[1].children[0].children[0].value.split(": ")[1])] == "range":
+            # Si c'est list(range(n)), on appelle la fonction visit_list_range
+            return self.visit_list_range(node)
         else:
             # Sinon, demerde-toi quoi hein hahahaha
             raise NotImplementedError("visit_Call not implemented yet")
@@ -487,7 +490,21 @@ class ARMGenerator:
     
     def visit_list_range(self, node):
         """Code pour el famoso list(range), putain pourquoi c'est pas range(list)"""
-        pass
+        n = int(node.children[1].children[0].children[1].children[0].children[0].value.split(": ")[1])
+        
+        # On prend un nouveau numéro de liste
+        num_list = self.list_counter
+        self.list_counter += 1
+        
+        # On génère le code pour créer la liste
+        for i, (fun, code) in enumerate(self.code_res):
+            if fun == "vars":
+                # On génère le code pour créer la liste
+                code += f"LIST{num_list} DCD " + str(list(range(n)))[1:-1] + "\n" # Initialiser la liste
+                code += f"LIST{num_list}LEN DCD {n}, " + "0, "*(n-1) + "0\n" # Initialiser la longueur de la liste
+                self.code_res[i][1] = code
+        
+        return f"LIST{num_list}" # On renvoie la liste créée
     
     def visit_set(self, node):
         """Générer le code pour l'affectation de variables"""
