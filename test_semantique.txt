@@ -70,3 +70,4 @@ f(1,"a",True,)
 s="abcd"
 s="abcde"
 a=list(3,) #erreur list doit être utilisé dans list(range(e))
+a[0]=2
