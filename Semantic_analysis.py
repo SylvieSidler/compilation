@@ -438,7 +438,7 @@ class SemanticAnalyzer:
         return 0
 
     
-    def check_var_unmodified(self, node: Node, current_region: int):
+    def check_var_unmodified(self, node: Node, current_region: int): # FIXME 
         """ Vérifie que les variables ne sont pas modifiées après leur déclaration.\n
         vérifie que la nouvelle valeur est du même type que celui de la variable\n
         retourne : 1 si erreur, 0 sinon 
@@ -448,12 +448,16 @@ class SemanticAnalyzer:
         if node is None or not node.children or len(node.children) != 2 : # si le neud est vide ou n'a pas le bon nb d'enfants
             self.errors.append(f"Error line {node.ligne}") 
             res = 1 
-        
+        listElement = False # si on fait x[0]  
+
         dicoTypes = {"int": "Integer", "string": "String", "bool": "True False", "list": "List", "None": "None"}
-        IdentID = node.children[0].value.split(": ")[1]                         # id de la variable à set
+        # id de la variable à set
+        if not node.children[0].value.startswith("list_element") :
+            IdentID = node.children[0].value.split(": ")[1]     
+        else : 
+            return 0
         identType = str(self.tds[current_region].identifiants[IdentID].type)    # type de la variable récupéré dans la TDS 
         valType = str(node.children[1].value)                                   # type de la valeur à set 
-        if node.ligne == 8: print(valType)
         if valType.startswith("List - "): # si c'est une liste on récupère que le type (la taille on s'en fiche)
             valType = valType.split(" - ")[0]
         elif valType.startswith("Ident: "): # pareil pour un identifiant on récupère que son type
@@ -463,6 +467,7 @@ class SemanticAnalyzer:
             valType = str(self.get_node_type(node.children[1]))
         elif valType.startswith("And") or valType.startswith("Or") or valType.startswith("Not"):
             valType = 'bool'
+        else : print("ligne", node.ligne,": valType =",valType, "- identType =", identType)
         
         if node.parent.parent is not None and node.parent.parent.value == "For":
             # print(f"For loop at line {node.ligne} : {identType} - {valType}")

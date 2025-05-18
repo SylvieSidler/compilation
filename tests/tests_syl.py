@@ -48,20 +48,7 @@ def test(char):
 
     return
 
-
-def testOLD(char) : 
-    lexer = Lexer([c for c in char]) 
-    tokens = lexer.automate_main()
-    # print(tokens)
-    abstract = Abstract(tokens)
-    nodeRes = abstract.Ana_stmts()
-    # print(nodeRes)
-    # print(abstract.tds[0])
-    sem = SemanticAnalyzer(nodeRes, abstract.tds, )
-    print_errors(sem.analyze())
-
-
-def test1():
+def testSemantic1():
     """ Test de la fonction check_forIn_type
     """
     print("\nTest 1 -> valide : est une liste d'éléments du même type\n")
@@ -90,7 +77,7 @@ def test1():
     test(char)
 
 
-def test2() :
+def testSemantic2() :
     """test de la fonction `check_var_unmodified`"""
 
     print("\nTest 1 -> `x` garde le type int")
@@ -141,14 +128,19 @@ x = ["4", "5", "6",]
 """)
 
 
-def test3():
+def testSemantic3():
     Test("tests/testSemSyl.txt")
 
 
+def testARM():
+    Test("tests/testARMsyl.txt")
+
+
 if __name__ == '__main__':
-    test1()
-    test2()
-    test3()
+    testSemantic1()
+    testSemantic2()
+    testSemantic3()
+    # testARM()
 
 
     # def check_func_return(self, node: Node, current_region: int):
