@@ -455,10 +455,21 @@ class ARMGenerator:
         res+="STMFD r13!, {R0-R11,R12,LR} ; sauvegarde des registres\n"
         res+="MOV R12, R13 ; met à jour la base\n"
         self.code_res.append([func_name,res])
+        # création des paramètres comme pour les variables
+        if len(node.children)==3:
+            for param in node.children[1].children:
+                print("name param",param.value)
+                num_param=param.value.split(": ")[1]
+                self.var_types[int(num_param)]=""
+                for i, (fun, code) in enumerate(self.code_res):
+                    if fun=="vars":
+                        # print("var",self.var_types[num_param])
+                        self.code_res[i][1]+=f"VAR{num_param} DCD 0\n"
         # appeler les bonnes fcts pour créer le code de la fonction
         if node.children[-1].value=="bloc":
             for child in node.children[-1].children:
                 print(child.value)
+                print("var_types",self.var_types)
                 self.visit_statement(child)
         else:
             print(f"erreur : le noeud attendu était bloc mais est : {node.children[-1].value}")
@@ -521,7 +532,7 @@ class ARMGenerator:
             # ajoute les lignes pour stocker les paramètres, doit renvoyer le nb de param ?
             res=self.stack_Result(res)
             res+=f"BL {func_name} ; envoie vers le code de la fonction\n"
-            res,result_registers=self.unstack_Resultat(res) #renvoie les registres ds lesquels sont stockés les résultats et les dépile
+            res,result_registers=self.unstack_Result(res) #renvoie les registres ds lesquels sont stockés les résultats et les dépile
             res=self.unstack_Parameters(node.children[1],res)
             for i, (fun, code) in enumerate(self.code_res):
                 if fun==self.current_function:
@@ -559,7 +570,7 @@ class ARMGenerator:
 
     def visit_return(self, node):
         """Générer le code pour les instructions return"""
-        # attention pour l'instant considère une seule valeur de retour
+        # attention pour l'instant considère une seule valeur de retour, faut adapter à pas de valeur de retour
         # recup la valeur de l'expr à return et donne le registre correspondant
         fun = self.node_value_to_fun(node.children[0].value)
         reg_val = fun(node.children[0])
@@ -585,9 +596,9 @@ class ARMGenerator:
         res+="SUB r13,r13,#4 ; laisse une place pour le résultat\n"
         return res
     
-    def unstack_Resultat(self,res):
+    def unstack_Result(self,res):
         """dépile les résultats (doivent avoir été récupérés avant)"""
-        #pour l'instant considère qu'il y a un unique résultat
+        #pour l'instant considère qu'il y a un unique résultat (pas plus pas moins)
         #doit permettre de mettre les résultats dans des registres qu'on renvoie
         registers=[]
         result_register=self.allocate_register()
