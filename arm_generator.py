@@ -511,7 +511,7 @@ class ARMGenerator:
         #     # LDMFD r13!,{PC}
         # self.code_section[self.current_function].append("LDMFD r13!,{PC}")
         # self.current_function=save_current_function
-        # return
+        return
 
     def visit_Call(self, node):
         """Générer le code pour les appels de fonction"""
@@ -528,16 +528,32 @@ class ARMGenerator:
             # raise NotImplementedError("visit_Call not implemented yet")
             func_name=self.lexique[fun_id]
             res=""
-            res=self.stack_Parameters(node.children[1],res) #lui donner le noeud paramètre
+
+            #aller chercher dans la tds le nombre de paramètres et récupérer les noms des paramètres
+            parameters=self.symbol_table[node.region].identifiants[str(fun_id)].parametres
+            nb_parameters=len(parameters)
+            print("len parameters",nb_parameters)
+            param=[] #liste des id des param
+            for p in parameters:
+                param.append(p[0])
+            print("parametres id ",param)
+            #aller chercher dans la tds s'il y a un return ou pas
+            type_retour=self.symbol_table[node.region].identifiants[str(fun_id)].type
+            print("type retour",type_retour)
+            
+            res=self.stack_Parameters(node.children[1],nb_parameters,param,res) #lui donner le noeud paramètre
             # ajoute les lignes pour stocker les paramètres, doit renvoyer le nb de param ?
-            res=self.stack_Result(res)
+            if type_retour!=None:
+                res=self.stack_Result(res)
             res+=f"BL {func_name} ; envoie vers le code de la fonction\n"
-            res,result_registers=self.unstack_Result(res) #renvoie les registres ds lesquels sont stockés les résultats et les dépile
-            res=self.unstack_Parameters(node.children[1],res)
+            result_registers=None
+            if type_retour!=None:
+                res,result_registers=self.unstack_Result(res) #renvoie les registres ds lesquels sont stockés les résultats et les dépile
+            # res=self.unstack_Parameters(node.children[1],res) #inutile vu qu'on empile pas vraiment ?
             for i, (fun, code) in enumerate(self.code_res):
                 if fun==self.current_function:
                     self.code_res[i][1]+=res
-            return result_registers[0] #pour l'instant renvoie un seul registre pour coller avec visit_set
+            return result_registers # renvoie le registre s'il y a un résultat, None sinon
 
 
 
@@ -582,12 +598,25 @@ class ARMGenerator:
         self.free_register(reg_val)
         return 
 
-    def stack_Parameters(self, node,res):
+    def stack_Parameters(self, node,nb_parameters,parameters,res): #parameters = la liste des noms des paramètres
         """Empiler les paramètres de fonction"""
+        # on empile pas vraiment, juste on associe les valeurs aux VAR correspondants
+        for i in range(nb_parameters):
+            child=node.children[i]
+            id_param=parameters[i]
+            fun = self.node_value_to_fun(child.value)
+            reg_val = fun(child)
+            reg_temp=self.allocate_register()
+            res+=f"ADR R{reg_temp}, VAR{id_param} ; (paramètre)\n"
+            res+=f"STR R{reg_val}, [R{reg_temp}] ; (paramètre)\n"
+
+            self.free_register(reg_val)
+            self.free_register(reg_temp)
         return res
 
     def unstack_Parameters(self,node,res):
         """Dépiler les paramètres de fonction"""
+        # comme on a pas empiler mais juste associer aux VAR correspondants inutile ?
         return res
 
     def stack_Result(self,res):
@@ -600,13 +629,10 @@ class ARMGenerator:
         """dépile les résultats (doivent avoir été récupérés avant)"""
         #pour l'instant considère qu'il y a un unique résultat (pas plus pas moins)
         #doit permettre de mettre les résultats dans des registres qu'on renvoie
-        registers=[]
         result_register=self.allocate_register()
         res+=f"LDR R{result_register}, [r13] ; récupère la valeur résultat dans un registre libre\n" # récupère la valeur résultat (faut trouver dans quel registre elle est)
         res+="ADD R13, R13, #4 ; dépile le résultat\n" #dépile le résultat
-        registers.append(result_register)
-                
-        return res,registers
+        return res,result_register
 
     # ====== Victor Hugo : VARIABLES & GESTION MÉMOIRE ======
     def visit_len(self, node):
