@@ -452,18 +452,19 @@ class ARMGenerator:
         save_current_function=self.current_function
         self.current_function=func_name
         res=""
-        res+="STMFD r13!, {R0-R11,R12,LR}\n"
-        res+="MOV R12, R13\n"
+        res+="STMFD r13!, {R0-R11,R12,LR} ; sauvegarde des registres\n"
+        res+="MOV R12, R13 ; met à jour la base\n"
         self.code_res.append([func_name,res])
         # appeler les bonnes fcts pour créer le code de la fonction
         if node.children[-1].value=="bloc":
             for child in node.children[-1].children:
+                print(child.value)
                 self.visit_statement(child)
         else:
             print(f"erreur : le noeud attendu était bloc mais est : {node.children[-1].value}")
-        res=""
-        res+="MOV R13,R12\n"
-        res+="LDMFD R13!, {R0-R11,R12,PC}\n"
+        res="" #le rajoute à la fin du code de la fonction mais si y a des return sera inutile
+        res+="MOV R13,R12 ; sort de la fonction (inutile s'il y avait un return)\n"
+        res+="LDMFD R13!, {R0-R11,R12,PC} ; sort de la fonction (inutile s'il y avait un return)\n"
         for i, (fun, code) in enumerate(self.code_res):
             if fun==self.current_function:
                 self.code_res[i][1]+=res
@@ -519,13 +520,13 @@ class ARMGenerator:
             res=self.stack_Parameters(node.children[1],res) #lui donner le noeud paramètre
             # ajoute les lignes pour stocker les paramètres, doit renvoyer le nb de param ?
             res=self.stack_Result(res)
-            res+=f"BL {func_name}\n"
+            res+=f"BL {func_name} ; envoie vers le code de la fonction\n"
             res,result_registers=self.unstack_Resultat(res) #renvoie les registres ds lesquels sont stockés les résultats et les dépile
             res=self.unstack_Parameters(node.children[1],res)
             for i, (fun, code) in enumerate(self.code_res):
                 if fun==self.current_function:
                     self.code_res[i][1]+=res
-            return result_registers
+            return result_registers[0] #pour l'instant renvoie un seul registre pour coller avec visit_set
 
 
 
@@ -558,7 +559,17 @@ class ARMGenerator:
 
     def visit_return(self, node):
         """Générer le code pour les instructions return"""
-        pass
+        # attention pour l'instant considère une seule valeur de retour
+        # recup la valeur de l'expr à return et donne le registre correspondant
+        fun = self.node_value_to_fun(node.children[0].value)
+        reg_val = fun(node.children[0])
+        for i, (fun, code) in enumerate(self.code_res):
+                if fun==self.current_function:
+                    self.code_res[i][1]+=f"STR R{reg_val}, [R12,#4*14] ; met la valeur de retour à sa place\n"
+                    self.code_res[i][1]+="MOV R13,R12 ; permet de sortir de la fonction (return)\n"
+                    self.code_res[i][1]+="LDMFD R13!, {R0-R11,R12,PC} ; permet de sortir de la fonction (return)\n"
+        self.free_register(reg_val)
+        return 
 
     def stack_Parameters(self, node,res):
         """Empiler les paramètres de fonction"""
@@ -571,7 +582,7 @@ class ARMGenerator:
     def stack_Result(self,res):
         """Laisse la place pour les valeurs de retour"""
         #pour l'instant considère qu'il y a un unique résultat
-        res+="SUB r13,r13,#4\n"
+        res+="SUB r13,r13,#4 ; laisse une place pour le résultat\n"
         return res
     
     def unstack_Resultat(self,res):
@@ -580,8 +591,8 @@ class ARMGenerator:
         #doit permettre de mettre les résultats dans des registres qu'on renvoie
         registers=[]
         result_register=self.allocate_register()
-        res+=f"LDR r{result_register}, [r13]\n" # récupère la valeur résultat (faut trouver dans quel registre elle est)
-        res+="ADD R13, R13, #4\n" #dépile le résultat
+        res+=f"LDR R{result_register}, [r13] ; récupère la valeur résultat dans un registre libre\n" # récupère la valeur résultat (faut trouver dans quel registre elle est)
+        res+="ADD R13, R13, #4 ; dépile le résultat\n" #dépile le résultat
         registers.append(result_register)
                 
         return res,registers
