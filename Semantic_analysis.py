@@ -543,7 +543,7 @@ class SemanticAnalyzer:
     
     def check_type_add(self, node: Node, current_region):
         children = node.children
-        type_g = self.get_node_type(children[0])
+        type_g = self.check_type_OP(children[0], current_region)
         if type_g != int and not isinstance(type_g, IntType) and type_g != str and not isinstance(type_g, StringType) and type_g != list and not isinstance(type_g, ListType):
             self.errors.append(f"Error: ligne {node.ligne} Type int ou str ou list attendu, type {type_g} donné.")
         if len(children) == 1:
