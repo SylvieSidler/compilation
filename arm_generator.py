@@ -611,6 +611,13 @@ class ARMGenerator:
         
         # On s'alloue un registre libre
         reg_var = self.allocate_register()
+        
+        # On vérifie si la variable a déjà été déclarée
+        if self.var_types[var] is None:
+            to_declare = True
+        else:
+            to_declare = False
+            
                     
         if type(reg_val) == str:
             
@@ -619,7 +626,7 @@ class ARMGenerator:
             
             for i, (fun, code) in enumerate(self.code_res):
                 if index_list is None :
-                    if fun == "vars":
+                    if fun == "vars" and to_declare:
                         # On génère le code d'affectation
                         # Pas besoin de réaffecter les valeurs de la liste
                         # On peut juste faire un alias
@@ -744,7 +751,7 @@ class ARMGenerator:
                     # On ajoute tout ça au code
                     self.code_res[i][1] = code
                 
-                if index_list is None and fun == "vars":
+                if index_list is None and fun == "vars" and to_declare:
                     code += f"VAR{var} DCD 0\n"
                     self.code_res[i][1] = code
                     
