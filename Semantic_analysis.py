@@ -404,10 +404,25 @@ class SemanticAnalyzer:
             for region in sorted(self.tds.keys(), reverse=True):  
                 if var_name in self.tds[region].identifiants:
                     return self.tds[region].identifiants[var_name].type
+        
+        # J'ai ajouté les cas suivants pour les opérations
+        # J'espère que ça ne va pas trop casser le code
+        # Ethan <3
         elif node.value in ["Add", "Sub", "Mult", "Div", "Modulo"]:
+            # On prend le type du premier enfant normalement c'est bon
+            # Même si c'est suffisant de mettre int pour tout sauf add
+            # Mais bon, on va pas se prendre la tête (c copilot qui a dit ça)
             return self.get_node_type(node.children[0])
+        elif node.value in ["LT", "GT", "LTE", "GTE", "Not Equal", "Equal", "Or", "And", "Not"]:
+            # C'est forcément un bool
+            return bool
         else:
+            # Type inconnu, probablement un truc spécifique pas géré
+            # Comme avant, on gérer pas les opérations, ici
+            # Donc petit warning
             print(f"Warning: Type inconnu pour le noeud '{node.value}' à la ligne {node.ligne}.")
+            
+        # ça c'était déjà là avant
         return None  # Type inconnu
     
     def check_forIn_type(self, node: Node, current_region: int):
