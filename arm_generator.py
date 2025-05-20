@@ -1638,7 +1638,7 @@ class ARMGenerator:
             "Modulo": self.visit_Modulo,
             "If": self.visit_If,
             "Equal": self.visit_Equal,
-            "Not Equa": self.visit_Not_Equal,
+            # "Not Equal": self.visit_Not_Equal, cas à part à cause du conflit avec equal
             "GT": self.visit_GT,
             "GTE": self.visit_GTE,
             "LT": self.visit_LT,
@@ -1660,7 +1660,14 @@ class ARMGenerator:
             "False": self.visit_Bool_False,
             "NEG": self.visit_Neg,
         }
+        # Cas à part pour "Not Equal" car il y a un conflit avec "Equal"
+        if "Not Equal" in v:
+            return self.visit_Not_Equal
+        
+        # Cas normal
         for key, value in fun_map.items():
             if key in v:
                 return value
+            
+        # Si la clé n'est pas trouvée, on lève une exception
         raise Exception(f"Fonction non reconnue : {v}")
