@@ -292,11 +292,84 @@ class ARMGenerator:
 
     def visit_Sub(self, node):
         """Générer le code pour la soustraction"""
-        pass
+        left_fun = self.node_value_to_fun(node.children[0].value)
+        right_fun = self.node_value_to_fun(node.children[1].value)
+
+        left = left_fun(node.children[0])
+        right = right_fun(node.children[1])
+
+        reg_result = self.allocate_register()
+
+        for i, (fun, code) in enumerate(self.code_res):
+            if fun == self.current_function:
+                code += f"SUB R{reg_result}, R{left}, R{right}\n"
+                self.code_res[i][1] = code
+
+        self.free_register(left)
+        self.free_register(right)
+
+        return reg_result
 
     def visit_Mult(self, node):
         """Générer le code pour la multiplication"""
-        pass
+        # On appelle visit récursivement pour évaluer les opérandes
+        left_fun = self.node_value_to_fun(node.children[0].value)
+        right_fun = self.node_value_to_fun(node.children[1].value)
+        
+        # On récupère les registres contenant les valeurs des opérandes
+        left = left_fun(node.children[0])
+        right = right_fun(node.children[1])
+        
+        # On s'alloue les registres nécessaires
+        reg_result = self.allocate_register()
+        reg_sign = self.allocate_register()
+        reg_temp = self.allocate_register()
+        
+        # On prend une valeur unique pour les labels
+        mult_num = self.loop_counter
+        self.loop_counter += 1
+        
+        # On génère le code de multiplication
+        for i, (fun, code) in enumerate(self.code_res):
+            if fun == self.current_function:
+                # On sauvegarde les registres
+                code += f"MOV R{reg_temp}, R{left}\n"  # Copie de left car il va être modifié
+                
+                # On gère les signes
+                code += f"MOV R{reg_sign}, #0\n"       # Initialise signe à positif
+                code += f"CMP R{reg_temp}, #0\n"       # Test si left < 0
+                code += f"RSBLT R{reg_temp}, R{reg_temp}, #0\n"  # Si oui, on le rend positif
+                code += f"EORLT R{reg_sign}, R{reg_sign}, #1\n"  # Et on inverse le signe
+                
+                code += f"CMP R{right}, #0\n"          # Test si right < 0
+                code += f"RSBLT R{right}, R{right}, #0\n"
+                code += f"EORLT R{reg_sign}, R{reg_sign}, #1\n"
+                
+                # On initialise le résultat
+                code += f"MOV R{reg_result}, #0\n"
+                
+                # Boucle de multiplication
+                code += f"mult_loop_{mult_num}\n"
+                code += f"TST R{right}, #1\n"          # Test bit de poids faible
+                code += f"ADDNE R{reg_result}, R{reg_result}, R{reg_temp}\n"  # Addition conditionnelle
+                code += f"LSL R{reg_temp}, R{reg_temp}, #1\n"    # Décalage multiplicande
+                code += f"LSR R{right}, R{right}, #1\n"          # Décalage multiplicateur
+                code += f"CMP R{right}, #0\n"
+                code += f"BNE mult_loop_{mult_num}\n"
+                
+                # On applique le signe final
+                code += f"CMP R{reg_sign}, #0\n"
+                code += f"RSBNE R{reg_result}, R{reg_result}, #0\n"
+                
+                self.code_res[i][1] = code
+    
+        # On libère les registres
+        self.free_register(left)
+        self.free_register(right)
+        self.free_register(reg_sign)
+        self.free_register(reg_temp)
+        
+        return reg_result
 
     def visit_Div(self, node):
         """Générer le code pour la division"""
