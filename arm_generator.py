@@ -460,11 +460,15 @@ class ARMGenerator:
             for param in node.children[1].children:
                 print("name param",param.value)
                 num_param=param.value.split(": ")[1]
-                self.var_types[int(num_param)]=""
+                
                 for i, (fun, code) in enumerate(self.code_res):
                     if fun=="vars":
                         # print("var",self.var_types[num_param])
-                        self.code_res[i][1]+=f"VAR{num_param} DCD 0\n"
+                        print("num param", int(num_param))
+                        print("var types[num param]",self.var_types[int(num_param)],"\n")
+                        if self.var_types[int(num_param)]==None:
+                            self.code_res[i][1]+=f"VAR{num_param} DCD 0\n"
+                self.var_types[int(num_param)]=""
         # appeler les bonnes fcts pour créer le code de la fonction
         if node.children[-1].value=="bloc":
             for child in node.children[-1].children:
@@ -541,8 +545,12 @@ class ARMGenerator:
             type_retour=self.symbol_table[node.region].identifiants[str(fun_id)].type
             print("type retour",type_retour)
             
-            res=self.stack_Parameters(node.children[1],nb_parameters,param,res) #lui donner le noeud paramètre
+            for i, (fun, code) in enumerate(self.code_res):
+                if fun==self.current_function:
+                    self.code_res[i][1]+=res
+            self.stack_Parameters(node.children[1],nb_parameters,param) #lui donner le noeud paramètre
             # ajoute les lignes pour stocker les paramètres, doit renvoyer le nb de param ?
+            res=""
             if type_retour!=None:
                 res=self.stack_Result(res)
             res+=f"BL {func_name} ; envoie vers le code de la fonction\n"
@@ -598,7 +606,7 @@ class ARMGenerator:
         self.free_register(reg_val)
         return 
 
-    def stack_Parameters(self, node,nb_parameters,parameters,res): #parameters = la liste des noms des paramètres
+    def stack_Parameters(self, node,nb_parameters,parameters): #parameters = la liste des noms des paramètres
         """Empiler les paramètres de fonction"""
         # on empile pas vraiment, juste on associe les valeurs aux VAR correspondants
         for i in range(nb_parameters):
@@ -607,12 +615,14 @@ class ARMGenerator:
             fun = self.node_value_to_fun(child.value)
             reg_val = fun(child)
             reg_temp=self.allocate_register()
-            res+=f"ADR R{reg_temp}, VAR{id_param} ; (paramètre)\n"
-            res+=f"STR R{reg_val}, [R{reg_temp}] ; (paramètre)\n"
-
+            for i, (fun, code) in enumerate(self.code_res):
+                if fun==self.current_function:
+                    self.code_res[i][1]+=f"ADR R{reg_temp}, VAR{id_param} ; (paramètre)\n"
+                    self.code_res[i][1]+=f"STR R{reg_val}, [R{reg_temp}] ; (paramètre)\n"
+    
             self.free_register(reg_val)
             self.free_register(reg_temp)
-        return res
+        return
 
     def unstack_Parameters(self,node,res):
         """Dépiler les paramètres de fonction"""

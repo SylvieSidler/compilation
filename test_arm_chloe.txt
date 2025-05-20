@@ -52,9 +52,9 @@ def test5(f,):
 def test6(a,b,c,):
     a=b+c
     return a+b+c
-c=test(1,) #c=1
-d=test2(2,) #d=3
-e=test3() #e=1
-test4() #x=2
-test5(1+2,) #y=7, f=3
-g=test6(1,2,3,) #g=10
+z=test(1,) #z=1 VAR12
+d=test2(2,) #d=3 VAR13
+e=test3() #e=1 VAR14
+test4() #x=2 VAR5
+test5(1+2,) #y=7 VAR8, f=3 VAR7
+g=test6(1,2,3,) #g=10 VAR15
