@@ -408,7 +408,7 @@ class SemanticAnalyzer:
         # J'ai ajouté les cas suivants pour les opérations
         # J'espère que ça ne va pas trop casser le code
         # Ethan <3
-        elif node.value in ["Add", "Sub", "Mult", "Div", "Modulo"]:
+        elif node.value in ["Add", "Sub", "Mult", "Div", "Modulo","NEG"]:
             # On prend le type du premier enfant normalement c'est bon
             # Même si c'est suffisant de mettre int pour tout sauf add
             # Mais bon, on va pas se prendre la tête (c copilot qui a dit ça)
@@ -599,7 +599,7 @@ class SemanticAnalyzer:
     def check_type_param(self, node: Node, region) :
         children = node.children
         ident = children[0].value.split(": ")[1]
-        params_set = self.tds[region].identifiants[ident].parametres
+        params_set = self.tds[0].identifiants[ident].parametres
         params_call = children[1].children
         if len(params_set) != len(params_call):
             self.errors.append(f"Error: ligne {node.ligne} Pas le bon nombre de paramètres")
