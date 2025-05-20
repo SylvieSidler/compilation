@@ -1,18 +1,25 @@
-.data
-test_var: .word 42
+main
+MOV r12,r13
+MOV R1, #1
+ADR R0, LIST0
+STR R1, [R0]
+MOV R1, #2
+STR R1, [R0, #4]
+MOV R1, #3
+STR R1, [R0, #8]
+MOV R0, #4
+ADR R1, VAR0
+STR R0, [R1]
+MOV R0, #5
+ADR R1, VAR0
+STR R0, [R1, #4]
+MOV R0, #6
+ADR R1, VAR0
+STR R0, [R1, #8]
+END
 
-.text
-.global main
+LIST0 DCD 0, 0, 0
+LIST0LEN DCD 3, 0, 0, 0
+VAR0 EQU LIST0
+VAR0LEN EQU LIST0LEN
 
-main:
-MOV r14,r15
-BL test_arithmetic
-
-test_arithmetic:
-STMFD r13!,{r11,LR}
-MOV r11,r13
-STMFD SP!,{r4-r7}
-LDMFD SP!,{r4-r7}
-MOV r13,r11
-LDMFD r13!,r11
-LDMFD r13!,{PC}

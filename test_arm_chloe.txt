@@ -1,4 +1,60 @@
 
 def test(a,):
+    return 2
+c=test(1,)
+
+
+main
+    mov r12,r13
+    sub r13,r13,#4 #variable c
+    sub r13,r13,#4 #place pour le paramètre
+    mov r0,#1
+    str r0,[r13]
+    sub r13,r13,#4 #place pour la valeur de retour
+    bl test
+    ldr r0, [r13] récupère la valeur de res
+    add r13,r13,#4*2 #dépile param et res (faut dépiler de taille param et taille res)
+    str r0,[r12,#-4] #met la val res dans var c
+    end
+
+
+
+
+test
+    stmfd r13!,{r0,r1,r12,LR} #sauv les reg qu'on avait
+    mov r12,r13 #met à jour la base de la fct
+    mov r0,#2
+    str r0,[r12,#4*4] #met la valeur de resultat
+    mov r13, r12 #remet la pile en haut de la base de la fct
+    ldmfd r13!,{r0,r1,r12,PC} #dépile les anciens registres
+
+
+pile :
+
+ch stat
+ch dyn
+@ retour
+val retour
+paramètre
+
+test final :
+
+def test(a,):
     return a
-test(1,)
+def test2(a,):
+    return a+1
+def test3():
+    return 1
+def test4():
+    x=2
+def test5(f,):
+    y=7
+def test6(a,b,c,):
+    a=b+c
+    return a+b+c
+z=test(1,) #z=1 VAR12
+d=test2(2,) #d=3 VAR13
+e=test3() #e=1 VAR14
+test4() #x=2 VAR5
+test5(1+2,) #y=7 VAR8, f=3 VAR7
+g=test6(1,2,3,) #g=10 VAR15

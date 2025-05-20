@@ -50,7 +50,7 @@ class SemanticAnalyzer:
         # Vérification des affectations
         if node.value == "set":
             self.check_list_size_modification(node, current_region)
-            self.check_var_unmodified(node, current_region)
+            # self.check_var_unmodified(node, current_region)
             self.check_String(node, current_region)
 
         # Vérification des return statements
@@ -64,6 +64,7 @@ class SemanticAnalyzer:
         #Vérifier que l'on accède à une liste avec des entiers
         if node.value == "list_element" :
             self.check_acces_list(node)
+            # self.check_var_unmodified(node, current_region)
 
         # Marquer les variables comme utilisées
         if node.value.startswith("Ident: "):
@@ -403,6 +404,25 @@ class SemanticAnalyzer:
             for region in sorted(self.tds.keys(), reverse=True):  
                 if var_name in self.tds[region].identifiants:
                     return self.tds[region].identifiants[var_name].type
+        
+        # J'ai ajouté les cas suivants pour les opérations
+        # J'espère que ça ne va pas trop casser le code
+        # Ethan <3
+        elif node.value in ["Add", "Sub", "Mult", "Div", "Modulo"]:
+            # On prend le type du premier enfant normalement c'est bon
+            # Même si c'est suffisant de mettre int pour tout sauf add
+            # Mais bon, on va pas se prendre la tête (c copilot qui a dit ça)
+            return self.get_node_type(node.children[0])
+        elif node.value in ["LT", "GT", "LTE", "GTE", "Not Equal", "Equal", "Or", "And", "Not"]:
+            # C'est forcément un bool
+            return bool
+        else:
+            # Type inconnu, probablement un truc spécifique pas géré
+            # Comme avant, on gérer pas les opérations, ici
+            # Donc petit warning
+            print(f"Warning: Type inconnu pour le noeud '{node.value}' à la ligne {node.ligne}.")
+            
+        # ça c'était déjà là avant
         return None  # Type inconnu
     
     def check_forIn_type(self, node: Node, current_region: int):
@@ -438,7 +458,7 @@ class SemanticAnalyzer:
         return 0
 
     
-    def check_var_unmodified(self, node: Node, current_region: int):
+    def check_var_unmodified(self, node: Node, current_region: int): # FIXME 
         """ Vérifie que les variables ne sont pas modifiées après leur déclaration.\n
         vérifie que la nouvelle valeur est du même type que celui de la variable\n
         retourne : 1 si erreur, 0 sinon 
@@ -448,12 +468,21 @@ class SemanticAnalyzer:
         if node is None or not node.children or len(node.children) != 2 : # si le neud est vide ou n'a pas le bon nb d'enfants
             self.errors.append(f"Error line {node.ligne}") 
             res = 1 
-        
+        listElement = False # si on fait x[0] = 1
+
         dicoTypes = {"int": "Integer", "string": "String", "bool": "True False", "list": "List", "None": "None"}
-        IdentID = node.children[0].value.split(": ")[1]                         # id de la variable à set
-        identType = str(self.tds[current_region].identifiants[IdentID].type)    # type de la variable récupéré dans la TDS 
-        valType = str(node.children[1].value)                                   # type de la valeur à set 
-        if node.ligne == 8: print(valType)
+        # id de la variable à set
+        if not node.children[0].value.startswith("list_element") :
+            IdentID = node.children[0].value.split(": ")[1]     
+        else : 
+            listElement = True
+            IdentID = node.children[0].children[0].value.split(": ")[1]
+
+        # type de la variable récupérée dans la TDS 
+        identType = str(self.tds[current_region].identifiants[IdentID].type) 
+
+        # récupérer le type de la valeur à set 
+        valType = str(node.children[1].value) 
         if valType.startswith("List - "): # si c'est une liste on récupère que le type (la taille on s'en fiche)
             valType = valType.split(" - ")[0]
         elif valType.startswith("Ident: "): # pareil pour un identifiant on récupère que son type
@@ -463,13 +492,20 @@ class SemanticAnalyzer:
             valType = str(self.get_node_type(node.children[1]))
         elif valType.startswith("And") or valType.startswith("Or") or valType.startswith("Not"):
             valType = 'bool'
+        # else : 
+        print("ligne", node.ligne,": valType =",valType, "& identType =", identType)
         
-        if node.parent.parent is not None and node.parent.parent.value == "For":
+        if listElement :
+            print("list element ligne", node.ligne)
+            # return self.check_acces_list(node.children[0])
+            return 0
+
+        elif node.parent.parent is not None and node.parent.parent.value == "For":
             # print(f"For loop at line {node.ligne} : {identType} - {valType}")
             if valType not in dicoTypes[identType] and valType != identType : 
                 self.errors.append(f"Error line {node.ligne}: '{valType}' ne peut pas être assigné à une variable de type '{identType.lower()}'.") 
 
-        elif valType not in dicoTypes[identType] and valType != identType : 
+        elif valType not in dicoTypes[identType] and valType != identType and not listElement: 
             # en général : type identifiant correspond pas au type de la valeur à set
             self.errors.append(f"Error line {node.ligne}: le type '{valType.lower()}' ne peut pas être assigné à une variable de type '{identType.lower()}'.") 
             res = 1 
@@ -526,7 +562,7 @@ class SemanticAnalyzer:
     
     def check_type_add(self, node: Node, current_region):
         children = node.children
-        type_g = self.get_node_type(children[0])
+        type_g = self.check_type_OP(children[0], current_region)
         if type_g != int and not isinstance(type_g, IntType) and type_g != str and not isinstance(type_g, StringType) and type_g != list and not isinstance(type_g, ListType):
             self.errors.append(f"Error: ligne {node.ligne} Type int ou str ou list attendu, type {type_g} donné.")
         if len(children) == 1:
@@ -556,6 +592,8 @@ class SemanticAnalyzer:
         for child in children[1::] :
             if self.get_node_type(child) != int and not isinstance(self.get_node_type(child), IntType) :
                 self.errors.append(f"Error: ligne {node.ligne} Type int attendu, type {self.get_node_type(child)} donné.")
+                return 1
+        return 0
    
 
     def check_type_param(self, node: Node, region) :
