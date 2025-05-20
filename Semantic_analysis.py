@@ -404,6 +404,10 @@ class SemanticAnalyzer:
             for region in sorted(self.tds.keys(), reverse=True):  
                 if var_name in self.tds[region].identifiants:
                     return self.tds[region].identifiants[var_name].type
+        elif node.value in ["Add", "Sub", "Mult", "Div", "Modulo"]:
+            return self.get_node_type(node.children[0])
+        else:
+            print(f"Warning: Type inconnu pour le noeud '{node.value}' à la ligne {node.ligne}.")
         return None  # Type inconnu
     
     def check_forIn_type(self, node: Node, current_region: int):
