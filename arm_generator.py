@@ -1541,6 +1541,23 @@ class ARMGenerator:
         # On renvoie le registre contenant la valeur entière
         return reg_val
     
+    def visit_Neg(self, node):
+        """Gérer les opérations de négation"""
+        # On récupère la valeur entière à partir du nœud
+        int_val = node.children[0].children[0].value.split(": ")[1]
+        # On alloue un registre libre pour stocker la valeur entière
+        reg_val = self.allocate_register()
+        
+        # On ajoute le code
+        for i, (fun, code) in enumerate(self.code_res):
+            if fun == self.current_function:
+                # Charger la valeur entière dans le registre
+                code += f"MOV R{reg_val}, #-{int_val}\n"
+                self.code_res[i][1] = code
+                
+        # On renvoie le registre contenant la valeur entière
+        return reg_val
+    
     def visit_Ident(self, node):
         """Gérer les ident"""        
         # On récupère l'id de la variable à partir du nœud
@@ -1641,6 +1658,7 @@ class ARMGenerator:
             "Ident": self.visit_Ident,
             "True": self.visit_Bool_True,
             "False": self.visit_Bool_False,
+            "NEG": self.visit_Neg,
         }
         for key, value in fun_map.items():
             if key == v:

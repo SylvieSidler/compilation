@@ -28,7 +28,25 @@ class SemanticAnalyzer:
     def traverse(self, node: Node, current_region: int, parent_node: Node):
         """
         Fonction qui traverse l'AST de façon récursive pour détecter les erreurs sémantiques.
-        :param node: Le noeud actuel de l'AST 
+        :param node: Le noeud actuel de lmain        
+            MOV     r12,r13
+            MOV     R0, #10
+            MOV     R1, #12
+            MOV     R4, R0
+            MOV     R3, #0
+            CMP     R4, #0
+            RSBLT   R4, R4, #0
+            EORLT   R3, R3, #1
+            CMP     R1, #0
+…            CMP     R3, #0
+            RSBNE   R2, R2, #0
+            ADR     R0, VAR0
+            STR     R2, [R0]
+            END
+
+VAR0        DCD     0
+
+'AST 
         :param current_region: Région (scope) actuelle de la TDS.
         """
         if not node:
@@ -408,7 +426,7 @@ class SemanticAnalyzer:
         # J'ai ajouté les cas suivants pour les opérations
         # J'espère que ça ne va pas trop casser le code
         # Ethan <3
-        elif node.value in ["Add", "Sub", "Mult", "Div", "Modulo"]:
+        elif node.value in ["Add", "Sub", "Mult", "Div", "Modulo", "NEG"]:
             # On prend le type du premier enfant normalement c'est bon
             # Même si c'est suffisant de mettre int pour tout sauf add
             # Mais bon, on va pas se prendre la tête (c copilot qui a dit ça)
