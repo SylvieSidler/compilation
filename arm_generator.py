@@ -1637,7 +1637,7 @@ class ARMGenerator:
             "Modulo": self.visit_Modulo,
             "If": self.visit_If,
             "Equal": self.visit_Equal,
-            "Not Equal": self.visit_Not_Equal,
+            "Not Equa": self.visit_Not_Equal,
             "GT": self.visit_GT,
             "GTE": self.visit_GTE,
             "LT": self.visit_LT,
@@ -1660,6 +1660,6 @@ class ARMGenerator:
             "NEG": self.visit_Neg,
         }
         for key, value in fun_map.items():
-            if key == v:
+            if key in v:
                 return value
         raise Exception(f"Fonction non reconnue : {v}")
