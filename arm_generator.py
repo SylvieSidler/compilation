@@ -1179,7 +1179,6 @@ class ARMGenerator:
 
     def visit_return(self, node):
         """Générer le code pour les instructions return"""
-        # attention pour l'instant considère une seule valeur de retour, faut adapter à pas de valeur de retour
         # recup la valeur de l'expr à return et donne le registre correspondant
         fun = self.node_value_to_fun(node.children[0].value)
         reg_val = fun(node.children[0])
