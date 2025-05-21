@@ -1264,9 +1264,9 @@ class ARMGenerator:
         Inverse la valeur booléenne de l'opérande (0->1, non-0->0)"""
         # Évalue l'opérande
         fun = self.node_value_to_fun(node.children[0].value)
-        print(node.children[0].value)
+        # print(node.children[0].value)
         reg_val = fun(node.children[0])
-        print("reg val : ", reg_val)
+        # print("reg val : ", reg_val)
         bool_val = self.convert_to_bool(node.children[0].value)
 
         result_register = self.allocate_register()
@@ -1301,7 +1301,9 @@ class ARMGenerator:
         iter_var = int(node.children[0].value.split(": ")[1])  # i
         list_fun = self.node_value_to_fun(node.children[1].value)
         list_reg = list_fun(node.children[1])  # liste à itérer sous forme LIST<ID>
-        # self.visit_List(node.children[1])
+        type_i = node.children[1].children[0].value
+        print(list_reg)
+        print(type_i)
 
         # Déclare la variable d'itération dans la section vars
         for i, (fun, code) in enumerate(self.code_res):
@@ -1309,20 +1311,29 @@ class ARMGenerator:
                 code += f"VAR{iter_var} DCD 0\n"
                 self.code_res[i][1] = code
 
-        # Met à jour le type de la variable d'itération dans var_types
-        if "LIST" in list_reg: 
-            self.var_types[iter_var] = ""
-            # Cherche le type du premier élément de la liste
+        # Met à jour le type de la variable d'itération dans var_types   
+        if "LIST" in list_reg:
+            # Récupère le type du premier élément de la liste
             for i, (fun, code) in enumerate(self.code_res):
                 if fun == self.current_function:
                     reg_temp = self.allocate_register()
                     code += f"ADR R{reg_temp}, {list_reg}\n"
                     code += f"LDR R{reg_temp}, [R{reg_temp}]\n"  # Charge le premier élément
+
+                    # Vérifie le type du premier élément
+                    if isinstance(type_i, str):
+                        if "List" in type_i:
+                            self.var_types[iter_var] = list_reg  # Type liste
+                        elif "String" in type_i:
+                            print("yay")
+                            self.var_types[iter_var] = list_reg  # Type string
+                        else:
+                            self.var_types[iter_var] = ""  # Type int/bool
+
                     self.code_res[i][1] = code
                     self.free_register(reg_temp)
-                    # Met à jour var_types avec "" car les éléments de la liste sont des entiers
-                    self.var_types[iter_var] = ""
-
+        print(self.var_types)
+                    
         # Registres nécessaires
         reg_counter = self.allocate_register()  # compteur de boucle
         reg_len = self.allocate_register()      # longueur de la liste
@@ -1359,6 +1370,7 @@ class ARMGenerator:
 
                 # Exécute le bloc de la boucle
                 bloc = node.children[2]
+                print(bloc)
                 for statement in bloc.children:
                     self.visit_statement(statement)
 
