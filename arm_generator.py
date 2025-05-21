@@ -1824,9 +1824,9 @@ class ARMGenerator:
             "Equal": self.visit_Equal,
             # "Not Equal": self.visit_Not_Equal, cas à part à cause du conflit avec equal
             "GT": self.visit_GT,
-            "GTE": self.visit_GTE,
+            #"GTE": self.visit_GTE,
             "LT": self.visit_LT,
-            "LTE": self.visit_LTE,
+            #"LTE": self.visit_LTE,
             "For": self.visit_For,
             "And": self.visit_And,
             "Or": self.visit_Or,
@@ -1847,6 +1847,12 @@ class ARMGenerator:
         # Cas à part pour "Not Equal" car il y a un conflit avec "Equal"
         if "Not Equal" in v:
             return self.visit_Not_Equal
+        
+        if "GTE" in v:
+            return self.visit_GTE
+        
+        if "LTE" in v:
+            return self.visit_LTE
         
         # Cas normal
         for key, value in fun_map.items():
