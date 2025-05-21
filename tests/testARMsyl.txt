@@ -1,4 +1,3 @@
 x = True and False
-x = False and True
-x = False and False
-x = True and True
+y = True or False
+z = not True

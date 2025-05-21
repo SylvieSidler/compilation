@@ -1120,14 +1120,14 @@ class ARMGenerator:
 
             for i, (fun, code) in enumerate(self.code_res):
                 if fun == self.current_function:
-                    if "LIST" in value_reg:
+                    if "list" in value_reg:
                         # Vérifie si la liste est vide
                         code += f"LDR R{temp}, ={value_reg}LEN\n"
                         code += f"LDR R{temp}, [R{temp}]\n"
                         code += f"CMP R{temp}, #0\n"
                         code += f"MOVEQ R{result}, #0\n"  # Si longueur = 0, retourne False
                         code += f"MOVNE R{result}, #1\n"  # Sinon retourne True
-                    elif "STRING" in value_reg:
+                    elif "string" in value_reg:
                         # Vérifie si la chaîne est vide
                         code += f"LDR R{temp}, [{value_reg}]\n"
                         code += f"CMP R{temp}, #0\n"
@@ -1146,43 +1146,46 @@ class ARMGenerator:
                     code += f"MOVEQ R{result}, #0\n"  # Si valeur = 0, retourne False
                     code += f"MOVNE R{result}, #1\n"  # Sinon retourne True
                     self.code_res[i][1] = code
+            self.free_register(value_reg)  # On libère le registre d'entrée
             return result
 
-    def visit_For(self, node):
-        """Générer le code pour les boucles for"""
-        pass
-
     def visit_And(self, node) -> int :
-        """Générer le code pour l'opération AND logique -> n° registre du resultat"""
+        """Générer le code pour l'opération `l AND r` logique -> return n° registre du résultat\n
+        l'opération vérifie si l'opérateur `l` correspond à False -> renvoie `l`,
+        sinon renvoie `r`"""
         # Évalue récursivement chaque coté de l'opération
         left_fun = self.node_value_to_fun(node.children[0].value)
-        right_fun = self.node_value_to_fun(node.children[1].value)
-        print(left_fun)
+
         # recupère les registres pour chaque opérande
-        left = left_fun(node.children[0])
-        left_bool = self.convert_to_bool(left)
-        print(left, left_bool)
+        leftRegister = left_fun(node.children[0])
+        # left_bool = self.convert_to_bool(left)
+        # print(left, left_bool)
+
         # alloue le registre pour le resultat
         result_register = self.allocate_register()
+        label_id = self.loop_counter
+        self.loop_counter += 1
 
         for i, (fun, code) in enumerate(self.code_res):
             if fun == self.current_function:
-                # Short-circuit evaluation: if left is false, don't evaluate right
-                code += f"CMP R{left_bool}, #0\n"
-                code += f"MOVEQ R{result_register}, #0\n"  # If left is false, result is false
-                code += f"BEQ end_and_{self.loop_counter}\n"
+                code += f"CMP R{leftRegister}, #0\n"  # Test si l est faux 
+                code += f"BEQ false_{label_id}\n" # alors on saute au retour
 
-                # Evaluate right only if left is true
-                right = right_fun(node.children[1])
-                right_bool = self.convert_to_bool(right)
-                code += f"MOV R{result_register}, R{right_bool}\n"
+                # Sinon : on renvoie r 
+                right_fun = self.node_value_to_fun(node.children[1].value)
+                rightRegister = right_fun(node.children[1])
+                code += f"MOV R{result_register}, R{rightRegister}\n"
+                code += f"B end_and_{label_id}\n"
 
-                code += f"end_and_{self.loop_counter}\n"
+                # cas où l est faux -> renvoie l
+                code += f"\nfalse_{label_id}:\n"
+                code += f"MOV R{result_register}, R{leftRegister}\n"
+
+                code += f"\nend_and_{label_id}:\n"
                 self.code_res[i][1] = code
 
-        self.loop_counter += 1
-        self.free_register(left_bool)
-        self.free_register(left)
+        self.free_register(leftRegister)
+        self.free_register(rightRegister)
 
         return result_register
 
@@ -1192,12 +1195,69 @@ class ARMGenerator:
         # return result_register
 
     def visit_Or(self, node):
-        """Générer le code pour l'opération OR logique"""
-        pass
+        """Générer le code pour l'opération `l OR r` logique
+        l'opération vérifie si l'opérateur `l` correspond à False -> renvoie `l`,
+        sinon renvoie `r`"""
+
+        # Évalue récursivement le côté gauche
+        left_fun = self.node_value_to_fun(node.children[0].value)
+        leftRegister = left_fun(node.children[0])
+
+        # Alloue le registre pour le résultat
+        result_register = self.allocate_register()
+        label_id = self.loop_counter
+        self.loop_counter += 1
+
+        for i, (fun, code) in enumerate(self.code_res):
+            if fun == self.current_function:
+                code += f"CMP R{leftRegister}, #0\n"  # Test si l est vrai 
+                code += f"BNE true_{label_id}\n" # alors on saute au retour
+
+                # Sinon : on renvoie r
+                right_fun = self.node_value_to_fun(node.children[1].value)
+                rightRegister = right_fun(node.children[1])
+                code += f"MOV R{result_register}, R{rightRegister}\n"
+                code += f"B end_or_{label_id}\n"
+
+                # cas où l est faux -> renvoie l
+                code += f"\ntrue_{label_id}:\n"
+                code += f"MOV R{result_register}, R{leftRegister}\n"
+
+                code += f"\nend_or_{label_id}:\n"
+                self.code_res[i][1] = code
+
+        self.free_register(leftRegister)
+        self.free_register(rightRegister)
+
+        return result_register
 
     def visit_Not(self, node):
-        """Générer le code pour l'opération NOT logique"""
+        """Générer le code pour l'opération NOT logique
+        Inverse la valeur booléenne de l'opérande (0->1, non-0->0)"""
+        # Évalue l'opérande
+        fun = self.node_value_to_fun(node.children[0].value)
+        reg_val = fun(node.children[0])
+        bool_val = self.convert_to_bool(reg_val)
+
+        result_register = self.allocate_register()
+
+        for i, (fun, code) in enumerate(self.code_res):
+            if fun == self.current_function:
+                # inverse la valeur bool
+                code += f"EOR R{result_register}, R{bool_val}, #1\n"
+                self.code_res[i][1] = code
+
+        # Libère les registres temporaires
+        self.free_register(bool_val)
+        if not isinstance(reg_val, str):  # Ne libère reg_val que si c'est un registre
+            self.free_register(reg_val)
+        return result_register
+
+
+    def visit_For(self, node):
+        """Générer le code pour les boucles for"""
         pass
+
 
     # ====== Chloé : GESTION DES FONCTIONS & PARAMÈTRES ======
 
