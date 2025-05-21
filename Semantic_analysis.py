@@ -28,7 +28,25 @@ class SemanticAnalyzer:
     def traverse(self, node: Node, current_region: int, parent_node: Node):
         """
         Fonction qui traverse l'AST de façon récursive pour détecter les erreurs sémantiques.
-        :param node: Le noeud actuel de l'AST 
+        :param node: Le noeud actuel de lmain        
+            MOV     r12,r13
+            MOV     R0, #10
+            MOV     R1, #12
+            MOV     R4, R0
+            MOV     R3, #0
+            CMP     R4, #0
+            RSBLT   R4, R4, #0
+            EORLT   R3, R3, #1
+            CMP     R1, #0
+…            CMP     R3, #0
+            RSBNE   R2, R2, #0
+            ADR     R0, VAR0
+            STR     R2, [R0]
+            END
+
+VAR0        DCD     0
+
+'AST 
         :param current_region: Région (scope) actuelle de la TDS.
         """
         if not node:
@@ -50,7 +68,7 @@ class SemanticAnalyzer:
         # Vérification des affectations
         if node.value == "set":
             self.check_list_size_modification(node, current_region)
-            self.check_var_unmodified(node, current_region)
+            # self.check_var_unmodified(node, current_region)
             self.check_String(node, current_region)
 
         # Vérification des return statements
@@ -404,6 +422,25 @@ class SemanticAnalyzer:
             for region in sorted(self.tds.keys(), reverse=True):  
                 if var_name in self.tds[region].identifiants:
                     return self.tds[region].identifiants[var_name].type
+        
+        # J'ai ajouté les cas suivants pour les opérations
+        # J'espère que ça ne va pas trop casser le code
+        # Ethan <3
+        elif node.value in ["Add", "Sub", "Mult", "Div", "Modulo", "NEG"]:
+            # On prend le type du premier enfant normalement c'est bon
+            # Même si c'est suffisant de mettre int pour tout sauf add
+            # Mais bon, on va pas se prendre la tête (c copilot qui a dit ça)
+            return self.get_node_type(node.children[0])
+        elif node.value in ["LT", "GT", "LTE", "GTE", "Not Equal", "Equal", "Or", "And", "Not"]:
+            # C'est forcément un bool
+            return bool
+        else:
+            # Type inconnu, probablement un truc spécifique pas géré
+            # Comme avant, on gérer pas les opérations, ici
+            # Donc petit warning
+            print(f"Warning: Type inconnu pour le noeud '{node.value}' à la ligne {node.ligne}.")
+            
+        # ça c'était déjà là avant
         return None  # Type inconnu
     
     def check_forIn_type(self, node: Node, current_region: int):
@@ -543,7 +580,7 @@ class SemanticAnalyzer:
     
     def check_type_add(self, node: Node, current_region):
         children = node.children
-        type_g = self.get_node_type(children[0])
+        type_g = self.check_type_OP(children[0], current_region)
         if type_g != int and not isinstance(type_g, IntType) and type_g != str and not isinstance(type_g, StringType) and type_g != list and not isinstance(type_g, ListType):
             self.errors.append(f"Error: ligne {node.ligne} Type int ou str ou list attendu, type {type_g} donné.")
         if len(children) == 1:
@@ -580,7 +617,7 @@ class SemanticAnalyzer:
     def check_type_param(self, node: Node, region) :
         children = node.children
         ident = children[0].value.split(": ")[1]
-        params_set = self.tds[region].identifiants[ident].parametres
+        params_set = self.tds[0].identifiants[ident].parametres
         params_call = children[1].children
         if len(params_set) != len(params_call):
             self.errors.append(f"Error: ligne {node.ligne} Pas le bon nombre de paramètres")

@@ -17,12 +17,13 @@ class ARMGenerator:
         # Faut que ça correspond à la valeur dans self.code_res
         
         # Registres ARM
-        self.registers = [False for i in range(13)]
+        self.registers = [False for i in range(12)]
         # False quand le registre est libre, True quand il est utilisé
         # index 0 pour r0, 1 pour r1, etc.
         # /!\ UTILISER LES FONCTIONS ALLOUER ET LIBÉRER REGISTRE TOUT EN BAS DE CE FICHIER
         
         # Registres spéciaux:
+        # r12 : Frame pointer (base de la fonction en cours)
         # r13 (sp): Stack pointer (pointeur de pile)
         # r14 (lr): Link register (adresse de retour)
         # r15 (pc): Program counter (compteur ordinal)
@@ -41,6 +42,8 @@ class ARMGenerator:
         self.list_counter = 0
         self.string_counter = 0
         self.loop_counter = 0
+        self.if_counter = 0
+        self.else_counter = 0
 
     def generate(self):
         """Point d'entrée principal pour la génération de code"""
@@ -59,6 +62,7 @@ class ARMGenerator:
                 f.write("\n")
     
     def visit_Root(self,node):
+        self.code_res[0][1]+="MOV r12,r13\n"
         for n in node.children:
             if n.value=="functions":
                 for child in n.children :
@@ -66,9 +70,7 @@ class ARMGenerator:
             elif n.value=="Statements":
                 for child in n.children:
                     self.visit_statement(child)
-                    if child.value=="Call": # que pour tester call le temps que visit_stat soit faite
-                        print("testtest")
-                        self.visit_Call(child)
+        self.code_res[0][1]+="END\n"
         return
     
     def visit_statement(self, node):
@@ -290,48 +292,795 @@ class ARMGenerator:
 
     def visit_Sub(self, node):
         """Générer le code pour la soustraction"""
-        pass
+        # On appelle visit récursivement pour évaluer les opérandes
+        left_fun = self.node_value_to_fun(node.children[0].value)
+        right_fun = self.node_value_to_fun(node.children[1].value)
+        
+        # On récupère les registres contenant les valeurs des opérandes
+        left = left_fun(node.children[0])
+        right = right_fun(node.children[1])
+        
+        # On s'alloue un registre libre pour le résultat
+        reg_result = self.allocate_register()
+        
+        # On génère le code de soustraction
+        for i, (fun, code) in enumerate(self.code_res):
+            if fun == self.current_function:
+                # ARM gère automatiquement les nombres négatifs grâce au complément à deux
+                code += f"SUB R{reg_result}, R{left}, R{right}\n"
+                self.code_res[i][1] = code
+        
+        # On libère les registres des opérandes qui ne sont plus nécessaires
+        self.free_register(left)
+        self.free_register(right)
+        
+        # On renvoie le registre contenant le résultat
+        return reg_result
 
     def visit_Mult(self, node):
         """Générer le code pour la multiplication"""
-        pass
+        # On appelle visit récursivement pour évaluer les opérandes
+        left_fun = self.node_value_to_fun(node.children[0].value)
+        right_fun = self.node_value_to_fun(node.children[1].value)
+        
+        # On récupère les registres contenant les valeurs des opérandes
+        left = left_fun(node.children[0])
+        right = right_fun(node.children[1])
+        
+        # On s'alloue les registres nécessaires
+        reg_result = self.allocate_register()
+        reg_sign = self.allocate_register()
+        reg_temp = self.allocate_register()
+        
+        # On prend une valeur unique pour les labels
+        mult_num = self.loop_counter
+        self.loop_counter += 1
+        
+        # On génère le code de multiplication
+        for i, (fun, code) in enumerate(self.code_res):
+            if fun == self.current_function:
+                # On sauvegarde les registres
+                code += f"MOV R{reg_temp}, R{left}\n"  # Copie de left car il va être modifié
+                
+                # On gère les signes
+                code += f"MOV R{reg_sign}, #0\n"       # Initialise signe à positif
+                code += f"CMP R{reg_temp}, #0\n"       # Test si left < 0
+                code += f"RSBLT R{reg_temp}, R{reg_temp}, #0\n"  # Si oui, on le rend positif
+                code += f"EORLT R{reg_sign}, R{reg_sign}, #1\n"  # Et on inverse le signe
+                
+                code += f"CMP R{right}, #0\n"          # Test si right < 0
+                code += f"RSBLT R{right}, R{right}, #0\n"
+                code += f"EORLT R{reg_sign}, R{reg_sign}, #1\n"
+                
+                # On initialise le résultat
+                code += f"MOV R{reg_result}, #0\n"
+                
+                # Boucle de multiplication
+                code += f"mult_loop_{mult_num}\n"
+                code += f"TST R{right}, #1\n"          # Test bit de poids faible
+                code += f"ADDNE R{reg_result}, R{reg_result}, R{reg_temp}\n"  # Addition conditionnelle
+                code += f"LSL R{reg_temp}, R{reg_temp}, #1\n"    # Décalage multiplicande
+                code += f"LSR R{right}, R{right}, #1\n"          # Décalage multiplicateur
+                code += f"CMP R{right}, #0\n"
+                code += f"BNE mult_loop_{mult_num}\n"
+                
+                # On applique le signe final
+                code += f"CMP R{reg_sign}, #0\n"
+                code += f"RSBNE R{reg_result}, R{reg_result}, #0\n"
+                
+                self.code_res[i][1] = code
+    
+        # On libère les registres
+        self.free_register(left)
+        self.free_register(right)
+        self.free_register(reg_sign)
+        self.free_register(reg_temp)
+        
+        return reg_result
 
     def visit_Div(self, node):
         """Générer le code pour la division"""
-        pass
+        # On appelle visit récursivement pour évaluer les opérandes
+        left_fun = self.node_value_to_fun(node.children[0].value)
+        right_fun = self.node_value_to_fun(node.children[1].value)
+        
+        # On récupère les registres contenant les valeurs des opérandes
+        left = left_fun(node.children[0])
+        right = right_fun(node.children[1])
+        
+        # On s'alloue les registres nécessaires
+        reg_result = self.allocate_register()   # Pour le quotient
+        reg_sign = self.allocate_register()     # Pour suivre le signe du résultat
+        reg_divisor = self.allocate_register()  # Pour le diviseur décalé
+        reg_bit = self.allocate_register()      # Pour le bit du quotient
+        reg_temp = self.allocate_register()     # Pour les calculs temporaires
+        
+        # On prend une valeur unique pour les labels
+        div_num = self.loop_counter
+        self.loop_counter += 1
+        
+        # On génère le code de division
+        for i, (fun, code) in enumerate(self.code_res):
+            if fun == self.current_function:
+                # Initialisation du quotient et du signe
+                code += f"MOV R{reg_result}, #0\n"      # Quotient = 0
+                code += f"MOV R{reg_sign}, #0\n"        # Signe = 0 (positif)
+                
+                # On gère le signe du dividende (opérande gauche)
+                code += f"CMP R{left}, #0\n"
+                code += f"RSBLT R{left}, R{left}, #0\n"  # Le rend positif si négatif
+                code += f"EORLT R{reg_sign}, R{reg_sign}, #1\n"  # Inverse le signe si négatif
+                
+                # On gère le signe du diviseur (opérande droite)
+                code += f"CMP R{right}, #0\n"
+                code += f"RSBLT R{right}, R{right}, #0\n"  # Le rend positif si négatif
+                code += f"EORLT R{reg_sign}, R{reg_sign}, #1\n"  # Inverse le signe si négatif
+                
+                # Initialisation de la division
+                code += f"MOV R{reg_divisor}, R{right}\n"  # reg_divisor = diviseur
+                code += f"MOV R{reg_bit}, #1\n"            # reg_bit = 1
+                
+                # Trouve le plus grand multiple <= dividende
+                code += f"div_max_{div_num}\n"
+                code += f"MOV R{reg_temp}, R{reg_divisor}, LSL #1\n"  # Décalage à gauche
+                code += f"CMP R{reg_temp}, R{left}\n"                  # Compare avec dividende
+                code += f"BGT div_max_done_{div_num}\n"               # Sort si trop grand
+                code += f"MOV R{reg_divisor}, R{reg_temp}\n"          # Sauvegarde multiple
+                code += f"MOV R{reg_bit}, R{reg_bit}, LSL #1\n"       # Décale bit quotient
+                code += f"B div_max_{div_num}\n"                      # Continue boucle
+                
+                # Boucle principale de division
+                code += f"div_max_done_{div_num}\n"
+                code += f"div_loop_{div_num}\n"
+                code += f"CMP R{left}, R{reg_divisor}\n"              # Compare reste et multiple
+                code += f"BLT div_next_{div_num}\n"                   # Passe si trop petit
+                code += f"SUB R{left}, R{left}, R{reg_divisor}\n"     # Soustrait le multiple
+                code += f"ADD R{reg_result}, R{reg_result}, R{reg_bit}\n"  # Ajoute au quotient
+                
+                # Prépare prochain multiple plus petit
+                code += f"div_next_{div_num}\n"
+                code += f"MOV R{reg_divisor}, R{reg_divisor}, LSR #1\n"  # Divise multiple par 2
+                code += f"MOV R{reg_bit}, R{reg_bit}, LSR #1\n"          # Divise bit par 2
+                code += f"CMP R{reg_divisor}, #0\n"                      # Vérifie si fini
+                code += f"BNE div_loop_{div_num}\n"                      # Continue si pas fini
+                
+                # Application du signe final
+                code += f"CMP R{reg_sign}, #0\n"
+                code += f"RSBNE R{reg_result}, R{reg_result}, #0\n"  # Inverse si négatif
+                
+                self.code_res[i][1] = code
+                
+        # On libère les registres utilisés
+        self.free_register(left)
+        self.free_register(right)
+        self.free_register(reg_sign)
+        self.free_register(reg_divisor)
+        self.free_register(reg_bit)
+        self.free_register(reg_temp)
+        
+        return reg_result
+
 
     def visit_Modulo(self, node):
         """Générer le code pour le modulo"""
-        pass
+        # On appelle visit récursivement pour évaluer les opérandes
+        left_fun = self.node_value_to_fun(node.children[0].value)
+        right_fun = self.node_value_to_fun(node.children[1].value)
+        
+        # On récupère les registres contenant les valeurs des opérandes
+        left = left_fun(node.children[0])
+        right = right_fun(node.children[1])
+        
+        # On s'alloue les registres nécessaires
+        reg_result = self.allocate_register()   # Pour le reste (modulo)
+        reg_sign = self.allocate_register()     # Pour suivre le signe du résultat
+        reg_divisor = self.allocate_register()  # Pour le diviseur décalé
+        reg_bit = self.allocate_register()      # Pour le bit du quotient
+        reg_temp = self.allocate_register()     # Pour les calculs temporaires
+        
+        # On prend une valeur unique pour les labels
+        mod_num = self.loop_counter
+        self.loop_counter += 1
+        
+        # On génère le code du modulo
+        for i, (fun, code) in enumerate(self.code_res):
+            if fun == self.current_function:
+                # Sauvegarde le signe du dividende pour le résultat final
+                code += f"MOV R{reg_sign}, #0\n"        # Signe = 0 (positif)
+                code += f"CMP R{left}, #0\n"
+                code += f"RSBLT R{left}, R{left}, #0\n"  # Le rend positif si négatif
+                code += f"MOVLT R{reg_sign}, #1\n"       # Marque si était négatif
+                
+                # On rend le diviseur positif (son signe n'affecte pas le signe du résultat)
+                code += f"CMP R{right}, #0\n"
+                code += f"RSBLT R{right}, R{right}, #0\n"  # Le rend positif si négatif
+                
+                # Initialisation du modulo
+                code += f"MOV R{reg_divisor}, R{right}\n"  # reg_divisor = diviseur
+                code += f"MOV R{reg_bit}, #1\n"            # reg_bit = 1
+                
+                # Trouve le plus grand multiple <= dividende
+                code += f"mod_max_{mod_num}\n"
+                code += f"MOV R{reg_temp}, R{reg_divisor}, LSL #1\n"  # Décalage à gauche
+                code += f"CMP R{reg_temp}, R{left}\n"                 # Compare avec dividende
+                code += f"BGT mod_max_done_{mod_num}\n"               # Sort si trop grand
+                code += f"MOV R{reg_divisor}, R{reg_temp}\n"          # Sauvegarde multiple
+                code += f"MOV R{reg_bit}, R{reg_bit}, LSL #1\n"       # Décale bit
+                code += f"B mod_max_{mod_num}\n"                      # Continue boucle
+                
+                # Boucle principale de modulo
+                code += f"mod_max_done_{mod_num}\n"
+                code += f"mod_loop_{mod_num}\n"
+                code += f"CMP R{left}, R{reg_divisor}\n"              # Compare reste et multiple
+                code += f"BLT mod_next_{mod_num}\n"                   # Passe si trop petit
+                code += f"SUB R{left}, R{left}, R{reg_divisor}\n"     # Soustrait le multiple
+                
+                # Prépare prochain multiple plus petit
+                code += f"mod_next_{mod_num}\n"
+                code += f"MOV R{reg_divisor}, R{reg_divisor}, LSR #1\n"  # Divise multiple par 2
+                code += f"MOV R{reg_bit}, R{reg_bit}, LSR #1\n"          # Divise bit par 2
+                code += f"CMP R{reg_divisor}, #0\n"                      # Vérifie si fini
+                code += f"BNE mod_loop_{mod_num}\n"                      # Continue si pas fini
+                
+                # Le reste est dans R{left}, on le copie dans le registre résultat
+                code += f"MOV R{reg_result}, R{left}\n"
+                
+                # Application du signe final
+                # Pour le modulo, seul le signe du dividende compte
+                code += f"CMP R{reg_sign}, #0\n"
+                code += f"RSBNE R{reg_result}, R{reg_result}, #0\n"  # Inverse si négatif
+                
+                self.code_res[i][1] = code
+                
+        # On libère les registres utilisés
+        self.free_register(left)
+        self.free_register(right)
+        self.free_register(reg_sign)
+        self.free_register(reg_divisor)
+        self.free_register(reg_bit)
+        self.free_register(reg_temp)
+        
+        return reg_result
+
 
     # ====== Lise : CONTRÔLE DE FLUX & COMPARAISONS ======
     def visit_If(self, node):
         """Générer le code pour les conditions if"""
-        pass
 
+        condition = self.node_value_to_fun(node.children[0].value)
+        reg_condition = condition(node.children[0])
+        
+        self.if_counter += 1
+
+        for i, (fun, code) in enumerate(self.code_res):
+            if fun == self.current_function:
+                code += f"CMP R{reg_condition}, #1\n"
+                if len(node.children) == 3 :
+                    self.else_counter += 1
+                    code += f"BNE else_{self.else_counter}\n"
+                else :
+                    code += f"BNE end_if_{self.if_counter}\n"
+
+                code += f"if "
+                self.code_res[i][1] = code
+                if_bloc = []
+                if_bloc_children = node.children[1]
+                for child in if_bloc_children.children :
+                    self.visit_statement(child)
+                code = self.code_res[i][1]
+
+                if len(node.children) == 3 :
+                    code += f"B end_if_{self.if_counter}\n"
+                    code += f"else_{self.else_counter}  "
+                    self.code_res[i][1] = code
+                    else_bloc = []
+                    else_bloc_children = (node.children[2]).children[0]
+                    for child in else_bloc_children.children :
+                        self.visit_statement(child)
+                    code = self.code_res[i][1]
+                
+                code += f"end_if_{self.if_counter} "
+                self.code_res[i][1] = code  
+
+        self.free_register(reg_condition)
+
+        for reg in if_bloc :
+            self.free_register(reg)
+
+        if len(node.children) == 3 :
+            for reg in else_bloc :
+                self.free_register(reg)
+
+        return
+    
+    #jsp si visit_equal et visit_not_equal marchent quand c'est pas le même type
+    #compter les sous fonctions
     def visit_Equal(self, node):
         """Générer le code pour la comparaison d'égalité"""
-        pass
+        """CMP -> MOVEQ"""
+        left_fun = self.node_value_to_fun(node.children[0].value)
+        right_fun = self.node_value_to_fun(node.children[1].value)
+
+        left = left_fun(node.children[0])
+        right = right_fun(node.children[1])
+
+        reg_result = self.allocate_register()
+
+        if (type(left) == str and type(right) == str) or (type(left) == list and type(right) == list):
+            reg_length_left = self.allocate_register()
+            reg_length_right = self.allocate_register()
+            left_length = self.lists_length[left] 
+            right_length = self.lists_length[right]
+
+            for i, (fun, code) in enumerate(self.code_res):
+                if fun == self.current_function:
+
+                    code += f"MOV R{reg_length_left}, #{left_length}\n"
+                    code += f"MOV R{reg_length_right}, #{right_length}\n"
+                    code += f"COMP R{reg_length_left}, R{reg_length_right}\n"
+                    code += f"BNE not_equal\n"
+
+                    reg_counter_left = self.allocate_register()
+                    reg_counter_right = self.allocate_register()
+
+                    code += f"LDR R{reg_counter_left}, R{left}\n" #pointeur vers gauche
+                    code += f"LDR R{reg_counter_right}, R{right}\n" #pointeur vers droite
+
+                    index = self.allocate_register()
+
+                    code += f"MOV R{index}, #0\n"
+                    #code += f"MOV R{reg_result}, #1\n"
+
+                    code += f"compare_loop\n"
+                    code += f"CMP R{index}, R{reg_length_left}\n"
+                    code += f"BEQ equal\n"
+
+                    reg_element_left = self.allocate_register()
+                    reg_element_right = self.allocate_register()
+
+                    code += f"LDRB R{reg_element_left}, [R{reg_counter_left}, R{index}]\n"
+                    code += f"LDRB R{reg_element_right}, [R{reg_counter_right}, R{index}]\n"
+                    code += f"COMP R{reg_element_left}, R{reg_element_right}\n"
+                    code += f"BNE not_equal\n"
+                    code += f"ADD R{index}, R{index}, #1\n"
+                    code += f"B compare_loop\n"
+
+                    code += f"not_equal\n"
+                    code += f"MOV R{reg_result}, #0\n"
+
+                    code += "equal\n"
+                    code += f"MOV R{reg_result}, #1\n"
+
+                    self.code_res[i][1] = code
+
+            self.free_register(reg_length_left)
+            self.free_register(reg_length_right)
+            self.free_register(reg_counter_left)
+            self.free_register(reg_counter_right)
+            self.free_register(reg_element_left)
+            self.free_register(reg_element_left)
+            self.free_register(reg_element_right)
+        
+        else :
+            for i, (fun, code) in enumerate(self.code_res):
+                if fun == self.current_function:
+                    code += f"CMP R{left}, R{right}\n"
+                    code += f"MOVEQ R{reg_result}, #1\n"
+
+                    self.code_res[i][1] = code
+
+        self.free_register(left)
+        self.free_register(right)
+        
+        return reg_result
 
     def visit_Not_Equal(self, node):
         """Générer le code pour la comparaison d'inégalité"""
-        pass
+        """NQ"""
+        left_fun = self.node_value_to_fun(node.children[0].value)
+        right_fun = self.node_value_to_fun(node.children[1].value)
+
+        left = left_fun(node.children[0])
+        right = right_fun(node.children[1])
+
+        reg_result = self.allocate_register()
+
+        if (type(left) == str and type(right) == str) or (type(left) == list and type(right) == list):
+            for i, (fun, code) in enumerate(self.code_res):
+                if fun == self.current_function:
+                    reg_length_left = self.allocate_register()
+                    reg_length_right = self.allocate_register()
+                    left_length = self.lists_length[left] 
+                    right_length = self.lists_length[right]
+
+                    code += f"MOV R{reg_length_left}, #{left_length}\n"
+                    code += f"MOV R{reg_length_right}, #{right_length}\n"
+                    code += f"COMP R{reg_length_left}, R{reg_length_right}\n"
+                    code += f"BNE not_equal\n"
+
+                    reg_counter_left = self.allocate_register()
+                    reg_counter_right = self.allocate_register()
+
+                    code += f"LDR R{reg_counter_left}, R{left}\n" #pointeur vers gauche
+                    code += f"LDR R{reg_counter_right}, R{right}\n" #pointeur vers droite
+
+                    index = self.allocate_register()
+
+                    code += f"MOV R{index}, #0\n"
+                    #code += f"MOV R{reg_result}, #1\n"
+
+                    code += f"compare_loop\n"
+                    code += f"CMP R{index}, R{reg_length_left}\n"
+                    code += f"BEQ equal\n"
+
+                    reg_element_left = self.allocate_register()
+                    reg_element_right = self.allocate_register()
+
+                    code += f"LDRB R{reg_element_left}, [R{reg_counter_left}, R{index}]\n"
+                    code += f"LDRB R{reg_element_right}, [R{reg_counter_right}, R{index}]\n"
+                    code += f"COMP R{reg_element_left}, R{reg_element_right}\n"
+                    code += f"BNQ not_equal\n"
+                    code += f"ADD R{index}, R{index}, #1\n"
+                    code += f"B compare_loop\n"
+
+                    code += f"not_equal\n"
+                    code += f"MOV R{reg_result}, #1\n"
+
+                    code += "equal\n"
+                    code += f"MOV R{reg_result}, #0\n"
+
+                    self.code_res[i][1] = code
+
+            self.free_register(reg_length_left)
+            self.free_register(reg_length_right)
+            self.free_register(reg_counter_left)
+            self.free_register(reg_counter_right)
+            self.free_register(reg_element_left)
+            self.free_register(reg_element_left)
+            self.free_register(reg_element_right)
+
+        
+        else :
+            for i, (fun, code) in enumerate(self.code_res):
+                if fun == self.current_function:
+                    code += f"CMP R{left}, R{right}\n"
+                    code += f"MOVNQ R{reg_result}, #1\n"
+
+                    self.code_res[i][1] = code
+
+        self.free_register(left)
+        self.free_register(right)
+            
+        return reg_result
 
     def visit_GT(self, node):
         """Générer le code pour la comparaison 'plus grand que'"""
-        pass
+        left_fun = self.node_value_to_fun(node.children[0].value)
+        right_fun = self.node_value_to_fun(node.children[1].value)
+
+        left = left_fun(node.children[0])
+        right = right_fun(node.children[1])
+
+        reg_result = self.allocate_register()
+
+        if (type(left) == str and type(right) == str) or (type(left) == list and type(right) == list):
+            for i, (fun, code) in enumerate(self.code_res):
+                if fun == self.current_function:
+                    reg_length_left = self.allocate_register()
+                    reg_length_right = self.allocate_register()
+                    left_length = self.lists_length[left] 
+                    right_length = self.lists_length[right]
+
+                    code += f"MOV R{reg_length_left}, #{left_length}\n"
+                    code += f"MOV R{reg_length_right}, #{right_length}\n"
+                    code += f"COMP R{reg_length_left}, R{reg_length_right}\n"
+                    code += f"BGT greater_than\n"
+
+                    reg_counter_left = self.allocate_register()
+                    reg_counter_right = self.allocate_register()
+
+                    code += f"LDR R{reg_counter_left}, R{left}\n" #pointeur vers gauche
+                    code += f"LDR R{reg_counter_right}, R{right}\n" #pointeur vers droite
+
+                    index = self.allocate_register()
+
+                    code += f"MOV R{index}, #0\n"
+                    #code += f"MOV R{reg_result}, #0\n"
+
+                    code += f"compare_loop\n"
+                    code += f"CMP R{index}, R{reg_length_left}\n"
+                    code += f"BEQ equal\n"
+
+                    reg_element_left = self.allocate_register()
+                    reg_element_right = self.allocate_register()
+
+                    code += f"LDRB R{reg_element_left}, [R{reg_counter_left}, R{index}]\n"
+                    code += f"LDRB R{reg_element_right}, [R{reg_counter_right}, R{index}]\n"
+                    code += f"COMP R{reg_element_left}, R{reg_element_right}\n"
+                    code += f"BGT greater_than\n"
+                    code += f"BLT lesser_than\n"
+                    code += f"ADD R{index}, R{index}, #1\n"
+                    code += f"B compare_loop\n"
+
+                    code += f"greater_than\n"
+                    code += f"MOV R{reg_result}, #1\n"
+
+                    code += f"lesser_than\n"
+                    code += f"MOV R{reg_result}, #0\n"
+
+                    code += "equal\n"
+                    code += f"MOV R{reg_result}, #0\n"
+
+                    self.code_res[i][1] = code
+
+            self.free_register(reg_length_left)
+            self.free_register(reg_length_right)
+            self.free_register(reg_counter_left)
+            self.free_register(reg_counter_right)
+            self.free_register(reg_element_left)
+            self.free_register(reg_element_left)
+            self.free_register(reg_element_right)
+
+        
+        else :
+            for i, (fun, code) in enumerate(self.code_res):
+                if fun == self.current_function:
+                    code += f"CMP R{left}, R{right}\n"
+                    code += f"MOVGT R{reg_result}, #1\n"
+
+                    self.code_res[i][1] = code
+
+        self.free_register(left)
+        self.free_register(right)
+            
+        return reg_result
     
     def visit_GTE(self, node):
         """Générer le code pour la comparaison 'plus grand que ou égal'"""
-        pass
+        left_fun = self.node_value_to_fun(node.children[0].value)
+        right_fun = self.node_value_to_fun(node.children[1].value)
+
+        left = left_fun(node.children[0])
+        right = right_fun(node.children[1])
+
+        reg_result = self.allocate_register()
+
+        if (type(left) == str and type(right) == str) or (type(left) == list and type(right) == list):
+            for i, (fun, code) in enumerate(self.code_res):
+                if fun == self.current_function:
+                    reg_length_left = self.allocate_register()
+                    reg_length_right = self.allocate_register()
+                    left_length = self.lists_length[left] 
+                    right_length = self.lists_length[right]
+
+                    code += f"MOV R{reg_length_left}, #{left_length}\n"
+                    code += f"MOV R{reg_length_right}, #{right_length}\n"
+                    code += f"COMP R{reg_length_left}, R{reg_length_right}\n"
+                    code += f"BGT greater_than\n"
+
+                    reg_counter_left = self.allocate_register()
+                    reg_counter_right = self.allocate_register()
+
+                    code += f"LDR R{reg_counter_left}, R{left}\n" #pointeur vers gauche
+                    code += f"LDR R{reg_counter_right}, R{right}\n" #pointeur vers droite
+
+                    index = self.allocate_register()
+
+                    code += f"MOV R{index}, #0\n"
+                    #code += f"MOV R{reg_result}, #0\n"
+
+                    code += f"compare_loop\n"
+                    code += f"CMP R{index}, R{reg_length_left}\n"
+                    code += f"BEQ equal\n"
+
+                    reg_element_left = self.allocate_register()
+                    reg_element_right = self.allocate_register()
+
+                    code += f"LDRB R{reg_element_left}, [R{reg_counter_left}, R{index}]\n"
+                    code += f"LDRB R{reg_element_right}, [R{reg_counter_right}, R{index}]\n"
+                    code += f"COMP R{reg_element_left}, R{reg_element_right}\n"
+                    code += f"BGT greater_than\n"
+                    code += f"BLT lesser_than\n"
+                    code += f"ADD R{index}, R{index}, #1\n"
+                    code += f"B compare_loop\n"
+
+                    code += f"greater_than\n"
+                    code += f"MOV R{reg_result}, #1\n"
+
+                    code += f"lesser_than\n"
+                    code += f"MOV R{reg_result}, #0\n"
+
+                    code += "equal\n"
+                    code += f"MOV R{reg_result}, #1\n"
+
+                    self.code_res[i][1] = code
+
+            self.free_register(reg_length_left)
+            self.free_register(reg_length_right)
+            self.free_register(reg_counter_left)
+            self.free_register(reg_counter_right)
+            self.free_register(reg_element_left)
+            self.free_register(reg_element_left)
+            self.free_register(reg_element_right)
+
+        
+        else :
+            for i, (fun, code) in enumerate(self.code_res):
+                if fun == self.current_function:
+                    code += f"CMP R{left}, R{right}\n"
+                    code += f"MOVGE R{reg_result}, #1\n"
+
+                    self.code_res[i][1] = code
+
+        self.free_register(left)
+        self.free_register(right)
+            
+        return reg_result  
 
     def visit_LT(self, node):
         """Générer le code pour la comparaison 'plus petit que'"""
-        pass
+        left_fun = self.node_value_to_fun(node.children[0].value)
+        right_fun = self.node_value_to_fun(node.children[1].value)
+
+        left = left_fun(node.children[0])
+        right = right_fun(node.children[1])
+
+        reg_result = self.allocate_register()
+
+        if (type(left) == str and type(right) == str) or (type(left) == list and type(right) == list):
+            for i, (fun, code) in enumerate(self.code_res):
+                if fun == self.current_function:
+                    reg_length_left = self.allocate_register()
+                    reg_length_right = self.allocate_register()
+                    left_length = self.lists_length[left] 
+                    right_length = self.lists_length[right]
+
+                    code += f"MOV R{reg_length_left}, #{left_length}\n"
+                    code += f"MOV R{reg_length_right}, #{right_length}\n"
+                    code += f"COMP R{reg_length_left}, R{reg_length_right}\n"
+                    code += f"BLT lesser_than\n"
+
+                    reg_counter_left = self.allocate_register()
+                    reg_counter_right = self.allocate_register()
+
+                    code += f"LDR R{reg_counter_left}, R{left}\n" #pointeur vers gauche
+                    code += f"LDR R{reg_counter_right}, R{right}\n" #pointeur vers droite
+
+                    index = self.allocate_register()
+
+                    code += f"MOV R{index}, #0\n"
+                    #code += f"MOV R{reg_result}, #0\n"
+
+                    code += f"compare_loop\n"
+                    code += f"CMP R{index}, R{reg_length_left}\n"
+                    code += f"BEQ equal\n"
+
+                    reg_element_left = self.allocate_register()
+                    reg_element_right = self.allocate_register()
+
+                    code += f"LDRB R{reg_element_left}, [R{reg_counter_left}, R{index}]\n"
+                    code += f"LDRB R{reg_element_right}, [R{reg_counter_right}, R{index}]\n"
+                    code += f"COMP R{reg_element_left}, R{reg_element_right}\n"
+                    code += f"BGT greater_than\n"
+                    code += f"BLT lesser_than\n"
+                    code += f"ADD R{index}, R{index}, #1\n"
+                    code += f"B compare_loop\n"
+
+                    code += f"greater_than\n"
+                    code += f"MOV R{reg_result}, #0\n"
+
+                    code += f"lesser_than\n"
+                    code += f"MOV R{reg_result}, #1\n"
+
+                    code += "equal\n"
+                    code += f"MOV R{reg_result}, #0\n"
+
+                    self.code_res[i][1] = code
+
+            self.free_register(reg_length_left)
+            self.free_register(reg_length_right)
+            self.free_register(reg_counter_left)
+            self.free_register(reg_counter_right)
+            self.free_register(reg_element_left)
+            self.free_register(reg_element_left)
+            self.free_register(reg_element_right)
+
+        
+        else :
+            for i, (fun, code) in enumerate(self.code_res):
+                if fun == self.current_function:
+                    code += f"CMP R{left}, R{right}\n"
+                    code += f"MOVLT R{reg_result}, #1\n"
+
+                    self.code_res[i][1] = code
+
+        self.free_register(left)
+        self.free_register(right)
+            
+        return reg_result
     
     def visit_LTE(self, node):
         """Générer le code pour la comparaison 'plus petit que ou égal'"""
-        pass
+        left_fun = self.node_value_to_fun(node.children[0].value)
+        right_fun = self.node_value_to_fun(node.children[1].value)
+
+        left = left_fun(node.children[0])
+        right = right_fun(node.children[1])
+
+        reg_result = self.allocate_register()
+
+        if (type(left) == str and type(right) == str) or (type(left) == list and type(right) == list):
+            for i, (fun, code) in enumerate(self.code_res):
+                if fun == self.current_function:
+                    reg_length_left = self.allocate_register()
+                    reg_length_right = self.allocate_register()
+                    left_length = self.lists_length[left] 
+                    right_length = self.lists_length[right]
+
+                    code += f"MOV R{reg_length_left}, #{left_length}\n"
+                    code += f"MOV R{reg_length_right}, #{right_length}\n"
+                    code += f"COMP R{reg_length_left}, R{reg_length_right}\n"
+                    code += f"BLT lesser_than\n"
+
+                    reg_counter_left = self.allocate_register()
+                    reg_counter_right = self.allocate_register()
+
+                    code += f"LDR R{reg_counter_left}, R{left}\n" #pointeur vers gauche
+                    code += f"LDR R{reg_counter_right}, R{right}\n" #pointeur vers droite
+
+                    index = self.allocate_register()
+
+                    code += f"MOV R{index}, #0\n"
+                    #code += f"MOV R{reg_result}, #0\n"
+
+                    code += f"compare_loop\n"
+                    code += f"CMP R{index}, R{reg_length_left}\n"
+                    code += f"BEQ equal\n"
+
+                    reg_element_left = self.allocate_register()
+                    reg_element_right = self.allocate_register()
+
+                    code += f"LDRB R{reg_element_left}, [R{reg_counter_left}, R{index}]\n"
+                    code += f"LDRB R{reg_element_right}, [R{reg_counter_right}, R{index}]\n"
+                    code += f"COMP R{reg_element_left}, R{reg_element_right}\n"
+                    code += f"BGT greater_than\n"
+                    code += f"BLT lesser_than\n"
+                    code += f"ADD R{index}, R{index}, #1\n"
+                    code += f"B compare_loop\n"
+
+                    code += f"greater_than\n"
+                    code += f"MOV R{reg_result}, #0\n"
+
+                    code += f"lesser_than\n"
+                    code += f"MOV R{reg_result}, #1\n"
+
+                    code += "equal\n"
+                    code += f"MOV R{reg_result}, #1\n"
+
+                    self.code_res[i][1] = code
+
+            self.free_register(reg_length_left)
+            self.free_register(reg_length_right)
+            self.free_register(reg_counter_left)
+            self.free_register(reg_counter_right)
+            self.free_register(reg_element_left)
+            self.free_register(reg_element_left)
+            self.free_register(reg_element_right)
+
+        
+        else :
+            for i, (fun, code) in enumerate(self.code_res):
+                if fun == self.current_function:
+                    code += f"CMP R{left}, R{right}\n"
+                    code += f"MOVLE R{reg_result}, #1\n"
+
+                    self.code_res[i][1] = code
+
+        self.free_register(left)
+        self.free_register(right)
+            
+        return reg_result
+        
 
     # ====== Sylvie : BOOL & BOUCLE FOR & OPÉRATIONS BOOLÉENNES ====== 
     def visit_Bool_True(self, node):
@@ -452,31 +1201,6 @@ class ARMGenerator:
 
     # ====== Chloé : GESTION DES FONCTIONS & PARAMÈTRES ======
 
-    # en fait c'est pas l'arm 32 bits qu'on a utilisé l'année dernière du coup c'est pas tout à fait pareil :
-    # le .section .data et le .section .text servent à garder les données et les commentaires ?
-    # on doit écrire les lignes d'assembleur dans "_start:"
-    # ressemble à ça :
-    #    .section .data
-    # ma_variable:   .word 0         @ Réserve 4 octets (32 bits), initialisé à 0
-    # 
-        # .section .text
-        # .global _start
-    # 
-    # _start:
-        # ldr r0, =42                @ Charger 42 dans R0
-        # ldr r1, =ma_variable       @ Charger l’adresse de ma_variable dans R1
-        # str r0, [r1]               @ Stocker le contenu de R0 à l’adresse pointée par R1
-    # 
-        # @ Appel système pour quitter (exit)
-        # mov r7, #1                 @ syscall number 1 = exit
-        # mov r0, #0                 @ code retour 0
-        # svc #0                     @ appel système
-    # assembler avec as et linker avec ld : 
-        # as -o prog.o prog.s
-        # ld -o prog prog.o
-    # exécutes avec ./prog
-    # l'avantage c'est que ça devrait permettre de faire un print
-
     # Rappels :
     # CO=PC=r15
     # LR=r14 contient l'@ retour
@@ -498,37 +1222,79 @@ class ARMGenerator:
         # si on ajoute les lignes d'asm dans une seule liste il faut retenir l'endroit où chaque partie s'arrête : on pourrait faire une liste de listes avec une liste d'istructions par parties du code
         
         # dans def on sauvegarde l'ancienne base, met à jour la pile... tout à partir de juste après avoir mis les paramètres et c'est call qui les dépilera
+        # save_current_function=self.current_function
+        # self.current_function=self.lexique[int(node.children[0].value.split(": ")[1])]
+        # print(self.current_function)
+        func_id=node.children[0].value.split(": ")[1]
+        func_name=self.lexique[int(func_id)]
         save_current_function=self.current_function
-        self.current_function=self.lexique[int(node.children[0].value.split(": ")[1])]
-        print(self.current_function)
-        self.code_section[self.current_function]=[]
-        # empiler @ retour (qui est dans LR) et ch DYN
-            # STMFD r13!,{r11,LR}
-        self.code_section[self.current_function].append("STMFD r13!,{r11,LR}")
-        # maj base
-            # MOV r11,r13
-        self.code_section[self.current_function].append("MOV r11,r13")
-        # empiler ch.STAT (recalculé ds r0)
-            # STMFD SP!,r0 ou STR r0,[SP,#4]
-        # réserver place pr les variables locales
-            # SUB r13,r13,#taille_locales
-        # sauvegarder les registres de travail (r4 à r7 par ex)
-            # STMFD SP!,{r4-r7}
-        self.code_section[self.current_function].append("STMFD SP!,{r4-r7}")
-        # appeler les instructions de la fonction
-        #restaurer les registres sauvegardés
-            # LDMFD SP!, {r4-r7}
-        self.code_section[self.current_function].append("LDMFD SP!,{r4-r7}")
-        # dépiler var locales et ch STAT
-            # MOV r13,r11
-        self.code_section[self.current_function].append("MOV r13,r11")
-        # restaurer ancienne base
-            # LDMFD r13!,r11 ou STR r11,[SP,#4]
-        self.code_section[self.current_function].append("LDMFD r13!,r11")
-        #retour à l'appelant
-            # LDMFD r13!,{PC}
-        self.code_section[self.current_function].append("LDMFD r13!,{PC}")
+        self.current_function=func_name
+        res=""
+        res+="STMFD r13!, {R0-R11,R12,LR} ; sauvegarde des registres\n"
+        res+="MOV R12, R13 ; met à jour la base\n"
+        self.code_res.append([func_name,res])
+        # création des paramètres comme pour les variables
+        if len(node.children)==3:
+            for param in node.children[1].children:
+                print("name param",param.value)
+                num_param=param.value.split(": ")[1]
+                
+                for i, (fun, code) in enumerate(self.code_res):
+                    if fun=="vars":
+                        # print("var",self.var_types[num_param])
+                        print("num param", int(num_param))
+                        print("var types[num param]",self.var_types[int(num_param)],"\n")
+                        if self.var_types[int(num_param)]==None:
+                            self.code_res[i][1]+=f"VAR{num_param} DCD 0\n"
+                self.var_types[int(num_param)]=""
+        # appeler les bonnes fcts pour créer le code de la fonction
+        if node.children[-1].value=="bloc":
+            for child in node.children[-1].children:
+                print(child.value)
+                print("var_types",self.var_types)
+                self.visit_statement(child)
+        else:
+            print(f"erreur : le noeud attendu était bloc mais est : {node.children[-1].value}")
+        # type_retour=self.symbol_table[0].identifiants[func_id].type
+        # if type_retour==None:
+        res="" #le rajoute à la fin du code de la fonction mais inutile si tous les return mis (règle pb si par ex un else avec un return et un if sans)
+        res+="MOV R13,R12 ; sort de la fonction (inutile s'il y avait un return)\n"
+        res+="LDMFD R13!, {R0-R11,R12,PC} ; sort de la fonction (inutile s'il y avait un return)\n"
+        for i, (fun, code) in enumerate(self.code_res):
+            if fun==self.current_function:
+                self.code_res[i][1]+=res
+
         self.current_function=save_current_function
+
+        # # self.code_section[self.current_function]=[]
+        # # empiler @ retour (qui est dans LR) et ch DYN
+        #     # STMFD r13!,{r11,LR}
+        # res+="STMFD r13!,{r11,LR}\n"
+        # # maj base
+        #     # MOV r11,r13
+        # res+="MOV r11,r13\n"
+        # # empiler ch.STAT (recalculé ds r0)
+        #     # STMFD SP!,r0 ou STR r0,[SP,#4]
+        # # réserver place pr les variables locales
+        #     # SUB r13,r13,#taille_locales
+        # # sauvegarder les registres de travail (r4 à r7 par ex)
+        #     # STMFD SP!,{r4-r7}
+        # res+="STMFD SP!,{r4-r7}\n"
+        # self.code_res.append([self.current_function,res])
+        # # appeler les instructions de la fonction
+        # #restaurer les registres sauvegardés
+        #     # LDMFD SP!, {r4-r7}
+        # self.code_section[self.current_function].append("LDMFD SP!,{r4-r7}")
+        # # dépiler var locales et ch STAT
+        #     # MOV r13,r11
+        # self.code_section[self.current_function].append("MOV r13,r11")
+        # # restaurer ancienne base
+        #     # LDMFD r13!,r11 ou STR r11,[SP,#4]
+        # self.code_section[self.current_function].append("LDMFD r13!,r11")
+        # #retour à l'appelant
+        #     # LDMFD r13!,{PC}
+        # self.code_section[self.current_function].append("LDMFD r13!,{PC}")
+        # self.current_function=save_current_function
         return
 
     def visit_Call(self, node):
@@ -543,8 +1309,42 @@ class ARMGenerator:
             return self.visit_list_range(node)
         else:
             # Sinon, demerde-toi quoi hein hahahaha
-            raise NotImplementedError("visit_Call not implemented yet")
-        
+            # raise NotImplementedError("visit_Call not implemented yet")
+            func_name=self.lexique[fun_id]
+            res=""
+
+            #aller chercher dans la tds le nombre de paramètres et récupérer les noms des paramètres
+            parameters=self.symbol_table[0].identifiants[str(fun_id)].parametres
+            nb_parameters=len(parameters)
+            print("len parameters",nb_parameters)
+            param=[] #liste des id des param
+            for p in parameters:
+                param.append(p[0])
+            print("parametres id ",param)
+            #aller chercher dans la tds s'il y a un return ou pas
+            type_retour=self.symbol_table[0].identifiants[str(fun_id)].type
+            print("type retour",type_retour)
+            
+            for i, (fun, code) in enumerate(self.code_res):
+                if fun==self.current_function:
+                    self.code_res[i][1]+=res
+            self.stack_Parameters(node.children[1],nb_parameters,param) #lui donner le noeud paramètre
+            # ajoute les lignes pour stocker les paramètres
+            res=""
+            if type_retour!=None:
+                res=self.stack_Result(res)
+            res+=f"BL {func_name} ; envoie vers le code de la fonction\n"
+            result_registers=None
+            if type_retour!=None:
+                res,result_registers=self.unstack_Result(res) #renvoie les registres ds lesquels sont stockés les résultats et les dépile
+            for i, (fun, code) in enumerate(self.code_res):
+                if fun==self.current_function:
+                    self.code_res[i][1]+=res
+            self.unstack_Parameters(nb_parameters,param) #inutile vu qu'on empile pas vraiment ?
+            return result_registers # renvoie le registre s'il y a un résultat, None sinon
+
+
+
         # JE T TOUT COMMENT PARCE QUE CT PAS FOU <3
         
         # il faut ajouter les paramètres à la pile, sauvegarder les registres, sauvegarder où on en est puis aller à la partie de code correspondante (BL nom fct)
@@ -574,11 +1374,72 @@ class ARMGenerator:
 
     def visit_return(self, node):
         """Générer le code pour les instructions return"""
-        pass
+        # recup la valeur de l'expr à return et donne le registre correspondant
+        fun = self.node_value_to_fun(node.children[0].value)
+        reg_val = fun(node.children[0])
+        for i, (fun, code) in enumerate(self.code_res):
+                if fun==self.current_function:
+                    self.code_res[i][1]+=f"STR R{reg_val}, [R12,#4*14] ; met la valeur de retour à sa place\n"
+                    self.code_res[i][1]+="MOV R13,R12 ; permet de sortir de la fonction (return)\n"
+                    self.code_res[i][1]+="LDMFD R13!, {R0-R11,R12,PC} ; permet de sortir de la fonction (return)\n"
+        self.free_register(reg_val)
+        return 
 
-    def visit_Parameters(self, node):
-        """Gérer les paramètres de fonction"""
-        pass
+    def stack_Parameters(self, node,nb_parameters,parameters): #parameters = la liste des noms des paramètres
+        """Empiler les paramètres de fonction"""
+        # on empile pas vraiment, juste on associe les valeurs aux VAR correspondants
+        for i in range(nb_parameters):
+            child=node.children[i]
+            id_param=parameters[i]
+            fun = self.node_value_to_fun(child.value)
+            reg_val = fun(child)
+            reg_temp=self.allocate_register()
+            for i, (fun, code) in enumerate(self.code_res):
+                if fun==self.current_function:
+                    self.code_res[i][1]+=f"ADR R{reg_temp}, VAR{id_param} ; (paramètre)\n"
+                    # empile les param dans leur état avant dans la pile pour pouvoir y revenir à la fin récursif
+                    self.code_res[i][1]+=f"SUB R13, R13, #4\n" #place param
+                    reg_ancienne_val=self.allocate_register()
+                    self.code_res[i][1]+=f"LDR R{reg_ancienne_val}, [R{reg_temp}]\n"
+                    self.code_res[i][1]+=f"STR R{reg_ancienne_val}, [R13]\n"
+
+                    #met à jour avec les nouvelles valeurs
+                    self.code_res[i][1]+=f"STR R{reg_val}, [R{reg_temp}] ; (paramètre)\n"
+            
+            self.free_register(reg_val)
+            self.free_register(reg_temp)
+        return
+
+    def unstack_Parameters(self,nb_parameters,parameters):
+        """Dépiler les paramètres de fonction"""
+        for i in range(nb_parameters-1,-1,-1):
+            id_param=parameters[i]
+            reg_temp=self.allocate_register()
+            reg_val=self.allocate_register()
+            for i, (fun, code) in enumerate(self.code_res):
+                if fun==self.current_function:
+                    self.code_res[i][1]+=f"ADR R{reg_temp}, VAR{id_param} ; (paramètre)\n"
+                    self.code_res[i][1]+=f"LDR R{reg_val}, [R13] ; (paramètre)\n"
+                    self.code_res[i][1]+=f"ADD R13, R13, #4 ; (paramètre)\n"
+                    self.code_res[i][1]+=f"STR R{reg_val}, [R{reg_temp}] ; (paramètre)\n"
+            self.free_register(reg_temp)
+            self.free_register(reg_val)
+        return
+
+    def stack_Result(self,res):
+        """Laisse la place pour les valeurs de retour"""
+        #pour l'instant considère qu'il y a un unique résultat
+        res+="SUB r13,r13,#4 ; laisse une place pour le résultat\n"
+        return res
+    
+    def unstack_Result(self,res):
+        """dépile les résultats (doivent avoir été récupérés avant)"""
+        #pour l'instant considère qu'il y a un unique résultat (pas plus pas moins)
+        #doit permettre de mettre les résultats dans des registres qu'on renvoie
+        result_register=self.allocate_register()
+        res+=f"LDR R{result_register}, [r13] ; récupère la valeur résultat dans un registre libre\n" # récupère la valeur résultat (faut trouver dans quel registre elle est)
+        res+="ADD R13, R13, #4 ; dépile le résultat\n" #dépile le résultat
+        return res,result_register
 
     # ====== Victor Hugo : VARIABLES & GESTION MÉMOIRE ======
     def visit_len(self, node):
@@ -639,6 +1500,13 @@ class ARMGenerator:
         
         # On s'alloue un registre libre
         reg_var = self.allocate_register()
+        
+        # On vérifie si la variable a déjà été déclarée
+        if self.var_types[var] is None:
+            to_declare = True
+        else:
+            to_declare = False
+            
                     
         if type(reg_val) == str:
             
@@ -647,7 +1515,7 @@ class ARMGenerator:
             
             for i, (fun, code) in enumerate(self.code_res):
                 if index_list is None :
-                    if fun == "vars":
+                    if fun == "vars" and to_declare:
                         # On génère le code d'affectation
                         # Pas besoin de réaffecter les valeurs de la liste
                         # On peut juste faire un alias
@@ -772,7 +1640,7 @@ class ARMGenerator:
                     # On ajoute tout ça au code
                     self.code_res[i][1] = code
                 
-                if index_list is None and fun == "vars":
+                if index_list is None and fun == "vars" and to_declare:
                     code += f"VAR{var} DCD 0\n"
                     self.code_res[i][1] = code
                     
@@ -885,6 +1753,23 @@ class ARMGenerator:
         # On renvoie le registre contenant la valeur entière
         return reg_val
     
+    def visit_Neg(self, node):
+        """Gérer les opérations de négation"""
+        # On récupère la valeur entière à partir du nœud
+        int_val = node.children[0].children[0].value.split(": ")[1]
+        # On alloue un registre libre pour stocker la valeur entière
+        reg_val = self.allocate_register()
+        
+        # On ajoute le code
+        for i, (fun, code) in enumerate(self.code_res):
+            if fun == self.current_function:
+                # Charger la valeur entière dans le registre
+                code += f"MOV R{reg_val}, #-{int_val}\n"
+                self.code_res[i][1] = code
+                
+        # On renvoie le registre contenant la valeur entière
+        return reg_val
+    
     def visit_Ident(self, node):
         """Gérer les ident"""        
         # On récupère l'id de la variable à partir du nœud
@@ -965,11 +1850,11 @@ class ARMGenerator:
             "Modulo": self.visit_Modulo,
             "If": self.visit_If,
             "Equal": self.visit_Equal,
-            "Not Equal": self.visit_Not_Equal,
+            # "Not Equal": self.visit_Not_Equal, cas à part à cause du conflit avec equal
             "GT": self.visit_GT,
-            "GTE": self.visit_GTE,
+            #"GTE": self.visit_GTE,
             "LT": self.visit_LT,
-            "LTE": self.visit_LTE,
+            #"LTE": self.visit_LTE,
             "For": self.visit_For,
             "And": self.visit_And,
             "Or": self.visit_Or,
@@ -977,7 +1862,7 @@ class ARMGenerator:
             "def": self.visit_def,
             "Call": self.visit_Call,
             "return": self.visit_return,
-            "Parameters": self.visit_Parameters,
+            # "Parameters": self.visit_Parameters,
             "set": self.visit_set,
             "Integer": self.visit_Integer,
             "String": self.visit_String,
@@ -985,8 +1870,22 @@ class ARMGenerator:
             "Ident": self.visit_Ident,
             "True": self.visit_Bool_True,
             "False": self.visit_Bool_False,
+            "NEG": self.visit_Neg,
         }
+        # Cas à part pour "Not Equal" car il y a un conflit avec "Equal"
+        if "Not Equal" in v:
+            return self.visit_Not_Equal
+        
+        if "GTE" in v:
+            return self.visit_GTE
+        
+        if "LTE" in v:
+            return self.visit_LTE
+        
+        # Cas normal
         for key, value in fun_map.items():
             if key in v:
                 return value
+            
+        # Si la clé n'est pas trouvée, on lève une exception
         raise Exception(f"Fonction non reconnue : {v}")

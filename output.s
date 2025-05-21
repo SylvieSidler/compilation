@@ -1,18 +1,26 @@
-.data
-test_var: .word 42
+main
+MOV R0, #2
+MOV R1, #3
+MOV R4, R0
+MOV R3, #0
+CMP R4, #0
+RSBLT R4, R4, #0
+EORLT R3, R3, #1
+CMP R1, #0
+RSBLT R1, R1, #0
+EORLT R3, R3, #1
+MOV R2, #0
+mult_loop_0
+TST R1, #1
+ADDNE R2, R2, R4
+LSL R4, R4, #1
+LSR R1, R1, #1
+CMP R1, #0
+BNE mult_loop_0
+CMP R3, #0
+RSBNE R2, R2, #0
+ADR R0, VAR0
+STR R2, [R0]
 
-.text
-.global main
+VAR0 DCD 0
 
-main:
-MOV r14,r15
-BL test_arithmetic
-
-test_arithmetic:
-STMFD r13!,{r11,LR}
-MOV r11,r13
-STMFD SP!,{r4-r7}
-LDMFD SP!,{r4-r7}
-MOV r13,r11
-LDMFD r13!,r11
-LDMFD r13!,{PC}

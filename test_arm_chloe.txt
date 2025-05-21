@@ -1,4 +1,105 @@
 
 def test(a,):
+    return 2
+c=test(1,)
+
+
+main
+    mov r12,r13
+    sub r13,r13,#4 #variable c
+    sub r13,r13,#4 #place pour le paramètre
+    mov r0,#1
+    str r0,[r13]
+    sub r13,r13,#4 #place pour la valeur de retour
+    bl test
+    ldr r0, [r13] récupère la valeur de res
+    add r13,r13,#4*2 #dépile param et res (faut dépiler de taille param et taille res)
+    str r0,[r12,#-4] #met la val res dans var c
+    end
+
+
+
+
+test
+    stmfd r13!,{r0,r1,r12,LR} #sauv les reg qu'on avait
+    mov r12,r13 #met à jour la base de la fct
+    mov r0,#2
+    str r0,[r12,#4*4] #met la valeur de resultat
+    mov r13, r12 #remet la pile en haut de la base de la fct
+    ldmfd r13!,{r0,r1,r12,PC} #dépile les anciens registres
+
+
+pile :
+
+ch stat
+ch dyn
+@ retour
+val retour
+paramètre
+
+test final : OK
+
+def test(a,):
     return a
-test(1,)
+def test2(a,):
+    return a+1
+def test3():
+    return 1
+def test4():
+    x=2
+def test5(f,):
+    y=7
+def test6(a,b,c,):
+    a=b+c
+    return a+b+c
+def test7(j,):
+    if j>0:
+        return 1
+    else:
+        return 0
+z=test(1,) #z=1 VAR14
+d=test2(2,) #d=3 VAR15
+e=test3() #e=1 VAR16
+test4() #x=2 VAR5
+test5(1+2,) #y=7 VAR8
+g=test6(1,2,3,) #g=10 VAR17
+h=test7(-1,) #h=0 VAR18
+i=test7(2,) #i=1 VAR19
+
+
+### à tester aussi : OK
+def test8(k,):
+    if k==0:
+        return k
+    else :
+        test8(k-1,)
+w=test8(3,) #w=0 VAR2
+
+
+### à tester aussi : OK
+def test11(a,):
+    if a==0:
+        return 1
+    else :
+        b=test11(0,)
+        return a
+c=test11(2,) #b=1 VAR2, c=2 VAR3
+
+
+### à tester aussi : OK
+def test10():
+    if 1>0:
+        1+2
+    else:
+        return 1
+a=test10() #a=rien VAR1
+b=2 #b=2 VAR2
+
+
+### à tester aussi :
+def test9(s,):
+    return test9(s-1,) # boucle infinie
+r=test9(5,)
+
+### à tester aussi :
+des paramètres de tous les types et avec des expressions (notamment list et string car va sûrement poser problème pour empiler)
