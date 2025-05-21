@@ -1,3 +1,2 @@
-x = True and False
-y = True or False
-z = not True
+for i in [0,1,2,] :
+    a = i

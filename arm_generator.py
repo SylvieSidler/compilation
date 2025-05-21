@@ -1066,21 +1066,21 @@ class ARMGenerator:
     # ====== Sylvie : BOOL & BOUCLE FOR & OPÉRATIONS BOOLÉENNES ====== 
     def visit_Bool_True(self, node):
         """Génère le code pour la valeur booléenne True"""
-        result = self.allocate_register()
+        register = self.allocate_register()
         for i, (fun, code) in enumerate(self.code_res):
             if fun == self.current_function:
-                code += f"MOV R{result}, #1\n"  # True = 1
+                code += f"MOV R{register}, #1\n"  # True = 1
                 self.code_res[i][1] = code
-        return result
+        return register
 
     def visit_Bool_False(self, node):
         """Génère le code pour la valeur booléenne False"""
-        result = self.allocate_register()
+        register = self.allocate_register()
         for i, (fun, code) in enumerate(self.code_res):
             if fun == self.current_function:
-                code += f"MOV R{result}, #0\n"  # False = 0
+                code += f"MOV R{register}, #0\n"  # False = 0
                 self.code_res[i][1] = code
-        return result
+        return register
     
     def convert_to_bool(self, value_reg):
         """**Convertit n'importe quelle valeur en booléen (0 ou 1) :**\n
@@ -1101,23 +1101,22 @@ class ARMGenerator:
 
             for i, (fun, code) in enumerate(self.code_res):
                 if fun == self.current_function:
-                    if "list" in value_reg:
+                    if "LIST" in value_reg:
                         # Vérifie si la liste est vide
                         code += f"LDR R{temp}, ={value_reg}LEN\n"
                         code += f"LDR R{temp}, [R{temp}]\n"
                         code += f"CMP R{temp}, #0\n"
                         code += f"MOVEQ R{result}, #0\n"  # Si longueur = 0, retourne False
                         code += f"MOVNE R{result}, #1\n"  # Sinon retourne True
-                    elif "string" in value_reg:
+                    elif "STRING" in value_reg:
                         # Vérifie si la chaîne est vide
                         code += f"LDR R{temp}, [{value_reg}]\n"
                         code += f"CMP R{temp}, #0\n"
                         code += f"MOVEQ R{result}, #0\n"  # Si premier caractère = 0, retourne False
                         code += f"MOVNE R{result}, #1\n"  # Sinon retourne True
                     self.code_res[i][1] = code
-
             self.free_register(temp)
-            return result
+
         else:
             # Pour les entiers et autres valeurs
             result = self.allocate_register()
@@ -1128,14 +1127,14 @@ class ARMGenerator:
                     code += f"MOVNE R{result}, #1\n"  # Sinon retourne True
                     self.code_res[i][1] = code
             self.free_register(value_reg)  # On libère le registre d'entrée
-            return result
+        return result
 
     def visit_And(self, node) -> int :
         """Générer le code pour l'opération `l AND r` logique -> return n° registre du résultat\n
         l'opération vérifie si l'opérateur `l` correspond à False -> renvoie `l`,
         sinon renvoie `r`"""
         # Évalue récursivement chaque coté de l'opération
-        left_fun = self.node_value_to_fun(node.children[0].value)
+        left_fun = self.node_value_to_fun(node.children[0].value) 
 
         # recupère les registres pour chaque opérande
         leftRegister = left_fun(node.children[0])
@@ -1159,15 +1158,16 @@ class ARMGenerator:
                 code += f"B end_and_{label_id}\n"
 
                 # cas où l est faux -> renvoie l
-                code += f"\nfalse_{label_id}:\n"
+                code += f"\nfalse_{label_id}\n"
                 code += f"MOV R{result_register}, R{leftRegister}\n"
 
-                code += f"\nend_and_{label_id}:\n"
+                code += f"\nend_and_{label_id}\n"
                 self.code_res[i][1] = code
 
         self.free_register(leftRegister)
         self.free_register(rightRegister)
 
+        # print("Ajout dans", self.current_function, ":", code)
         return result_register
 
         # print(enumerate(self.code_res))
@@ -1191,25 +1191,26 @@ class ARMGenerator:
 
         for i, (fun, code) in enumerate(self.code_res):
             if fun == self.current_function:
-                code += f"CMP R{leftRegister}, #0\n"  # Test si l est vrai 
-                code += f"BNE true_{label_id}\n" # alors on saute au retour
+                new_code = f"CMP R{leftRegister}, #0\n"  # Test si l est vrai 
+                new_code += f"BNE true_{label_id}\n" # alors on saute au retour
 
                 # Sinon : on renvoie r
                 right_fun = self.node_value_to_fun(node.children[1].value)
                 rightRegister = right_fun(node.children[1])
-                code += f"MOV R{result_register}, R{rightRegister}\n"
-                code += f"B end_or_{label_id}\n"
+                new_code += f"MOV R{result_register}, R{rightRegister}\n"
+                new_code += f"B end_or_{label_id}\n"
 
                 # cas où l est faux -> renvoie l
-                code += f"\ntrue_{label_id}:\n"
-                code += f"MOV R{result_register}, R{leftRegister}\n"
+                new_code += f"\ntrue_{label_id}\n"
+                new_code += f"MOV R{result_register}, R{leftRegister}\n"
 
-                code += f"\nend_or_{label_id}:\n"
-                self.code_res[i][1] = code
+                new_code += f"\nend_or_{label_id}\n"
+                self.code_res[i][1] += new_code
 
         self.free_register(leftRegister)
         self.free_register(rightRegister)
 
+        # print("Ajout dans", self.current_function, ":\n", new_code)
         return result_register
 
     def visit_Not(self, node):
@@ -1217,7 +1218,9 @@ class ARMGenerator:
         Inverse la valeur booléenne de l'opérande (0->1, non-0->0)"""
         # Évalue l'opérande
         fun = self.node_value_to_fun(node.children[0].value)
+        print(fun(node))
         reg_val = fun(node.children[0])
+        print("reg val : ", reg_val)
         bool_val = self.convert_to_bool(reg_val)
 
         result_register = self.allocate_register()
@@ -1227,16 +1230,95 @@ class ARMGenerator:
                 # inverse la valeur bool
                 code += f"EOR R{result_register}, R{bool_val}, #1\n"
                 self.code_res[i][1] = code
+                print("Ajout dans", self.current_function, ":\n", code)
 
         # Libère les registres temporaires
         self.free_register(bool_val)
         if not isinstance(reg_val, str):  # Ne libère reg_val que si c'est un registre
             self.free_register(reg_val)
+        # print("Ajout dans", self.current_function, ":", code)
         return result_register
 
 
     def visit_For(self, node):
-        """Générer le code pour les boucles for"""
+        """Générer le code pour les boucles `for i in list :`"""
+        # Récupère l'ID de la variable d'itération et de la liste
+        iter_var = int(node.children[0].value.split(": ")[1])  # i
+        list_fun = self.node_value_to_fun(node.children[1].value)
+        list_reg = list_fun(node.children[1])  # liste à itérer sous forme LIST<ID>
+        print(self.var_types)
+
+         # Déclare la variable d'itération dans la section vars
+        for i, (fun, code) in enumerate(self.code_res):
+            if fun == "vars":
+                code += f"VAR{iter_var} DCD 0\n"
+                self.code_res[i][1] = code
+
+        # Met à jour le type de la variable d'itération dans var_types
+        if "LIST" in list_reg: 
+            self.var_types[iter_var] = ""
+            # Cherche le type du premier élément de la liste
+            for i, (fun, code) in enumerate(self.code_res):
+                if fun == self.current_function:
+                    reg_temp = self.allocate_register()
+                    code += f"ADR R{reg_temp}, {list_reg}\n"
+                    code += f"LDR R{reg_temp}, [R{reg_temp}]\n"  # Charge le premier élément
+                    self.code_res[i][1] = code
+                    self.free_register(reg_temp)
+                    # Met à jour var_types avec "" car les éléments de la liste sont des entiers
+                    self.var_types[iter_var] = ""
+        print(self.var_types)
+
+        # Registres nécessaires
+        reg_counter = self.allocate_register()  # compteur de boucle
+        reg_len = self.allocate_register()      # longueur de la liste
+        reg_temp = self.allocate_register()     # valeur temporaire
+
+        # Label unique pour la boucle
+        loop_id = self.loop_counter
+        self.loop_counter += 1
+
+        for i, (fun, code) in enumerate(self.code_res):
+            if fun == self.current_function:
+                # Initialisation du compteur
+                code += f"MOV R{reg_counter}, #0\n"
+
+                # Charge la longueur de la liste
+                code += f"LDR R{reg_len}, ={list_reg}LEN\n"
+                code += f"LDR R{reg_len}, [R{reg_len}]\n"
+
+                # Début de la boucle
+                code += f"for_loop_{loop_id}\n"
+                # Compare le compteur avec la longueur
+                code += f"CMP R{reg_counter}, R{reg_len}\n"
+                code += f"BEQ for_end_{loop_id}\n"
+
+                # Charge l'élément courant dans la variable d'itération
+                code += f"ADR R{reg_temp}, {list_reg}\n"  # Adresse de la liste
+                code += f"LDR R{reg_temp}, [R{reg_temp}, R{reg_counter}, LSL #2]\n"  # Charge l'élément [compteur]
+                code += f"ADR R0, VAR{iter_var}\n"  # Adresse de i
+                code += f"STR R{reg_temp}, [R0]\n"  # Stocke l'élément dans i
+
+                self.code_res[i][1] = code
+
+                # Exécute le bloc de la boucle
+                bloc = node.children[2]
+                for statement in bloc.children:
+                    self.visit_statement(statement)
+
+                code = self.code_res[i][1]
+                # Incrémente le compteur et reboucle
+                code += f"ADD R{reg_counter}, R{reg_counter}, #1\n"
+                code += f"B for_loop_{loop_id}\n"
+
+                # Fin de la boucle
+                code += f"for_end_{loop_id}\n"
+                self.code_res[i][1] = code
+
+        # Libère les registres
+        self.free_register(reg_counter)
+        self.free_register(reg_len)
+        self.free_register(reg_temp)
         pass
 
 
