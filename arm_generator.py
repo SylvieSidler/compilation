@@ -739,7 +739,7 @@ class ARMGenerator:
             for i, (fun, code) in enumerate(self.code_res):
                 if fun == self.current_function:
                     code += f"CMP R{left}, R{right}\n"
-                    code += f"MOVNQ R{reg_result}, #1\n"
+                    code += f"MOVNE R{reg_result}, #1\n"
 
                     self.code_res[i][1] = code
 

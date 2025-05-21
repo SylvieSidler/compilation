@@ -4,14 +4,11 @@ def fibo(n,):
     else:
         return fibo(n-1,)+fibo(n-2,)
 a = 0
-for i in list(range(15,),):
-    a = a + fibo(15,)
+for i in list(range(5,),):
+    a = a + fibo(5,)
 b = 2 * 3       
 c = 10 // 2      
 d = 9 % 4       
-e = True and False  
-f = not True        
-g = False or True   
 h = 3 > 2           
 i = 3 >= 2          
 j = 1 < 2           
@@ -20,8 +17,4 @@ l = 2 != 3
 a = [1,2,] 
 b = [2,3,]
 a <= b        
-s = "abc" + "def"   
-x = [1, 2, 3,]       
-y = [[1,2,],[3,4,],]   
-y[0][1] = 99        
-m = x[1]            
+s = "abc" + "def"           
