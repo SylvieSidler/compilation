@@ -456,7 +456,85 @@ class ARMGenerator:
 
     def visit_Modulo(self, node):
         """Générer le code pour le modulo"""
-        pass
+        # On appelle visit récursivement pour évaluer les opérandes
+        left_fun = self.node_value_to_fun(node.children[0].value)
+        right_fun = self.node_value_to_fun(node.children[1].value)
+        
+        # On récupère les registres contenant les valeurs des opérandes
+        left = left_fun(node.children[0])
+        right = right_fun(node.children[1])
+        
+        # On s'alloue les registres nécessaires
+        reg_result = self.allocate_register()   # Pour le reste (modulo)
+        reg_sign = self.allocate_register()     # Pour suivre le signe du résultat
+        reg_divisor = self.allocate_register()  # Pour le diviseur décalé
+        reg_bit = self.allocate_register()      # Pour le bit du quotient
+        reg_temp = self.allocate_register()     # Pour les calculs temporaires
+        
+        # On prend une valeur unique pour les labels
+        mod_num = self.loop_counter
+        self.loop_counter += 1
+        
+        # On génère le code du modulo
+        for i, (fun, code) in enumerate(self.code_res):
+            if fun == self.current_function:
+                # Sauvegarde le signe du dividende pour le résultat final
+                code += f"MOV R{reg_sign}, #0\n"        # Signe = 0 (positif)
+                code += f"CMP R{left}, #0\n"
+                code += f"RSBLT R{left}, R{left}, #0\n"  # Le rend positif si négatif
+                code += f"MOVLT R{reg_sign}, #1\n"       # Marque si était négatif
+                
+                # On rend le diviseur positif (son signe n'affecte pas le signe du résultat)
+                code += f"CMP R{right}, #0\n"
+                code += f"RSBLT R{right}, R{right}, #0\n"  # Le rend positif si négatif
+                
+                # Initialisation du modulo
+                code += f"MOV R{reg_divisor}, R{right}\n"  # reg_divisor = diviseur
+                code += f"MOV R{reg_bit}, #1\n"            # reg_bit = 1
+                
+                # Trouve le plus grand multiple <= dividende
+                code += f"mod_max_{mod_num}\n"
+                code += f"MOV R{reg_temp}, R{reg_divisor}, LSL #1\n"  # Décalage à gauche
+                code += f"CMP R{reg_temp}, R{left}\n"                 # Compare avec dividende
+                code += f"BGT mod_max_done_{mod_num}\n"               # Sort si trop grand
+                code += f"MOV R{reg_divisor}, R{reg_temp}\n"          # Sauvegarde multiple
+                code += f"MOV R{reg_bit}, R{reg_bit}, LSL #1\n"       # Décale bit
+                code += f"B mod_max_{mod_num}\n"                      # Continue boucle
+                
+                # Boucle principale de modulo
+                code += f"mod_max_done_{mod_num}\n"
+                code += f"mod_loop_{mod_num}\n"
+                code += f"CMP R{left}, R{reg_divisor}\n"              # Compare reste et multiple
+                code += f"BLT mod_next_{mod_num}\n"                   # Passe si trop petit
+                code += f"SUB R{left}, R{left}, R{reg_divisor}\n"     # Soustrait le multiple
+                
+                # Prépare prochain multiple plus petit
+                code += f"mod_next_{mod_num}\n"
+                code += f"MOV R{reg_divisor}, R{reg_divisor}, LSR #1\n"  # Divise multiple par 2
+                code += f"MOV R{reg_bit}, R{reg_bit}, LSR #1\n"          # Divise bit par 2
+                code += f"CMP R{reg_divisor}, #0\n"                      # Vérifie si fini
+                code += f"BNE mod_loop_{mod_num}\n"                      # Continue si pas fini
+                
+                # Le reste est dans R{left}, on le copie dans le registre résultat
+                code += f"MOV R{reg_result}, R{left}\n"
+                
+                # Application du signe final
+                # Pour le modulo, seul le signe du dividende compte
+                code += f"CMP R{reg_sign}, #0\n"
+                code += f"RSBNE R{reg_result}, R{reg_result}, #0\n"  # Inverse si négatif
+                
+                self.code_res[i][1] = code
+                
+        # On libère les registres utilisés
+        self.free_register(left)
+        self.free_register(right)
+        self.free_register(reg_sign)
+        self.free_register(reg_divisor)
+        self.free_register(reg_bit)
+        self.free_register(reg_temp)
+        
+        return reg_result
+
 
     # ====== Lise : CONTRÔLE DE FLUX & COMPARAISONS ======
     def visit_If(self, node):
