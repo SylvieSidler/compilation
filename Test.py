@@ -31,7 +31,7 @@ def Test(fileName, treeName="tree"):
     # sa.print_parser()
 
     # créé l'affichage de l'arbre abstrait
-    sa.draw_tree(filename=treeName, debug_region=True)
+    # sa.draw_tree(filename=treeName, debug_region=True)
     
     print("\nTDS : \n")
     

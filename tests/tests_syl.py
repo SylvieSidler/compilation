@@ -13,7 +13,7 @@ def print_errors(errors: list) :
         print(error)
 
 
-def test(char):
+def testOLD(char):
     print(char)
 
     # fait l'analyse
@@ -47,6 +47,7 @@ def test(char):
         print("No AST or TDS available for semantic analysis.")
 
     return
+
 
 def testSemantic1():
     """ Test de la fonction check_forIn_type
@@ -137,10 +138,10 @@ def testARM():
 
 
 if __name__ == '__main__':
-    testSemantic1()
-    testSemantic2()
-    testSemantic3()
-    # testARM()
+    # testSemantic1()
+    # testSemantic2()
+    # testSemantic3()
+    testARM()
 
 
     # def check_func_return(self, node: Node, current_region: int):

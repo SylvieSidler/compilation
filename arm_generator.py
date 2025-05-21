@@ -465,83 +465,64 @@ class ARMGenerator:
 
     def visit_Modulo(self, node):
         """Générer le code pour le modulo"""
-        # On appelle visit récursivement pour évaluer les opérandes
+        
+        # On appelle récursivement les fonctions pour évaluer les opérandes
         left_fun = self.node_value_to_fun(node.children[0].value)
         right_fun = self.node_value_to_fun(node.children[1].value)
-        
+
         # On récupère les registres contenant les valeurs des opérandes
         left = left_fun(node.children[0])
         right = right_fun(node.children[1])
-        
-        # On s'alloue les registres nécessaires
-        reg_result = self.allocate_register()   # Pour le reste (modulo)
-        reg_sign = self.allocate_register()     # Pour suivre le signe du résultat
-        reg_divisor = self.allocate_register()  # Pour le diviseur décalé
-        reg_bit = self.allocate_register()      # Pour le bit du quotient
-        reg_temp = self.allocate_register()     # Pour les calculs temporaires
-        
-        # On prend une valeur unique pour les labels
+
+        # On alloue les registres nécessaires
+        reg_dividend = self.allocate_register()  # Pour stocker la copie du dividende
+        reg_sign = self.allocate_register()      # Pour suivre le signe du résultat
+        reg_divisor = self.allocate_register()   # Pour le diviseur
+        reg_result = self.allocate_register()    # Pour stocker le résultat final
+
+        # On prend une valeur unique pour les étiquettes
         mod_num = self.loop_counter
         self.loop_counter += 1
-        
-        # On génère le code du modulo
+
         for i, (fun, code) in enumerate(self.code_res):
             if fun == self.current_function:
-                # Sauvegarde le signe du dividende pour le résultat final
-                code += f"MOV R{reg_sign}, #0\n"        # Signe = 0 (positif)
-                code += f"CMP R{left}, #0\n"
-                code += f"RSBLT R{left}, R{left}, #0\n"  # Le rend positif si négatif
-                code += f"MOVLT R{reg_sign}, #1\n"       # Marque si était négatif
-                
-                # On rend le diviseur positif (son signe n'affecte pas le signe du résultat)
-                code += f"CMP R{right}, #0\n"
-                code += f"RSBLT R{right}, R{right}, #0\n"  # Le rend positif si négatif
-                
-                # Initialisation du modulo
-                code += f"MOV R{reg_divisor}, R{right}\n"  # reg_divisor = diviseur
-                code += f"MOV R{reg_bit}, #1\n"            # reg_bit = 1
-                
-                # Trouve le plus grand multiple <= dividende
-                code += f"mod_max_{mod_num}\n"
-                code += f"MOV R{reg_temp}, R{reg_divisor}, LSL #1\n"  # Décalage à gauche
-                code += f"CMP R{reg_temp}, R{left}\n"                 # Compare avec dividende
-                code += f"BGT mod_max_done_{mod_num}\n"               # Sort si trop grand
-                code += f"MOV R{reg_divisor}, R{reg_temp}\n"          # Sauvegarde multiple
-                code += f"MOV R{reg_bit}, R{reg_bit}, LSL #1\n"       # Décale bit
-                code += f"B mod_max_{mod_num}\n"                      # Continue boucle
-                
-                # Boucle principale de modulo
-                code += f"mod_max_done_{mod_num}\n"
+                # Copie les valeurs initiales
+                code += f"MOV R{reg_dividend}, R{left}\n"       # Copie du dividende
+                code += f"MOV R{reg_divisor}, R{right}\n"       # Copie du diviseur
+                code += f"MOV R{reg_result}, R{reg_dividend}\n" # Résultat initial = dividende
+                code += f"MOV R{reg_sign}, #0\n"                # Signe = 0 (positif)
+
+                # Gère le signe du dividende
+                code += f"CMP R{reg_result}, #0\n"
+                code += f"RSBLT R{reg_result}, R{reg_result}, #0\n" # Si < 0 → prend l'opposé
+                code += f"MOVLT R{reg_sign}, #1\n"                  # Signe = 1 si négatif
+
+                # Rend le diviseur positif (le signe du diviseur ne change pas le résultat du modulo)
+                code += f"CMP R{reg_divisor}, #0\n"
+                code += f"RSBLT R{reg_divisor}, R{reg_divisor}, #0\n"
+
+                # Boucle principale du modulo : on soustrait le diviseur jusqu'à ce que le reste soit < diviseur
                 code += f"mod_loop_{mod_num}\n"
-                code += f"CMP R{left}, R{reg_divisor}\n"              # Compare reste et multiple
-                code += f"BLT mod_next_{mod_num}\n"                   # Passe si trop petit
-                code += f"SUB R{left}, R{left}, R{reg_divisor}\n"     # Soustrait le multiple
-                
-                # Prépare prochain multiple plus petit
-                code += f"mod_next_{mod_num}\n"
-                code += f"MOV R{reg_divisor}, R{reg_divisor}, LSR #1\n"  # Divise multiple par 2
-                code += f"MOV R{reg_bit}, R{reg_bit}, LSR #1\n"          # Divise bit par 2
-                code += f"CMP R{reg_divisor}, #0\n"                      # Vérifie si fini
-                code += f"BNE mod_loop_{mod_num}\n"                      # Continue si pas fini
-                
-                # Le reste est dans R{left}, on le copie dans le registre résultat
-                code += f"MOV R{reg_result}, R{left}\n"
-                
-                # Application du signe final
-                # Pour le modulo, seul le signe du dividende compte
+                code += f"CMP R{reg_result}, R{reg_divisor}\n"
+                code += f"BLT mod_end_{mod_num}\n"
+                code += f"SUB R{reg_result}, R{reg_result}, R{reg_divisor}\n"
+                code += f"B mod_loop_{mod_num}\n"
+
+                # Applique le signe final au résultat si nécessaire
+                code += f"mod_end_{mod_num}\n"
                 code += f"CMP R{reg_sign}, #0\n"
-                code += f"RSBNE R{reg_result}, R{reg_result}, #0\n"  # Inverse si négatif
-                
+                code += f"RSBNE R{reg_result}, R{reg_result}, #0\n"
+
                 self.code_res[i][1] = code
-                
-        # On libère les registres utilisés
+
+        # On libère les registres utilisés (sauf reg_result qui contient le résultat)
         self.free_register(left)
         self.free_register(right)
+        self.free_register(reg_dividend)
         self.free_register(reg_sign)
         self.free_register(reg_divisor)
-        self.free_register(reg_bit)
-        self.free_register(reg_temp)
-        
+
+        # On renvoie le registre contenant le résultat final
         return reg_result
 
 
@@ -1107,27 +1088,34 @@ class ARMGenerator:
     # ====== Sylvie : BOOL & BOUCLE FOR & OPÉRATIONS BOOLÉENNES ====== 
     def visit_Bool_True(self, node):
         """Génère le code pour la valeur booléenne True"""
-        result = self.allocate_register()
+        register = self.allocate_register()
         for i, (fun, code) in enumerate(self.code_res):
             if fun == self.current_function:
-                code += f"MOV R{result}, #1\n"  # True = 1
+                code += f"MOV R{register}, #1\n"  # True = 1
                 self.code_res[i][1] = code
-        return result
+        return register
 
     def visit_Bool_False(self, node):
         """Génère le code pour la valeur booléenne False"""
-        result = self.allocate_register()
+        register = self.allocate_register()
         for i, (fun, code) in enumerate(self.code_res):
             if fun == self.current_function:
-                code += f"MOV R{result}, #0\n"  # False = 0
+                code += f"MOV R{register}, #0\n"  # False = 0
                 self.code_res[i][1] = code
-        return result
+        return register
     
     def convert_to_bool(self, value_reg):
         """**Convertit n'importe quelle valeur en booléen (0 ou 1) :**\n
         None, False, 0, "", [] -> False\n
         le reste -> True
         """
+        # si c'est déjà un bool
+        if value_reg == "True":
+            return self.visit_Bool_True(None)
+        elif value_reg == "False":
+            return self.visit_Bool_False(None)
+
+        # sinon on convertit 
         if isinstance(value_reg, str):
             # Pour les listes et strings
             result = self.allocate_register()
@@ -1149,9 +1137,8 @@ class ARMGenerator:
                         code += f"MOVEQ R{result}, #0\n"  # Si premier caractère = 0, retourne False
                         code += f"MOVNE R{result}, #1\n"  # Sinon retourne True
                     self.code_res[i][1] = code
-
             self.free_register(temp)
-            return result
+
         else:
             # Pour les entiers et autres valeurs
             result = self.allocate_register()
@@ -1161,37 +1148,201 @@ class ARMGenerator:
                     code += f"MOVEQ R{result}, #0\n"  # Si valeur = 0, retourne False
                     code += f"MOVNE R{result}, #1\n"  # Sinon retourne True
                     self.code_res[i][1] = code
-            return result
+            self.free_register(value_reg)  # On libère le registre d'entrée
+        return result
 
-    def visit_For(self, node):
-        """Générer le code pour les boucles for"""
-        pass
-
-    def visit_And(self, node):
-        """Générer le code pour l'opération AND logique"""
+    def visit_And(self, node) -> int :
+        """Générer le code pour l'opération `l AND r` logique -> return n° registre du résultat\n
+        l'opération vérifie si l'opérateur `l` correspond à False -> renvoie `l`,
+        sinon renvoie `r`"""
         # Évalue récursivement chaque coté de l'opération
-        left_fun = self.node_value_to_fun(node.children[0].value)
-        right_fun = self.node_value_to_fun(node.children[1].value)
+        left_fun = self.node_value_to_fun(node.children[0].value) 
+
         # recupère les registres pour chaque opérande
-        left = left_fun(node.children[0])
-        left_bool = self.convert_to_bool(left)
-        right = right_fun(node.children[1])
-        right_bool = self.convert_to_bool(right)
+        leftRegister = left_fun(node.children[0])
+        # left_bool = self.convert_to_bool(left)
+        # print(left, left_bool)
+
         # alloue le registre pour le resultat
         result_register = self.allocate_register()
+        label_id = self.loop_counter
+        self.loop_counter += 1
 
-        print(enumerate(self.code_res))
-        self.free_register(left)
-        self.free_register(right)
+        for i, (fun, code) in enumerate(self.code_res):
+            if fun == self.current_function:
+                code += f"CMP R{leftRegister}, #0\n"  # Test si l est faux 
+                code += f"BEQ false_{label_id}\n" # alors on saute au retour
+
+                # Sinon : on renvoie r 
+                right_fun = self.node_value_to_fun(node.children[1].value)
+                rightRegister = right_fun(node.children[1])
+                code += f"MOV R{result_register}, R{rightRegister}\n"
+                code += f"B end_and_{label_id}\n"
+
+                # cas où l est faux -> renvoie l
+                code += f"\nfalse_{label_id}\n"
+                code += f"MOV R{result_register}, R{leftRegister}\n"
+
+                code += f"\nend_and_{label_id}\n"
+                self.code_res[i][1] = code
+
+        self.free_register(leftRegister)
+        self.free_register(rightRegister)
+
+        # print("Ajout dans", self.current_function, ":", code)
         return result_register
 
+        # print(enumerate(self.code_res))
+        # self.free_register(left)
+        # self.free_register(right)
+        # return result_register
+
     def visit_Or(self, node):
-        """Générer le code pour l'opération OR logique"""
-        pass
+        """Générer le code pour l'opération `l OR r` logique
+        l'opération vérifie si l'opérateur `l` correspond à False -> renvoie `l`,
+        sinon renvoie `r`"""
+
+        # Évalue récursivement le côté gauche
+        left_fun = self.node_value_to_fun(node.children[0].value)
+        leftRegister = left_fun(node.children[0])
+
+        # Alloue le registre pour le résultat
+        result_register = self.allocate_register()
+        label_id = self.loop_counter
+        self.loop_counter += 1
+
+        for i, (fun, code) in enumerate(self.code_res):
+            if fun == self.current_function:
+                new_code = f"CMP R{leftRegister}, #0\n"  # Test si l est vrai 
+                new_code += f"BNE true_{label_id}\n" # alors on saute au retour
+
+                # Sinon : on renvoie r
+                right_fun = self.node_value_to_fun(node.children[1].value)
+                rightRegister = right_fun(node.children[1])
+                new_code += f"MOV R{result_register}, R{rightRegister}\n"
+                new_code += f"B end_or_{label_id}\n"
+
+                # cas où l est faux -> renvoie l
+                new_code += f"\ntrue_{label_id}\n"
+                new_code += f"MOV R{result_register}, R{leftRegister}\n"
+
+                new_code += f"\nend_or_{label_id}\n"
+                self.code_res[i][1] += new_code
+
+        self.free_register(leftRegister)
+        self.free_register(rightRegister)
+
+        # print("Ajout dans", self.current_function, ":\n", new_code)
+        return result_register
 
     def visit_Not(self, node):
-        """Générer le code pour l'opération NOT logique"""
+        """Générer le code pour l'opération NOT logique
+        Inverse la valeur booléenne de l'opérande (0->1, non-0->0)"""
+        # Évalue l'opérande
+        fun = self.node_value_to_fun(node.children[0].value)
+        print(fun(node))
+        reg_val = fun(node.children[0])
+        print("reg val : ", reg_val)
+        bool_val = self.convert_to_bool(reg_val)
+
+        result_register = self.allocate_register()
+
+        for i, (fun, code) in enumerate(self.code_res):
+            if fun == self.current_function:
+                # inverse la valeur bool
+                code += f"EOR R{result_register}, R{bool_val}, #1\n"
+                self.code_res[i][1] = code
+                print("Ajout dans", self.current_function, ":\n", code)
+
+        # Libère les registres temporaires
+        self.free_register(bool_val)
+        if not isinstance(reg_val, str):  # Ne libère reg_val que si c'est un registre
+            self.free_register(reg_val)
+        # print("Ajout dans", self.current_function, ":", code)
+        return result_register
+
+
+    def visit_For(self, node):
+        """Générer le code pour les boucles `for i in list :`"""
+        # Récupère l'ID de la variable d'itération et de la liste
+        iter_var = int(node.children[0].value.split(": ")[1])  # i
+        list_fun = self.node_value_to_fun(node.children[1].value)
+        list_reg = list_fun(node.children[1])  # liste à itérer sous forme LIST<ID>
+        print(self.var_types)
+
+         # Déclare la variable d'itération dans la section vars
+        for i, (fun, code) in enumerate(self.code_res):
+            if fun == "vars":
+                code += f"VAR{iter_var} DCD 0\n"
+                self.code_res[i][1] = code
+
+        # Met à jour le type de la variable d'itération dans var_types
+        if "LIST" in list_reg: 
+            self.var_types[iter_var] = ""
+            # Cherche le type du premier élément de la liste
+            for i, (fun, code) in enumerate(self.code_res):
+                if fun == self.current_function:
+                    reg_temp = self.allocate_register()
+                    code += f"ADR R{reg_temp}, {list_reg}\n"
+                    code += f"LDR R{reg_temp}, [R{reg_temp}]\n"  # Charge le premier élément
+                    self.code_res[i][1] = code
+                    self.free_register(reg_temp)
+                    # Met à jour var_types avec "" car les éléments de la liste sont des entiers
+                    self.var_types[iter_var] = ""
+        print(self.var_types)
+
+        # Registres nécessaires
+        reg_counter = self.allocate_register()  # compteur de boucle
+        reg_len = self.allocate_register()      # longueur de la liste
+        reg_temp = self.allocate_register()     # valeur temporaire
+
+        # Label unique pour la boucle
+        loop_id = self.loop_counter
+        self.loop_counter += 1
+
+        for i, (fun, code) in enumerate(self.code_res):
+            if fun == self.current_function:
+                # Initialisation du compteur
+                code += f"MOV R{reg_counter}, #0\n"
+
+                # Charge la longueur de la liste
+                code += f"LDR R{reg_len}, ={list_reg}LEN\n"
+                code += f"LDR R{reg_len}, [R{reg_len}]\n"
+
+                # Début de la boucle
+                code += f"for_loop_{loop_id}\n"
+                # Compare le compteur avec la longueur
+                code += f"CMP R{reg_counter}, R{reg_len}\n"
+                code += f"BEQ for_end_{loop_id}\n"
+
+                # Charge l'élément courant dans la variable d'itération
+                code += f"ADR R{reg_temp}, {list_reg}\n"  # Adresse de la liste
+                code += f"LDR R{reg_temp}, [R{reg_temp}, R{reg_counter}, LSL #2]\n"  # Charge l'élément [compteur]
+                code += f"ADR R0, VAR{iter_var}\n"  # Adresse de i
+                code += f"STR R{reg_temp}, [R0]\n"  # Stocke l'élément dans i
+
+                self.code_res[i][1] = code
+
+                # Exécute le bloc de la boucle
+                bloc = node.children[2]
+                for statement in bloc.children:
+                    self.visit_statement(statement)
+
+                code = self.code_res[i][1]
+                # Incrémente le compteur et reboucle
+                code += f"ADD R{reg_counter}, R{reg_counter}, #1\n"
+                code += f"B for_loop_{loop_id}\n"
+
+                # Fin de la boucle
+                code += f"for_end_{loop_id}\n"
+                self.code_res[i][1] = code
+
+        # Libère les registres
+        self.free_register(reg_counter)
+        self.free_register(reg_len)
+        self.free_register(reg_temp)
         pass
+
 
     # ====== Chloé : GESTION DES FONCTIONS & PARAMÈTRES ======
 
