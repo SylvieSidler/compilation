@@ -44,6 +44,8 @@ class ARMGenerator:
         self.loop_counter = 0
         self.if_counter = 0
         self.else_counter = 0
+        self.compare_loop_counter = 0
+        self.than_counter = 0
 
     def generate(self):
         """Point d'entrée principal pour la génération de code"""
@@ -575,7 +577,6 @@ class ARMGenerator:
         return
     
     #jsp si visit_equal et visit_not_equal marchent quand c'est pas le même type
-    #compter les sous fonctions
     def visit_Equal(self, node):
         """Générer le code pour la comparaison d'égalité"""
         """CMP -> MOVEQ"""
@@ -593,44 +594,50 @@ class ARMGenerator:
             left_length = self.lists_length[left] 
             right_length = self.lists_length[right]
 
+            self.compare_loop_counter += 1
+
             for i, (fun, code) in enumerate(self.code_res):
                 if fun == self.current_function:
 
                     code += f"MOV R{reg_length_left}, #{left_length}\n"
                     code += f"MOV R{reg_length_right}, #{right_length}\n"
-                    code += f"COMP R{reg_length_left}, R{reg_length_right}\n"
-                    code += f"BNE not_equal\n"
+                    code += f"CMP R{reg_length_left}, R{reg_length_right}\n"
+                    code += f"BNE not_equal_{self.compare_loop_counter}\n"
 
                     reg_counter_left = self.allocate_register()
                     reg_counter_right = self.allocate_register()
 
-                    code += f"LDR R{reg_counter_left}, R{left}\n" #pointeur vers gauche
-                    code += f"LDR R{reg_counter_right}, R{right}\n" #pointeur vers droite
+                    code += f"LDR R{reg_counter_left}, ={left}\n" #pointeur vers gauche
+                    code += f"LDR R{reg_counter_right}, ={right}\n" #pointeur vers droite
 
                     index = self.allocate_register()
 
                     code += f"MOV R{index}, #0\n"
                     #code += f"MOV R{reg_result}, #1\n"
 
-                    code += f"compare_loop\n"
+                    code += f"compare_loop_{self.compare_loop_counter}\n"
                     code += f"CMP R{index}, R{reg_length_left}\n"
-                    code += f"BEQ equal\n"
+                    code += f"BEQ equal_{self.compare_loop_counter}\n"
 
                     reg_element_left = self.allocate_register()
                     reg_element_right = self.allocate_register()
 
                     code += f"LDRB R{reg_element_left}, [R{reg_counter_left}, R{index}]\n"
                     code += f"LDRB R{reg_element_right}, [R{reg_counter_right}, R{index}]\n"
-                    code += f"COMP R{reg_element_left}, R{reg_element_right}\n"
-                    code += f"BNE not_equal\n"
+                    code += f"CMP R{reg_element_left}, R{reg_element_right}\n"
+                    code += f"BNE not_equal_{self.compare_loop_counter}\n"
                     code += f"ADD R{index}, R{index}, #1\n"
-                    code += f"B compare_loop\n"
+                    code += f"B compare_loop_{self.compare_loop_counter}\n"
 
-                    code += f"not_equal\n"
+                    code += f"not_equal_{self.compare_loop_counter}\n"
                     code += f"MOV R{reg_result}, #0\n"
+                    code += f"B end_compare_loop_{self.compare_loop_counter}\n"
 
-                    code += "equal\n"
+                    code += f"equal_{self.compare_loop_counter}\n"
                     code += f"MOV R{reg_result}, #1\n"
+                    code += f"B end_compare_loop_{self.compare_loop_counter}\n"
+
+                    code += f"end_compare_loop_{self.compare_loop_counter} "
 
                     self.code_res[i][1] = code
 
@@ -650,8 +657,8 @@ class ARMGenerator:
 
                     self.code_res[i][1] = code
 
-        self.free_register(left)
-        self.free_register(right)
+                    self.free_register(left)
+                    self.free_register(right)
         
         return reg_result
 
@@ -667,6 +674,9 @@ class ARMGenerator:
         reg_result = self.allocate_register()
 
         if (type(left) == str and type(right) == str) or (type(left) == list and type(right) == list):
+
+            self.compare_loop_counter += 1
+
             for i, (fun, code) in enumerate(self.code_res):
                 if fun == self.current_function:
                     reg_length_left = self.allocate_register()
@@ -676,41 +686,47 @@ class ARMGenerator:
 
                     code += f"MOV R{reg_length_left}, #{left_length}\n"
                     code += f"MOV R{reg_length_right}, #{right_length}\n"
-                    code += f"COMP R{reg_length_left}, R{reg_length_right}\n"
-                    code += f"BNE not_equal\n"
+                    code += f"CMP R{reg_length_left}, R{reg_length_right}\n"
+                    code += f"BNE not_equal_{self.compare_loop_counter}\n"
 
                     reg_counter_left = self.allocate_register()
                     reg_counter_right = self.allocate_register()
 
-                    code += f"LDR R{reg_counter_left}, R{left}\n" #pointeur vers gauche
-                    code += f"LDR R{reg_counter_right}, R{right}\n" #pointeur vers droite
+                    code += f"LDR R{reg_counter_left}, ={left}\n" #pointeur vers gauche
+                    code += f"LDR R{reg_counter_right}, ={right}\n" #pointeur vers droite
 
                     index = self.allocate_register()
 
                     code += f"MOV R{index}, #0\n"
                     #code += f"MOV R{reg_result}, #1\n"
 
-                    code += f"compare_loop\n"
+                    code += f"compare_loop_{self.compare_loop_counter}\n"
                     code += f"CMP R{index}, R{reg_length_left}\n"
-                    code += f"BEQ equal\n"
+                    code += f"BEQ equal_{self.compare_loop_counter}\n"
 
                     reg_element_left = self.allocate_register()
                     reg_element_right = self.allocate_register()
 
                     code += f"LDRB R{reg_element_left}, [R{reg_counter_left}, R{index}]\n"
                     code += f"LDRB R{reg_element_right}, [R{reg_counter_right}, R{index}]\n"
-                    code += f"COMP R{reg_element_left}, R{reg_element_right}\n"
-                    code += f"BNQ not_equal\n"
+                    code += f"CMP R{reg_element_left}, R{reg_element_right}\n"
+                    code += f"BNQ not_equal_{self.compare_loop_counter}\n"
                     code += f"ADD R{index}, R{index}, #1\n"
-                    code += f"B compare_loop\n"
+                    code += f"B compare_loop_{self.compare_loop_counter}\n"
 
-                    code += f"not_equal\n"
+                    code += f"not_equal_{self.compare_loop_counter}\n"
                     code += f"MOV R{reg_result}, #1\n"
+                    code += f"B end_compare_loop_{self.compare_loop_counter}\n"
 
-                    code += "equal\n"
+                    code += f"equal_{self.compare_loop_counter}\n"
                     code += f"MOV R{reg_result}, #0\n"
+                    code += f"B end_compare_loop_{self.compare_loop_counter}\n"
+
+                    code += f"end_compare_loop_{self.compare_loop_counter} "
 
                     self.code_res[i][1] = code
+
+                    
 
             self.free_register(reg_length_left)
             self.free_register(reg_length_right)
@@ -729,8 +745,8 @@ class ARMGenerator:
 
                     self.code_res[i][1] = code
 
-        self.free_register(left)
-        self.free_register(right)
+                    self.free_register(left)
+                    self.free_register(right)
             
         return reg_result
 
@@ -745,6 +761,10 @@ class ARMGenerator:
         reg_result = self.allocate_register()
 
         if (type(left) == str and type(right) == str) or (type(left) == list and type(right) == list):
+
+            self.compare_loop_counter += 1
+            self.than_counter += 1
+
             for i, (fun, code) in enumerate(self.code_res):
                 if fun == self.current_function:
                     reg_length_left = self.allocate_register()
@@ -754,43 +774,48 @@ class ARMGenerator:
 
                     code += f"MOV R{reg_length_left}, #{left_length}\n"
                     code += f"MOV R{reg_length_right}, #{right_length}\n"
-                    code += f"COMP R{reg_length_left}, R{reg_length_right}\n"
-                    code += f"BGT greater_than\n"
+                    code += f"CMP R{reg_length_left}, R{reg_length_right}\n"
+                    code += f"BGT greater_than_{self.than_counter}\n"
 
                     reg_counter_left = self.allocate_register()
                     reg_counter_right = self.allocate_register()
 
-                    code += f"LDR R{reg_counter_left}, R{left}\n" #pointeur vers gauche
-                    code += f"LDR R{reg_counter_right}, R{right}\n" #pointeur vers droite
+                    code += f"LDR R{reg_counter_left}, ={left}\n" #pointeur vers gauche
+                    code += f"LDR R{reg_counter_right}, ={right}\n" #pointeur vers droite
 
                     index = self.allocate_register()
 
                     code += f"MOV R{index}, #0\n"
                     #code += f"MOV R{reg_result}, #0\n"
 
-                    code += f"compare_loop\n"
+                    code += f"compare_loop_{self.compare_loop_counter}\n"
                     code += f"CMP R{index}, R{reg_length_left}\n"
-                    code += f"BEQ equal\n"
+                    code += f"BEQ equal_{self.compare_loop_counter}\n"
 
                     reg_element_left = self.allocate_register()
                     reg_element_right = self.allocate_register()
 
                     code += f"LDRB R{reg_element_left}, [R{reg_counter_left}, R{index}]\n"
                     code += f"LDRB R{reg_element_right}, [R{reg_counter_right}, R{index}]\n"
-                    code += f"COMP R{reg_element_left}, R{reg_element_right}\n"
-                    code += f"BGT greater_than\n"
-                    code += f"BLT lesser_than\n"
+                    code += f"CMP R{reg_element_left}, R{reg_element_right}\n"
+                    code += f"BGT greater_than_{self.than_counter}\n"
+                    code += f"BLT lesser_than_{self.than_counter}\n"
                     code += f"ADD R{index}, R{index}, #1\n"
-                    code += f"B compare_loop\n"
+                    code += f"B compare_loop_{self.compare_loop_counter}\n"
 
-                    code += f"greater_than\n"
+                    code += f"greater_than_{self.than_counter}\n"
                     code += f"MOV R{reg_result}, #1\n"
+                    code += f"B end_compare_loop_{self.compare_loop_counter}\n"
 
-                    code += f"lesser_than\n"
+                    code += f"lesser_than_{self.than_counter}\n"
                     code += f"MOV R{reg_result}, #0\n"
+                    code += f"B end_compare_loop_{self.compare_loop_counter}\n"
 
-                    code += "equal\n"
+                    code += f"equal_{self.compare_loop_counter}\n"
                     code += f"MOV R{reg_result}, #0\n"
+                    code += f"B end_compare_loop_{self.compare_loop_counter}\n"
+
+                    code += f"end_compare_loop_{self.compare_loop_counter} "
 
                     self.code_res[i][1] = code
 
@@ -811,8 +836,8 @@ class ARMGenerator:
 
                     self.code_res[i][1] = code
 
-        self.free_register(left)
-        self.free_register(right)
+                    self.free_register(left)
+                    self.free_register(right)
             
         return reg_result
     
@@ -827,6 +852,10 @@ class ARMGenerator:
         reg_result = self.allocate_register()
 
         if (type(left) == str and type(right) == str) or (type(left) == list and type(right) == list):
+
+            self.compare_loop_counter += 1
+            self.than_counter += 1
+            
             for i, (fun, code) in enumerate(self.code_res):
                 if fun == self.current_function:
                     reg_length_left = self.allocate_register()
@@ -837,22 +866,22 @@ class ARMGenerator:
                     code += f"MOV R{reg_length_left}, #{left_length}\n"
                     code += f"MOV R{reg_length_right}, #{right_length}\n"
                     code += f"COMP R{reg_length_left}, R{reg_length_right}\n"
-                    code += f"BGT greater_than\n"
+                    code += f"BGT greater_than_{self.than_counter}\n"
 
                     reg_counter_left = self.allocate_register()
                     reg_counter_right = self.allocate_register()
 
-                    code += f"LDR R{reg_counter_left}, R{left}\n" #pointeur vers gauche
-                    code += f"LDR R{reg_counter_right}, R{right}\n" #pointeur vers droite
+                    code += f"LDR R{reg_counter_left}, ={left}\n" #pointeur vers gauche
+                    code += f"LDR R{reg_counter_right}, ={right}\n" #pointeur vers droite
 
                     index = self.allocate_register()
 
                     code += f"MOV R{index}, #0\n"
                     #code += f"MOV R{reg_result}, #0\n"
 
-                    code += f"compare_loop\n"
+                    code += f"compare_loop_{self.compare_loop_counter}\n"
                     code += f"CMP R{index}, R{reg_length_left}\n"
-                    code += f"BEQ equal\n"
+                    code += f"BEQ equal_{self.compare_loop_counter}\n"
 
                     reg_element_left = self.allocate_register()
                     reg_element_right = self.allocate_register()
@@ -860,19 +889,24 @@ class ARMGenerator:
                     code += f"LDRB R{reg_element_left}, [R{reg_counter_left}, R{index}]\n"
                     code += f"LDRB R{reg_element_right}, [R{reg_counter_right}, R{index}]\n"
                     code += f"COMP R{reg_element_left}, R{reg_element_right}\n"
-                    code += f"BGT greater_than\n"
-                    code += f"BLT lesser_than\n"
+                    code += f"BGT greater_than_{self.than_counter}\n"
+                    code += f"BLT lesser_than_{self.than_counter}\n"
                     code += f"ADD R{index}, R{index}, #1\n"
-                    code += f"B compare_loop\n"
+                    code += f"B compare_loop_{self.compare_loop_counter}\n"
 
-                    code += f"greater_than\n"
+                    code += f"greater_than_{self.than_counter}\n"
                     code += f"MOV R{reg_result}, #1\n"
+                    code += f"B end_compare_loop_{self.compare_loop_counter}\n"
 
-                    code += f"lesser_than\n"
+                    code += f"lesser_than_{self.than_counter}\n"
                     code += f"MOV R{reg_result}, #0\n"
+                    code += f"B end_compare_loop_{self.compare_loop_counter}\n"
 
-                    code += "equal\n"
+                    code += f"equal_{self.compare_loop_counter}\n"
                     code += f"MOV R{reg_result}, #1\n"
+                    code += f"B end_compare_loop_{self.compare_loop_counter}\n"
+
+                    code += f"end_compare_loop_{self.compare_loop_counter} "
 
                     self.code_res[i][1] = code
 
@@ -893,8 +927,8 @@ class ARMGenerator:
 
                     self.code_res[i][1] = code
 
-        self.free_register(left)
-        self.free_register(right)
+                    self.free_register(left)
+                    self.free_register(right)
             
         return reg_result  
 
@@ -909,6 +943,10 @@ class ARMGenerator:
         reg_result = self.allocate_register()
 
         if (type(left) == str and type(right) == str) or (type(left) == list and type(right) == list):
+
+            self.compare_loop_counter += 1
+            self.than_counter += 1
+
             for i, (fun, code) in enumerate(self.code_res):
                 if fun == self.current_function:
                     reg_length_left = self.allocate_register()
@@ -918,43 +956,48 @@ class ARMGenerator:
 
                     code += f"MOV R{reg_length_left}, #{left_length}\n"
                     code += f"MOV R{reg_length_right}, #{right_length}\n"
-                    code += f"COMP R{reg_length_left}, R{reg_length_right}\n"
-                    code += f"BLT lesser_than\n"
+                    code += f"CMP R{reg_length_left}, R{reg_length_right}\n"
+                    code += f"BLT lesser_than_{self.than_counter}\n"
 
                     reg_counter_left = self.allocate_register()
                     reg_counter_right = self.allocate_register()
 
-                    code += f"LDR R{reg_counter_left}, R{left}\n" #pointeur vers gauche
-                    code += f"LDR R{reg_counter_right}, R{right}\n" #pointeur vers droite
+                    code += f"LDR R{reg_counter_left}, ={left}\n" #pointeur vers gauche
+                    code += f"LDR R{reg_counter_right}, ={right}\n" #pointeur vers droite
 
                     index = self.allocate_register()
 
                     code += f"MOV R{index}, #0\n"
                     #code += f"MOV R{reg_result}, #0\n"
 
-                    code += f"compare_loop\n"
+                    code += f"compare_loop_{self.compare_loop_counter}\n"
                     code += f"CMP R{index}, R{reg_length_left}\n"
-                    code += f"BEQ equal\n"
+                    code += f"BEQ equal_{self.compare_loop_counter}\n"
 
                     reg_element_left = self.allocate_register()
                     reg_element_right = self.allocate_register()
 
                     code += f"LDRB R{reg_element_left}, [R{reg_counter_left}, R{index}]\n"
                     code += f"LDRB R{reg_element_right}, [R{reg_counter_right}, R{index}]\n"
-                    code += f"COMP R{reg_element_left}, R{reg_element_right}\n"
-                    code += f"BGT greater_than\n"
-                    code += f"BLT lesser_than\n"
+                    code += f"CMP R{reg_element_left}, R{reg_element_right}\n"
+                    code += f"BGT greater_than_{self.than_counter}\n"
+                    code += f"BLT lesser_than_{self.than_counter}\n"
                     code += f"ADD R{index}, R{index}, #1\n"
-                    code += f"B compare_loop\n"
+                    code += f"B compare_loop_{self.compare_loop_counter}\n"
 
-                    code += f"greater_than\n"
+                    code += f"greater_than_{self.than_counter}\n"
                     code += f"MOV R{reg_result}, #0\n"
+                    code += f"B end_compare_loop_{self.compare_loop_counter}\n"
 
-                    code += f"lesser_than\n"
+                    code += f"lesser_than_{self.than_counter}\n"
                     code += f"MOV R{reg_result}, #1\n"
+                    code += f"B end_compare_loop_{self.compare_loop_counter}\n"
 
-                    code += "equal\n"
+                    code += f"equal_{self.compare_loop_counter}\n"
                     code += f"MOV R{reg_result}, #0\n"
+                    code += f"B end_compare_loop_{self.compare_loop_counter}\n"
+
+                    code += f"end_compare_loop_{self.compare_loop_counter} "
 
                     self.code_res[i][1] = code
 
@@ -975,8 +1018,8 @@ class ARMGenerator:
 
                     self.code_res[i][1] = code
 
-        self.free_register(left)
-        self.free_register(right)
+                    self.free_register(left)
+                    self.free_register(right)
             
         return reg_result
     
@@ -991,6 +1034,10 @@ class ARMGenerator:
         reg_result = self.allocate_register()
 
         if (type(left) == str and type(right) == str) or (type(left) == list and type(right) == list):
+
+            self.compare_loop_counter += 1
+            self.than_counter += 1
+
             for i, (fun, code) in enumerate(self.code_res):
                 if fun == self.current_function:
                     reg_length_left = self.allocate_register()
@@ -1000,43 +1047,48 @@ class ARMGenerator:
 
                     code += f"MOV R{reg_length_left}, #{left_length}\n"
                     code += f"MOV R{reg_length_right}, #{right_length}\n"
-                    code += f"COMP R{reg_length_left}, R{reg_length_right}\n"
-                    code += f"BLT lesser_than\n"
+                    code += f"CMP R{reg_length_left}, R{reg_length_right}\n"
+                    code += f"BLT lesser_than_{self.than_counter}\n"
 
                     reg_counter_left = self.allocate_register()
                     reg_counter_right = self.allocate_register()
 
-                    code += f"LDR R{reg_counter_left}, R{left}\n" #pointeur vers gauche
-                    code += f"LDR R{reg_counter_right}, R{right}\n" #pointeur vers droite
+                    code += f"LDR R{reg_counter_left}, ={left}\n" #pointeur vers gauche
+                    code += f"LDR R{reg_counter_right}, ={right}\n" #pointeur vers droite
 
                     index = self.allocate_register()
 
                     code += f"MOV R{index}, #0\n"
                     #code += f"MOV R{reg_result}, #0\n"
 
-                    code += f"compare_loop\n"
+                    code += f"compare_loop_{self.compare_loop_counter}\n"
                     code += f"CMP R{index}, R{reg_length_left}\n"
-                    code += f"BEQ equal\n"
+                    code += f"BEQ equal_{self.compare_loop_counter}\n"
 
                     reg_element_left = self.allocate_register()
                     reg_element_right = self.allocate_register()
 
                     code += f"LDRB R{reg_element_left}, [R{reg_counter_left}, R{index}]\n"
                     code += f"LDRB R{reg_element_right}, [R{reg_counter_right}, R{index}]\n"
-                    code += f"COMP R{reg_element_left}, R{reg_element_right}\n"
-                    code += f"BGT greater_than\n"
-                    code += f"BLT lesser_than\n"
+                    code += f"CMP R{reg_element_left}, R{reg_element_right}\n"
+                    code += f"BGT greater_than_{self.than_counter}\n"
+                    code += f"BLT lesser_than_{self.than_counter}\n"
                     code += f"ADD R{index}, R{index}, #1\n"
-                    code += f"B compare_loop\n"
+                    code += f"B compare_loop_{self.compare_loop_counter}\n"
 
-                    code += f"greater_than\n"
+                    code += f"greater_than_{self.than_counter}\n"
                     code += f"MOV R{reg_result}, #0\n"
+                    code += f"B end_compare_loop_{self.compare_loop_counter}\n"
 
-                    code += f"lesser_than\n"
+                    code += f"lesser_than_{self.than_counter}\n"
                     code += f"MOV R{reg_result}, #1\n"
+                    code += f"B end_compare_loop_{self.compare_loop_counter}\n"
 
-                    code += "equal\n"
+                    code += f"equal_{self.compare_loop_counter}\n"
                     code += f"MOV R{reg_result}, #1\n"
+                    code += f"B end_compare_loop_{self.compare_loop_counter}\n"
+
+                    code += f"end_compare_loop_{self.compare_loop_counter} "
 
                     self.code_res[i][1] = code
 
@@ -1057,8 +1109,8 @@ class ARMGenerator:
 
                     self.code_res[i][1] = code
 
-        self.free_register(left)
-        self.free_register(right)
+                    self.free_register(left)
+                    self.free_register(right)
             
         return reg_result
         

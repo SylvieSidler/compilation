@@ -561,12 +561,12 @@ VAR0        DCD     0
     def check_type_comp(self, node: Node, current_region):
         children = node.children
         type_g = self.get_node_type(children[0])
-        if type_g != int and not isinstance(type_g, IntType) and type_g != str and not isinstance(type_g, StringType) and type_g != bool and not isinstance(type_g, BoolType) and not hasattr(type_g, "__args__") :
+        if type_g != int and not isinstance(type_g, IntType) and type_g != str and not isinstance(type_g, StringType) and type_g != list and not isinstance(type_g, ListType) and type_g != bool and not isinstance(type_g, BoolType) :
             self.errors.append(f"Error: ligne {node.ligne} Type int ou str ou list ou bool attendu, type {type_g} donné.")
         if len(children) == 1:
             return type_g
         type_d = self.check_type_OP(children[1], current_region)
-        if type_d != int and not isinstance(type_d, IntType) and type_d != str and not isinstance(type_d, StringType) and type_d != bool and not isinstance(type_d, BoolType) and not hasattr(type_d, "__args__") :
+        if type_d != int and not isinstance(type_d, IntType) and type_d != str and not isinstance(type_d, StringType) and type_g != list and not isinstance(type_g, ListType) and type_d != bool and not isinstance(type_d, BoolType) :
             self.errors.append(f"Error: ligne {node.ligne} Type int ou str ou bool ou list attendu, type {type_d} donné.")
         if type_d != type_g and not(isinstance(type_d,IntType) and type_g == int) and not(isinstance(type_g,IntType) and type_d == int) and not(isinstance(type_d, IntType) and isinstance(type_g, IntType)) and not(isinstance(type_d,StringType) and type_g == str) and not(isinstance(type_g,StringType) and type_d == str) and not(isinstance(type_d, StringType) and isinstance(type_g, StringType)) and not(isinstance(type_d,BoolType) and type_g == bool) and not(isinstance(type_g,BoolType) and type_d == bool) and not(isinstance(type_d, BoolType) and isinstance(type_g, BoolType)) :
             self.errors.append(f"Error: ligne {node.ligne} Deux types différents.")
