@@ -1,2 +1,6 @@
-for i in [0,1,2,] :
+b = 2
+for i in [True,False,] :
     a = i
+    b = b + a
+x = not True
+x = not a
