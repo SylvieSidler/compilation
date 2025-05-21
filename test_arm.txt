@@ -1,1 +1,9 @@
-a = 2 * 3
+def fibo(n,):
+    if n <= 1:
+        return n
+    else:
+        return fibo(n-1,)+fibo(n-2,)
+a = 0
+for i in list(range(15,),):
+    a = a + fibo(15,)
+    
