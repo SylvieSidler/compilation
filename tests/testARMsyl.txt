@@ -1,0 +1,4 @@
+x = True and False
+x = False and True
+x = False and False
+x = True and True

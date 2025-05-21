@@ -357,6 +357,13 @@ class ARMGenerator:
         None, False, 0, "", [] -> False\n
         le reste -> True
         """
+        # si c'est déjà un bool
+        if value_reg == "True":
+            return self.visit_Bool_True(None)
+        elif value_reg == "False":
+            return self.visit_Bool_False(None)
+
+        # sinon on convertit 
         if isinstance(value_reg, str):
             # Pour les listes et strings
             result = self.allocate_register()
@@ -396,23 +403,44 @@ class ARMGenerator:
         """Générer le code pour les boucles for"""
         pass
 
-    def visit_And(self, node):
-        """Générer le code pour l'opération AND logique"""
+    def visit_And(self, node) -> int :
+        """Générer le code pour l'opération AND logique -> n° registre du resultat"""
         # Évalue récursivement chaque coté de l'opération
         left_fun = self.node_value_to_fun(node.children[0].value)
         right_fun = self.node_value_to_fun(node.children[1].value)
+        print(left_fun)
         # recupère les registres pour chaque opérande
         left = left_fun(node.children[0])
         left_bool = self.convert_to_bool(left)
-        right = right_fun(node.children[1])
-        right_bool = self.convert_to_bool(right)
+        print(left, left_bool)
         # alloue le registre pour le resultat
         result_register = self.allocate_register()
 
-        print(enumerate(self.code_res))
+        for i, (fun, code) in enumerate(self.code_res):
+            if fun == self.current_function:
+                # Short-circuit evaluation: if left is false, don't evaluate right
+                code += f"CMP R{left_bool}, #0\n"
+                code += f"MOVEQ R{result_register}, #0\n"  # If left is false, result is false
+                code += f"BEQ end_and_{self.loop_counter}\n"
+
+                # Evaluate right only if left is true
+                right = right_fun(node.children[1])
+                right_bool = self.convert_to_bool(right)
+                code += f"MOV R{result_register}, R{right_bool}\n"
+
+                code += f"end_and_{self.loop_counter}\n"
+                self.code_res[i][1] = code
+
+        self.loop_counter += 1
+        self.free_register(left_bool)
         self.free_register(left)
-        self.free_register(right)
+
         return result_register
+
+        # print(enumerate(self.code_res))
+        # self.free_register(left)
+        # self.free_register(right)
+        # return result_register
 
     def visit_Or(self, node):
         """Générer le code pour l'opération OR logique"""
