@@ -456,6 +456,17 @@ VAR0        DCD     0
         nodeIdent = int(node.children[0].value.split(": ")[1]) # id de la variable d'itération 'i'
         nameVar = self.lexique[nodeIdent]
         nodeList = node.children[1]
+
+        # Vérifier si c'est un appel à list(range())
+        if nodeList.value == "Call":
+            # Récupérer le nom de la fonction appelée
+            func_name = nodeList.children[0].value.split(": ")[1]
+            if self.lexique[int(func_name)] == "list":
+                # C'est un appel valide à list(range())
+                # Définir le type de la variable d'itération comme int car range produit des entiers
+                self.tds[current_region].identifiants[str(nodeIdent)].type = int
+                return 0
+
         if ("List" not in nodeList.value): # si `e` n'est pas une liste
             self.errors.append(f"Error line {node.ligne}: Type d'itération invalide dans la boucle 'for' : l'itération doit être faite dans une liste.")
             return 1
@@ -465,8 +476,6 @@ VAR0        DCD     0
                 dicoTypes = {"Integer":"int", "String":"string", "True False":"bool", "List":"list", "None":"None"}
                 element_type = dicoTypes[listType]
                 self.tds[current_region].identifiants[str(nodeIdent)].type = element_type
-                # print(f"type dans la tds : '{self.tds[current_region].identifiants[str(nodeIdent)].type}'")
-                # print(f"type de la var d'itération '{nameVar}' depuis les enfants de 'For': {nodeList.children[0].value}")
 
                 for child in nodeList.children: # pour chaque élément de 'e'
                     if child.value != listType and not ( (child.value == "True" and listType == "False") or (child.value == "False" and listType == "True") ) : 
@@ -568,7 +577,7 @@ VAR0        DCD     0
         type_d = self.check_type_OP(children[1], current_region)
         if type_d != int and not isinstance(type_d, IntType) and type_d != str and not isinstance(type_d, StringType) and type_g != list and not isinstance(type_g, ListType) and type_d != bool and not isinstance(type_d, BoolType) :
             self.errors.append(f"Error: ligne {node.ligne} Type int ou str ou bool ou list attendu, type {type_d} donné.")
-        if type_d != type_g and not(isinstance(type_d,IntType) and type_g == int) and not(isinstance(type_g,IntType) and type_d == int) and not(isinstance(type_d, IntType) and isinstance(type_g, IntType)) and not(isinstance(type_d,StringType) and type_g == str) and not(isinstance(type_g,StringType) and type_d == str) and not(isinstance(type_d, StringType) and isinstance(type_g, StringType)) and not(isinstance(type_d,BoolType) and type_g == bool) and not(isinstance(type_g,BoolType) and type_d == bool) and not(isinstance(type_d, BoolType) and isinstance(type_g, BoolType)) :
+        if type_d != type_g and not(isinstance(type_d,IntType) and type_g == int) and not(isinstance(type_g,IntType) and type_d == int) and not(isinstance(type_d, IntType) and isinstance(type_g, IntType)) and not(isinstance(type_d,StringType) and type_g == str) and not(isinstance(type_g,StringType) and type_d == str) and not(isinstance(type_d, StringType) and isinstance(type_g, StringType)) and not(isinstance(type_d,BoolType) and type_g == bool) and not(isinstance(type_g,BoolType) and type_d == bool) and not(isinstance(type_d, BoolType) and isinstance(type_g, BoolType)) and not(isinstance(type_g, ListType) and isinstance(type_d, ListType)):
             self.errors.append(f"Error: ligne {node.ligne} Deux types différents.")
         return type_g
 
@@ -614,19 +623,42 @@ VAR0        DCD     0
         return 0
    
 
-    def check_type_param(self, node: Node, region) :
+    def check_type_param(self, node: Node, region):
         children = node.children
-        ident = children[0].value.split(": ")[1]
-        params_set = self.tds[0].identifiants[ident].parametres
-        params_call = children[1].children
-        if len(params_set) != len(params_call):
-            self.errors.append(f"Error: ligne {node.ligne} Pas le bon nombre de paramètres")
-        else :
-            for i in range(len(params_set)):
-                type_set = params_set[i][1]
-                type_call = self.get_node_type(params_call[i])
-                if type_set != type_call and not(type_set == int and isinstance(type_call, IntType)) and not(type_call == int and isinstance(type_set, IntType)) and not(isinstance(type_set, IntType) and isinstance(type_call, IntType)) and not(type_set == str and isinstance(type_call, StringType)) and not(type_call == str and isinstance(type_set, StringType)) and not(isinstance(type_set, StringType) and isinstance(type_call, StringType)) and not(type_set == bool and isinstance(type_call, BoolType)) and not(type_call == bool and isinstance(type_set, BoolType)) and not(isinstance(type_set, BoolType) and isinstance(type_call, BoolType)) and not(type_set == list and isinstance(type_call, ListType)) and not(type_call == list and isinstance(type_set, ListType)) and not(isinstance(type_set, ListType) and isinstance(type_call, ListType)) :
-                    self.errors.append(f"Error: ligne {node.ligne} Le paramètre {i} devrait être de type {params_set[i][1]} mais est de type {self.get_node_type(params_call[i])}")
+        func_ident = children[0].value.split(": ")[1]
+        
+        # Vérifier les paramètres uniquement pour les identificateurs de fonction existants
+        if func_ident in self.tds[0].identifiants:
+            params_set = self.tds[0].identifiants[func_ident].parametres
+            params_call = children[1].children
+            
+            if len(params_set) != len(params_call):
+                self.errors.append(f"Error: ligne {node.ligne} Pas le bon nombre de paramètres")
+            else:
+                for i in range(len(params_set)):
+                    type_set = params_set[i][1]  # Type de paramètre attendu
+                    type_call = self.get_node_type(params_call[i])  # Type réel
+                    
+                    if not self.are_types_compatible(type_set, type_call):
+                        self.errors.append(f"Error: ligne {node.ligne} Le paramètre {i} devrait être de type {type_set} mais est de type {type_call}")
+                        
+    def are_types_compatible(self, expected_type, actual_type):
+        """Méthode auxiliaire pour vérifier la compatibilité des types"""
+        return (
+            expected_type == actual_type or
+            (expected_type == int and isinstance(actual_type, IntType)) or
+            (actual_type == int and isinstance(expected_type, IntType)) or
+            (isinstance(expected_type, IntType) and isinstance(actual_type, IntType)) or
+            (expected_type == str and isinstance(actual_type, StringType)) or
+            (actual_type == str and isinstance(expected_type, StringType)) or
+            (isinstance(expected_type, StringType) and isinstance(actual_type, StringType)) or
+            (expected_type == bool and isinstance(actual_type, BoolType)) or
+            (actual_type == bool and isinstance(expected_type, BoolType)) or
+            (isinstance(expected_type, BoolType) and isinstance(actual_type, BoolType)) or
+            (expected_type == list and isinstance(actual_type, ListType)) or
+            (actual_type == list and isinstance(expected_type, ListType)) or
+            (isinstance(expected_type, ListType) and isinstance(actual_type, ListType))
+        )
 
 
     def check_String(self, node: Node, region):
@@ -635,4 +667,3 @@ VAR0        DCD     0
             if self.get_node_type(node.children[1]) == str :
                 if self.tds[region].identifiants[ident].ligne_declaration != node.ligne :
                     self.errors.append(f"Error: ligne {node.ligne} Modification d'un objet immuable")
-    

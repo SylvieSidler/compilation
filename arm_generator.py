@@ -646,7 +646,6 @@ class ARMGenerator:
             self.free_register(reg_counter_left)
             self.free_register(reg_counter_right)
             self.free_register(reg_element_left)
-            self.free_register(reg_element_left)
             self.free_register(reg_element_right)
         
         else :
@@ -733,7 +732,6 @@ class ARMGenerator:
             self.free_register(reg_counter_left)
             self.free_register(reg_counter_right)
             self.free_register(reg_element_left)
-            self.free_register(reg_element_left)
             self.free_register(reg_element_right)
 
         
@@ -741,7 +739,7 @@ class ARMGenerator:
             for i, (fun, code) in enumerate(self.code_res):
                 if fun == self.current_function:
                     code += f"CMP R{left}, R{right}\n"
-                    code += f"MOVNQ R{reg_result}, #1\n"
+                    code += f"MOVNE R{reg_result}, #1\n"
 
                     self.code_res[i][1] = code
 
@@ -823,7 +821,6 @@ class ARMGenerator:
             self.free_register(reg_length_right)
             self.free_register(reg_counter_left)
             self.free_register(reg_counter_right)
-            self.free_register(reg_element_left)
             self.free_register(reg_element_left)
             self.free_register(reg_element_right)
 
@@ -915,7 +912,6 @@ class ARMGenerator:
             self.free_register(reg_counter_left)
             self.free_register(reg_counter_right)
             self.free_register(reg_element_left)
-            self.free_register(reg_element_left)
             self.free_register(reg_element_right)
 
         
@@ -1006,7 +1002,6 @@ class ARMGenerator:
             self.free_register(reg_counter_left)
             self.free_register(reg_counter_right)
             self.free_register(reg_element_left)
-            self.free_register(reg_element_left)
             self.free_register(reg_element_right)
 
         
@@ -1096,7 +1091,6 @@ class ARMGenerator:
             self.free_register(reg_length_right)
             self.free_register(reg_counter_left)
             self.free_register(reg_counter_right)
-            self.free_register(reg_element_left)
             self.free_register(reg_element_left)
             self.free_register(reg_element_right)
 
@@ -1645,7 +1639,30 @@ class ARMGenerator:
         
         # On renvoie le registre contenant la longueur
         return reg_len
-        
+    
+    def visit_list_element(self, node):
+        """Code pour accéder à un élément d'une liste"""
+        var_id = int(node.children[0].value.split(": ")[1])
+        index_list = []
+        for child in node.children[1:]:
+            index_list.append(int(child.children[0].value.split(": ")[1]))
+        if "LIST" in self.var_types[var_id]:
+            list_name = self.var_types[var_id]
+            for i, (fun, code) in enumerate(self.code_res):
+                if fun == self.current_function:
+                    reg_temp = self.allocate_register()
+                    code += f"ADR R{reg_temp}, {list_name}\n"
+                    for index in index_list:
+                        if index == 0:
+                            code += f"LDR R{reg_temp}, [R{reg_temp}]\n"
+                        else:
+                            code += f"LDR R{reg_temp}, [R{reg_temp}, #{index*4}]\n" # Charger l'élément de la liste
+                self.code_res[i][1] = code
+                
+            # On renvoie le registre contenant l'élément de la liste
+            return reg_temp
+        else:
+            raise ValueError(f"Variable {var_id} is not a list")        
     
     def visit_list_range(self, node):
         """Code pour el famoso list(range), putain pourquoi c'est pas range(list)"""
@@ -1873,6 +1890,7 @@ class ARMGenerator:
             if fun == "vars":
                 code += f"LIST{num_list} DCD {dcd_val[:-2]}\n"
                 code += f"LIST{num_list}LEN DCD {dcd_len_val[:-2]}\n"
+                code += f"LIST{num_list}INIT DCD LIST{num_list}, LIST{num_list}LEN\n"
                 self.lists_length[f"LIST{num_list}"] = len(node.children)
                 self.code_res[i][1] = code
         
@@ -2056,6 +2074,7 @@ class ARMGenerator:
             "True": self.visit_Bool_True,
             "False": self.visit_Bool_False,
             "NEG": self.visit_Neg,
+            "list_element": self.visit_list_element,
         }
         # Cas à part pour "Not Equal" car il y a un conflit avec "Equal"
         if "Not Equal" in v:

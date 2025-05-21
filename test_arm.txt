@@ -1,1 +1,15 @@
-a = 2 * 3
+def fibo(n,):
+    if n <= 1:
+        return n
+    else:
+        return fibo(n-1,)+fibo(n-2,)
+a = 0
+for i in list(range(5,),):
+    a = a + fibo(5,)
+b = 2 * 3       
+d = 9 % 4       
+l = 2 != 3
+a = [1,2,] 
+b = [2,3,]
+a <= b        
+s = "abc" + "def"           
