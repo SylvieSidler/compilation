@@ -631,9 +631,13 @@ class ARMGenerator:
 
                     code += f"not_equal_{self.compare_loop_counter}\n"
                     code += f"MOV R{reg_result}, #0\n"
+                    code += f"B end_compare_loop_{self.compare_loop_counter}\n"
 
                     code += f"equal_{self.compare_loop_counter}\n"
                     code += f"MOV R{reg_result}, #1\n"
+                    code += f"B end_compare_loop_{self.compare_loop_counter}\n"
+
+                    code += f"end_compare_loop_{self.compare_loop_counter} "
 
                     self.code_res[i][1] = code
 
@@ -712,11 +716,17 @@ class ARMGenerator:
 
                     code += f"not_equal_{self.compare_loop_counter}\n"
                     code += f"MOV R{reg_result}, #1\n"
+                    code += f"B end_compare_loop_{self.compare_loop_counter}\n"
 
                     code += f"equal_{self.compare_loop_counter}\n"
                     code += f"MOV R{reg_result}, #0\n"
+                    code += f"B end_compare_loop_{self.compare_loop_counter}\n"
+
+                    code += f"end_compare_loop_{self.compare_loop_counter} "
 
                     self.code_res[i][1] = code
+
+                    
 
             self.free_register(reg_length_left)
             self.free_register(reg_length_right)
@@ -795,12 +805,17 @@ class ARMGenerator:
 
                     code += f"greater_than_{self.than_counter}\n"
                     code += f"MOV R{reg_result}, #1\n"
+                    code += f"B end_compare_loop_{self.compare_loop_counter}\n"
 
                     code += f"lesser_than_{self.than_counter}\n"
                     code += f"MOV R{reg_result}, #0\n"
+                    code += f"B end_compare_loop_{self.compare_loop_counter}\n"
 
                     code += f"equal_{self.compare_loop_counter}\n"
                     code += f"MOV R{reg_result}, #0\n"
+                    code += f"B end_compare_loop_{self.compare_loop_counter}\n"
+
+                    code += f"end_compare_loop_{self.compare_loop_counter} "
 
                     self.code_res[i][1] = code
 
@@ -881,12 +896,17 @@ class ARMGenerator:
 
                     code += f"greater_than_{self.than_counter}\n"
                     code += f"MOV R{reg_result}, #1\n"
+                    code += f"B end_compare_loop_{self.compare_loop_counter}\n"
 
                     code += f"lesser_than_{self.than_counter}\n"
                     code += f"MOV R{reg_result}, #0\n"
+                    code += f"B end_compare_loop_{self.compare_loop_counter}\n"
 
                     code += f"equal_{self.compare_loop_counter}\n"
                     code += f"MOV R{reg_result}, #1\n"
+                    code += f"B end_compare_loop_{self.compare_loop_counter}\n"
+
+                    code += f"end_compare_loop_{self.compare_loop_counter} "
 
                     self.code_res[i][1] = code
 
@@ -967,12 +987,17 @@ class ARMGenerator:
 
                     code += f"greater_than_{self.than_counter}\n"
                     code += f"MOV R{reg_result}, #0\n"
+                    code += f"B end_compare_loop_{self.compare_loop_counter}\n"
 
                     code += f"lesser_than_{self.than_counter}\n"
                     code += f"MOV R{reg_result}, #1\n"
+                    code += f"B end_compare_loop_{self.compare_loop_counter}\n"
 
                     code += f"equal_{self.compare_loop_counter}\n"
                     code += f"MOV R{reg_result}, #0\n"
+                    code += f"B end_compare_loop_{self.compare_loop_counter}\n"
+
+                    code += f"end_compare_loop_{self.compare_loop_counter} "
 
                     self.code_res[i][1] = code
 
@@ -1053,12 +1078,17 @@ class ARMGenerator:
 
                     code += f"greater_than_{self.than_counter}\n"
                     code += f"MOV R{reg_result}, #0\n"
+                    code += f"B end_compare_loop_{self.compare_loop_counter}\n"
 
                     code += f"lesser_than_{self.than_counter}\n"
                     code += f"MOV R{reg_result}, #1\n"
+                    code += f"B end_compare_loop_{self.compare_loop_counter}\n"
 
                     code += f"equal_{self.compare_loop_counter}\n"
                     code += f"MOV R{reg_result}, #1\n"
+                    code += f"B end_compare_loop_{self.compare_loop_counter}\n"
+
+                    code += f"end_compare_loop_{self.compare_loop_counter} "
 
                     self.code_res[i][1] = code
 
