@@ -474,8 +474,8 @@ VAR0        DCD     0
             if  "List - 0" not in nodeList.value : # si la liste n'a pas une taille 0
                 listType = nodeList.children[0].value # type de l'identifiant 'i',  correspond à la valeur du dico
                 dicoTypes = {"Integer":"int", "String":"string", "True False":"bool", "List":"list", "None":"None"}
-                if any(listType in s for s in dicoTypes.keys()) : 
-                    element_type = [key for key in dicoTypes.keys() if listType in key][0]  # retourne "supertest"
+                if "True" in listType or "False" in listType:
+                    element_type = dicoTypes["True False"]
                 else : 
                     element_type = dicoTypes[listType]
                 self.tds[current_region].identifiants[str(nodeIdent)].type = element_type

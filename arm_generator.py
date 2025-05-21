@@ -1281,8 +1281,6 @@ class ARMGenerator:
                     # Si c'est déjà une valeur dans un registre, on la copie
                     code += f"MOV R{result_register}, R{reg_val}\n"
 
-                # Convertit en booléen si nécessaire
-                bool_val = self.convert_to_bool(result_register)
                 # Inverse la valeur booléenne
                 code += f"EOR R{result_register}, R{bool_val}, #1\n"
                 self.code_res[i][1] = code
@@ -1302,8 +1300,7 @@ class ARMGenerator:
         list_fun = self.node_value_to_fun(node.children[1].value)
         list_reg = list_fun(node.children[1])  # liste à itérer sous forme LIST<ID>
         type_i = node.children[1].children[0].value
-        print(list_reg)
-        print(type_i)
+        # print(list_reg, "", type_i)
 
         # Déclare la variable d'itération dans la section vars
         for i, (fun, code) in enumerate(self.code_res):
@@ -1332,7 +1329,7 @@ class ARMGenerator:
 
                     self.code_res[i][1] = code
                     self.free_register(reg_temp)
-        print(self.var_types)
+        # print(self.var_types)
                     
         # Registres nécessaires
         reg_counter = self.allocate_register()  # compteur de boucle
@@ -1370,7 +1367,7 @@ class ARMGenerator:
 
                 # Exécute le bloc de la boucle
                 bloc = node.children[2]
-                print(bloc)
+                # print(bloc)
                 for statement in bloc.children:
                     self.visit_statement(statement)
 
