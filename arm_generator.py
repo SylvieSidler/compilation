@@ -1270,19 +1270,28 @@ class ARMGenerator:
         Inverse la valeur booléenne de l'opérande (0->1, non-0->0)"""
         # Évalue l'opérande
         fun = self.node_value_to_fun(node.children[0].value)
-        print(fun(node))
+        print(node.children[0].value)
         reg_val = fun(node.children[0])
         print("reg val : ", reg_val)
-        bool_val = self.convert_to_bool(reg_val)
+        bool_val = self.convert_to_bool(node.children[0].value)
 
         result_register = self.allocate_register()
 
         for i, (fun, code) in enumerate(self.code_res):
             if fun == self.current_function:
-                # inverse la valeur bool
+                if isinstance(reg_val, str):  # Si c'est une adresse (VAR, LIST, etc.)
+                    # Il faut charger la valeur depuis l'adresse
+                    code += f"LDR R{result_register}, ={reg_val}\n"  # Charge l'adresse
+                    code += f"LDR R{result_register}, [R{result_register}]\n"  # Charge la valeur
+                else:
+                    # Si c'est déjà une valeur dans un registre, on la copie
+                    code += f"MOV R{result_register}, R{reg_val}\n"
+
+                # Convertit en booléen si nécessaire
+                bool_val = self.convert_to_bool(result_register)
+                # Inverse la valeur booléenne
                 code += f"EOR R{result_register}, R{bool_val}, #1\n"
                 self.code_res[i][1] = code
-                print("Ajout dans", self.current_function, ":\n", code)
 
         # Libère les registres temporaires
         self.free_register(bool_val)
