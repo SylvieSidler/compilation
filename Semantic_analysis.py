@@ -456,6 +456,17 @@ VAR0        DCD     0
         nodeIdent = int(node.children[0].value.split(": ")[1]) # id de la variable d'itération 'i'
         nameVar = self.lexique[nodeIdent]
         nodeList = node.children[1]
+
+        # Vérifier si c'est un appel à list(range())
+        if nodeList.value == "Call":
+            # Récupérer le nom de la fonction appelée
+            func_name = nodeList.children[0].value.split(": ")[1]
+            if self.lexique[int(func_name)] == "list":
+                # C'est un appel valide à list(range())
+                # Définir le type de la variable d'itération comme int car range produit des entiers
+                self.tds[current_region].identifiants[str(nodeIdent)].type = int
+                return 0
+
         if ("List" not in nodeList.value): # si `e` n'est pas une liste
             self.errors.append(f"Error line {node.ligne}: Type d'itération invalide dans la boucle 'for' : l'itération doit être faite dans une liste.")
             return 1
@@ -465,8 +476,6 @@ VAR0        DCD     0
                 dicoTypes = {"Integer":"int", "String":"string", "True False":"bool", "List":"list", "None":"None"}
                 element_type = dicoTypes[listType]
                 self.tds[current_region].identifiants[str(nodeIdent)].type = element_type
-                # print(f"type dans la tds : '{self.tds[current_region].identifiants[str(nodeIdent)].type}'")
-                # print(f"type de la var d'itération '{nameVar}' depuis les enfants de 'For': {nodeList.children[0].value}")
 
                 for child in nodeList.children: # pour chaque élément de 'e'
                     if child.value != listType and not ( (child.value == "True" and listType == "False") or (child.value == "False" and listType == "True") ) : 
