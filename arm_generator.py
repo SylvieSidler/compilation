@@ -1298,9 +1298,9 @@ class ARMGenerator:
         iter_var = int(node.children[0].value.split(": ")[1])  # i
         list_fun = self.node_value_to_fun(node.children[1].value)
         list_reg = list_fun(node.children[1])  # liste à itérer sous forme LIST<ID>
-        print(self.var_types)
+        # self.visit_List(node.children[1])
 
-         # Déclare la variable d'itération dans la section vars
+        # Déclare la variable d'itération dans la section vars
         for i, (fun, code) in enumerate(self.code_res):
             if fun == "vars":
                 code += f"VAR{iter_var} DCD 0\n"
@@ -1319,7 +1319,6 @@ class ARMGenerator:
                     self.free_register(reg_temp)
                     # Met à jour var_types avec "" car les éléments de la liste sont des entiers
                     self.var_types[iter_var] = ""
-        print(self.var_types)
 
         # Registres nécessaires
         reg_counter = self.allocate_register()  # compteur de boucle
@@ -1343,13 +1342,15 @@ class ARMGenerator:
                 code += f"for_loop_{loop_id}\n"
                 # Compare le compteur avec la longueur
                 code += f"CMP R{reg_counter}, R{reg_len}\n"
-                code += f"BEQ for_end_{loop_id}\n"
+                code += f"BGE for_end_{loop_id}\n"
 
                 # Charge l'élément courant dans la variable d'itération
                 code += f"ADR R{reg_temp}, {list_reg}\n"  # Adresse de la liste
                 code += f"LDR R{reg_temp}, [R{reg_temp}, R{reg_counter}, LSL #2]\n"  # Charge l'élément [compteur]
-                code += f"ADR R0, VAR{iter_var}\n"  # Adresse de i
-                code += f"STR R{reg_temp}, [R0]\n"  # Stocke l'élément dans i
+                reg_var_addr = self.allocate_register()  # Alloue un nouveau registre pour l'adresse de la variable
+                code += f"ADR R{reg_var_addr}, VAR{iter_var}\n"  # Adresse de i
+                code += f"STR R{reg_temp}, [R{reg_var_addr}]\n"  # Stocke l'élément dans i
+                self.free_register(reg_var_addr)
 
                 self.code_res[i][1] = code
 
