@@ -37,7 +37,7 @@ ch dyn
 val retour
 paramètre
 
-test final :
+test final : OK
 
 def test(a,):
     return a
@@ -57,20 +57,49 @@ def test7(j,):
         return 1
     else:
         return 0
+z=test(1,) #z=1 VAR14
+d=test2(2,) #d=3 VAR15
+e=test3() #e=1 VAR16
+test4() #x=2 VAR5
+test5(1+2,) #y=7 VAR8
+g=test6(1,2,3,) #g=10 VAR17
+h=test7(-1,) #h=0 VAR18
+i=test7(2,) #i=1 VAR19
+
+
+### à tester aussi : OK
 def test8(k,):
     if k==0:
         return k
     else :
         test8(k-1,)
+w=test8(3,) #w=0 VAR2
+
+
+### à tester aussi : OK
+def test11(a,):
+    if a==0:
+        return 1
+    else :
+        b=test11(0,)
+        return a
+c=test11(2,) #b=1 VAR2, c=2 VAR3
+
+
+### à tester aussi : OK
+def test10():
+    if 1>0:
+        1+2
+    else:
+        return 1
+a=test10() #a=rien VAR1
+b=2 #b=2 VAR2
+
+
+### à tester aussi :
 def test9(s,):
-    return test9(s-1,)
-z=test(1,) #z=1 VAR12
-d=test2(2,) #d=3 VAR13
-e=test3() #e=1 VAR14
-test4() #x=2 VAR5
-test5(1+2,) #y=7 VAR8, f=3 VAR7
-g=test6(1,2,3,) #g=10 VAR15
-h=test7(-1,) #h=0
-i=test7(2,) #i=1
-w=test8(3,) #w=0
+    return test9(s-1,) # boucle infinie
 r=test9(5,)
+
+### à tester aussi :
+des paramètres de tous les types et avec des expressions (notamment list et string car va sûrement poser problème pour empiler)

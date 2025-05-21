@@ -1033,7 +1033,8 @@ class ARMGenerator:
         # save_current_function=self.current_function
         # self.current_function=self.lexique[int(node.children[0].value.split(": ")[1])]
         # print(self.current_function)
-        func_name=self.lexique[int(node.children[0].value.split(": ")[1])]
+        func_id=node.children[0].value.split(": ")[1]
+        func_name=self.lexique[int(func_id)]
         save_current_function=self.current_function
         self.current_function=func_name
         res=""
@@ -1062,7 +1063,9 @@ class ARMGenerator:
                 self.visit_statement(child)
         else:
             print(f"erreur : le noeud attendu était bloc mais est : {node.children[-1].value}")
-        res="" #le rajoute à la fin du code de la fonction mais si y a des return sera inutile
+        # type_retour=self.symbol_table[0].identifiants[func_id].type
+        # if type_retour==None:
+        res="" #le rajoute à la fin du code de la fonction mais inutile si tous les return mis (règle pb si par ex un else avec un return et un if sans)
         res+="MOV R13,R12 ; sort de la fonction (inutile s'il y avait un return)\n"
         res+="LDMFD R13!, {R0-R11,R12,PC} ; sort de la fonction (inutile s'il y avait un return)\n"
         for i, (fun, code) in enumerate(self.code_res):
@@ -1119,7 +1122,7 @@ class ARMGenerator:
             res=""
 
             #aller chercher dans la tds le nombre de paramètres et récupérer les noms des paramètres
-            parameters=self.symbol_table[node.region].identifiants[str(fun_id)].parametres
+            parameters=self.symbol_table[0].identifiants[str(fun_id)].parametres
             nb_parameters=len(parameters)
             print("len parameters",nb_parameters)
             param=[] #liste des id des param
@@ -1127,14 +1130,14 @@ class ARMGenerator:
                 param.append(p[0])
             print("parametres id ",param)
             #aller chercher dans la tds s'il y a un return ou pas
-            type_retour=self.symbol_table[node.region].identifiants[str(fun_id)].type
+            type_retour=self.symbol_table[0].identifiants[str(fun_id)].type
             print("type retour",type_retour)
             
             for i, (fun, code) in enumerate(self.code_res):
                 if fun==self.current_function:
                     self.code_res[i][1]+=res
             self.stack_Parameters(node.children[1],nb_parameters,param) #lui donner le noeud paramètre
-            # ajoute les lignes pour stocker les paramètres, doit renvoyer le nb de param ?
+            # ajoute les lignes pour stocker les paramètres
             res=""
             if type_retour!=None:
                 res=self.stack_Result(res)
@@ -1142,10 +1145,10 @@ class ARMGenerator:
             result_registers=None
             if type_retour!=None:
                 res,result_registers=self.unstack_Result(res) #renvoie les registres ds lesquels sont stockés les résultats et les dépile
-            # res=self.unstack_Parameters(node.children[1],res) #inutile vu qu'on empile pas vraiment ?
             for i, (fun, code) in enumerate(self.code_res):
                 if fun==self.current_function:
                     self.code_res[i][1]+=res
+            self.unstack_Parameters(nb_parameters,param) #inutile vu qu'on empile pas vraiment ?
             return result_registers # renvoie le registre s'il y a un résultat, None sinon
 
 
@@ -1202,16 +1205,34 @@ class ARMGenerator:
             for i, (fun, code) in enumerate(self.code_res):
                 if fun==self.current_function:
                     self.code_res[i][1]+=f"ADR R{reg_temp}, VAR{id_param} ; (paramètre)\n"
+                    # empile les param dans leur état avant dans la pile pour pouvoir y revenir à la fin récursif
+                    self.code_res[i][1]+=f"SUB R13, R13, #4\n" #place param
+                    reg_ancienne_val=self.allocate_register()
+                    self.code_res[i][1]+=f"LDR R{reg_ancienne_val}, [R{reg_temp}]\n"
+                    self.code_res[i][1]+=f"STR R{reg_ancienne_val}, [R13]\n"
+
+                    #met à jour avec les nouvelles valeurs
                     self.code_res[i][1]+=f"STR R{reg_val}, [R{reg_temp}] ; (paramètre)\n"
-    
+            
             self.free_register(reg_val)
             self.free_register(reg_temp)
         return
 
-    def unstack_Parameters(self,node,res):
+    def unstack_Parameters(self,nb_parameters,parameters):
         """Dépiler les paramètres de fonction"""
-        # comme on a pas empiler mais juste associer aux VAR correspondants inutile ?
-        return res
+        for i in range(nb_parameters-1,-1,-1):
+            id_param=parameters[i]
+            reg_temp=self.allocate_register()
+            reg_val=self.allocate_register()
+            for i, (fun, code) in enumerate(self.code_res):
+                if fun==self.current_function:
+                    self.code_res[i][1]+=f"ADR R{reg_temp}, VAR{id_param} ; (paramètre)\n"
+                    self.code_res[i][1]+=f"LDR R{reg_val}, [R13] ; (paramètre)\n"
+                    self.code_res[i][1]+=f"ADD R13, R13, #4 ; (paramètre)\n"
+                    self.code_res[i][1]+=f"STR R{reg_val}, [R{reg_temp}] ; (paramètre)\n"
+            self.free_register(reg_temp)
+            self.free_register(reg_val)
+        return
 
     def stack_Result(self,res):
         """Laisse la place pour les valeurs de retour"""
