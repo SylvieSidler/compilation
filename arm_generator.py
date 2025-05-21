@@ -663,7 +663,7 @@ class ARMGenerator:
 
     def visit_Not_Equal(self, node):
         """Générer le code pour la comparaison d'inégalité"""
-        """NQ"""
+        """NE"""
         left_fun = self.node_value_to_fun(node.children[0].value)
         right_fun = self.node_value_to_fun(node.children[1].value)
 
