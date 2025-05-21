@@ -6,19 +6,19 @@ def fibo(n,):
 a = 0
 for i in list(range(15,),):
     a = a + fibo(15,)
-b = 2 * 3       # Mult
-c = 10 // 2      # Div
-d = 9 % 4       # Modulo
-e = True and False  # And
-f = not True        # Not
-g = False or True   # Or
-h = 3 > 2           # GT
-i = 3 >= 2          # GTE
-j = 1 < 2           # LT
-k = 1 <= 2          # LTE
-l = 2 != 3          # Not Equal
-s = "abc" + "def"   # String concat
-x = [1, 2, 3,]       # List
-y = [[1,2,],[3,4,],]   # Nested List
-y[0][1] = 99        # Nested list set
-m = x[1]            # List indexing
+b = 2 * 3       
+c = 10 // 2      
+d = 9 % 4       
+e = True and False  
+f = not True        
+g = False or True   
+h = 3 > 2           
+i = 3 >= 2          
+j = 1 < 2           
+k = 1 <= 2          
+l = 2 != 3          
+s = "abc" + "def"   
+x = [1, 2, 3,]       
+y = [[1,2,],[3,4,],]   
+y[0][1] = 99        
+m = x[1]            
