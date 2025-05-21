@@ -1863,6 +1863,7 @@ class ARMGenerator:
             if fun == "vars":
                 code += f"LIST{num_list} DCD {dcd_val[:-2]}\n"
                 code += f"LIST{num_list}LEN DCD {dcd_len_val[:-2]}\n"
+                code += f"LIST{num_list}INIT DCD LIST{num_list}, LIST{num_list}LEN\n"
                 self.lists_length[f"LIST{num_list}"] = len(node.children)
                 self.code_res[i][1] = code
         
