@@ -292,22 +292,29 @@ class ARMGenerator:
 
     def visit_Sub(self, node):
         """Générer le code pour la soustraction"""
+        # On appelle visit récursivement pour évaluer les opérandes
         left_fun = self.node_value_to_fun(node.children[0].value)
         right_fun = self.node_value_to_fun(node.children[1].value)
-
+        
+        # On récupère les registres contenant les valeurs des opérandes
         left = left_fun(node.children[0])
         right = right_fun(node.children[1])
-
+        
+        # On s'alloue un registre libre pour le résultat
         reg_result = self.allocate_register()
-
+        
+        # On génère le code de soustraction
         for i, (fun, code) in enumerate(self.code_res):
             if fun == self.current_function:
+                # ARM gère automatiquement les nombres négatifs grâce au complément à deux
                 code += f"SUB R{reg_result}, R{left}, R{right}\n"
                 self.code_res[i][1] = code
-
+        
+        # On libère les registres des opérandes qui ne sont plus nécessaires
         self.free_register(left)
         self.free_register(right)
-
+        
+        # On renvoie le registre contenant le résultat
         return reg_result
 
     def visit_Mult(self, node):
