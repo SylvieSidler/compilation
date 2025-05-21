@@ -646,7 +646,6 @@ class ARMGenerator:
             self.free_register(reg_counter_left)
             self.free_register(reg_counter_right)
             self.free_register(reg_element_left)
-            self.free_register(reg_element_left)
             self.free_register(reg_element_right)
         
         else :
@@ -732,7 +731,6 @@ class ARMGenerator:
             self.free_register(reg_length_right)
             self.free_register(reg_counter_left)
             self.free_register(reg_counter_right)
-            self.free_register(reg_element_left)
             self.free_register(reg_element_left)
             self.free_register(reg_element_right)
 
@@ -824,7 +822,6 @@ class ARMGenerator:
             self.free_register(reg_counter_left)
             self.free_register(reg_counter_right)
             self.free_register(reg_element_left)
-            self.free_register(reg_element_left)
             self.free_register(reg_element_right)
 
         
@@ -914,7 +911,6 @@ class ARMGenerator:
             self.free_register(reg_length_right)
             self.free_register(reg_counter_left)
             self.free_register(reg_counter_right)
-            self.free_register(reg_element_left)
             self.free_register(reg_element_left)
             self.free_register(reg_element_right)
 
@@ -1006,7 +1002,6 @@ class ARMGenerator:
             self.free_register(reg_counter_left)
             self.free_register(reg_counter_right)
             self.free_register(reg_element_left)
-            self.free_register(reg_element_left)
             self.free_register(reg_element_right)
 
         
@@ -1096,7 +1091,6 @@ class ARMGenerator:
             self.free_register(reg_length_right)
             self.free_register(reg_counter_left)
             self.free_register(reg_counter_right)
-            self.free_register(reg_element_left)
             self.free_register(reg_element_left)
             self.free_register(reg_element_right)
 
