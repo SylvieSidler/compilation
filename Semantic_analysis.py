@@ -407,11 +407,14 @@ VAR0        DCD     0
         elif node.value.split(' - ')[0] in {"List"} :
             return list
         elif node.value in {"list_element"} :
-            list_name = node.children[0].value.split(": ")[1]
-            for region in sorted(self.tds.keys(), reverse=True):  
-                if list_name in self.tds[region].identifiants:
-                    type_list_element = self.tds[region].identifiants[list_name].type
-                    return type_list_element
+            if node.children[0].value.startswith("Ident:"):
+                list_name = node.children[0].value.split(": ")[1]
+                for region in sorted(self.tds.keys(), reverse=True):  
+                    if list_name in self.tds[region].identifiants:
+                        type_list_element = self.tds[region].identifiants[list_name].type
+                        return type_list_element
+            else:
+                return self.get_node_type(node.children[0].children[0])
         elif node.value in {"Call"} :
             ident = node.children[0].value.split(": ")[1]
             for region in sorted(self.tds.keys(), reverse=True):  
