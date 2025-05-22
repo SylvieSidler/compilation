@@ -216,6 +216,10 @@ class ARMGenerator:
             return f"LIST {reg_return}"
         
         elif type(left) == str: # BLOC POUR LES STRINGS
+            # On récupère les registres 
+            left = int(left.split(" ")[1])
+            right = int(right.split(" ")[1])
+            
             # On s'alloue des registres libres
             reg_string_src = self.allocate_register()
             reg_string_dest = self.allocate_register()
@@ -236,6 +240,7 @@ class ARMGenerator:
                 if fun == "vars":
                     code += f"STRING{num_result} DCD " + "0, "*99 +  "0\n" # ça devrait suffir pour la taille de la string mais c relou de pas avoir de taille dynamique
                     code += f"STRING{num_result}LEN DCD 0\n" # Initialiser la longueur de la string résultat
+                    code += f"STRING{num_result}INIT DCD STRING{num_result}, STRING{num_result}LEN\n"
                     self.code_res[i][1] = code
                 
                 if fun == self.current_function:
@@ -243,54 +248,58 @@ class ARMGenerator:
                     # Alors qu'au final j'ai sauvegardé la longueur de la string dans une variable
                     # Donc on pourrait le refaire en prenant en compte la longueur
                     # Mais bon, ça marche comme ça aussi donc flemme
-                    code += f"ADR R{reg_string_src}, {left}\n" # Charger l'adresse de la string source (gauche pour commencer)
-                    code += f"ADR R{reg_string_dest}, STRING{num_result}\n" # Charger l'adresse de la nouvelle string
+                    code += f"LDR R{reg_string_src}, [R{left}]\n" # Charger l'adresse de la string source (gauche pour commencer)
+                    code += f"LDR R{reg_string_dest}, =STRING{num_result}\n" # Charger l'adresse de la nouvelle string
                     code += f"MOV R{reg_offset_src}, #0\n" # Initialiser l'offset source à 0
                     code += f"MOV R{reg_offset_dest}, #0\n" # Initialiser l'offset destination à 0
                     
-                    code += f"COPY_{left}_TO_{num_result}_{first_loop}\n" # Début de la boucle pour copier la string source
+                    code += f"COPY_TO_{num_result}_{first_loop}\n" # Début de la boucle pour copier la string source
                     code += f"LDRB R{reg_temp}, [R{reg_string_src}, R{reg_offset_src}]\n" # Charger le caractère de la string source dans un registre temporaire
                     code += f"CMP R{reg_temp}, #0\n" # Comparer le caractère à 0 (null-terminator)
-                    code += f"BEQ COPY_{right}_TO_{num_result}_{second_loop}\n" # Si le caractère == 0, sortir de la boucle
+                    code += f"BEQ COPY_TO_{num_result}_{second_loop}\n" # Si le caractère == 0, sortir de la boucle
                     code += f"STRB R{reg_temp}, [R{reg_string_dest}, R{reg_offset_dest}]\n" # Stocker le caractère dans la string destination
                     code += f"ADD R{reg_offset_src}, R{reg_offset_src}, #1\n" # Incrémenter l'offset source
                     code += f"ADD R{reg_offset_dest}, R{reg_offset_dest}, #1\n" # Incrémenter l'offset destination
-                    code += f"B COPY_{left}_TO_{num_result}_{first_loop}\n" # Retourner au début de la boucle
+                    code += f"B COPY_TO_{num_result}_{first_loop}\n" # Retourner au début de la boucle
                     
-                    code += f"COPY_{right}_TO_{num_result}_{second_loop}\n" # Début de l'initialisation de la boucle pour copier la string droite
+                    code += f"COPY_TO_{num_result}_{second_loop}\n" # Début de l'initialisation de la boucle pour copier la string droite
                     code += f"MOV R{reg_offset_src}, #0\n" # Réinitialiser l'offset source
-                    code += f"ADR R{reg_string_src}, {right}\n" # Charger l'adresse de la string source (droite pour continuer)
+                    code += f"LDR R{reg_string_src}, [R{right}]\n" # Charger l'adresse de la string source (droite pour continuer)
                     
-                    code += f"COPY_{right}_TO_{num_result}_{second_loop}_LOOP\n" # Début de la boucle pour copier la string droite
+                    code += f"COPY_TO_{num_result}_{second_loop}_LOOP\n" # Début de la boucle pour copier la string droite
                     code += f"LDRB R{reg_temp}, [R{reg_string_src}, R{reg_offset_src}]\n" # Charger le caractère de la string source dans un registre temporaire
                     code += f"CMP R{reg_temp}, #0\n" # Comparer le caractère à 0 (null-terminator)
-                    code += f"BEQ END_COPY_{right}_TO_{num_result}_{second_loop}\n" # Si le caractère == 0, sortir de la boucle
+                    code += f"BEQ END_COPY_TO_{num_result}_{second_loop}\n" # Si le caractère == 0, sortir de la boucle
                     code += f"STRB R{reg_temp}, [R{reg_string_dest}, R{reg_offset_dest}]\n" # Stocker le caractère dans la string destination
                     code += f"ADD R{reg_offset_src}, R{reg_offset_src}, #1\n" # Incrémenter l'offset source
                     code += f"ADD R{reg_offset_dest}, R{reg_offset_dest}, #1\n" # Incrémenter l'offset destination
-                    code += f"B COPY_{right}_TO_{num_result}_{second_loop}_LOOP\n" # Retourner au début de la boucle
+                    code += f"B COPY_TO_{num_result}_{second_loop}_LOOP\n" # Retourner au début de la boucle
                     
-                    code += f"END_COPY_{right}_TO_{num_result}_{second_loop}\n" # Fin de la boucle
+                    code += f"END_COPY_TO_{num_result}_{second_loop}\n" # Fin de la boucle
                     
                     # ENSUITE IL FAUT METTRE A JOUR LA LONGUEUR DE LA STRING
                     code += f"LDR R{reg_string_src}, =STRING{num_result}LEN\n" # Charger l'adresse de la string résultat
-                    code += f"LDR R{reg_string_dest}, ={left}LEN\n"
+                    code += f"LDR R{reg_string_dest}, [R{left}, #4]\n"
                     code += f"LDR R{reg_string_dest}, [R{reg_string_dest}]\n" # Charger la longueur de la string source
-                    code += f"LDR R{reg_offset_src}, ={right}LEN\n"
+                    code += f"LDR R{reg_offset_src}, [R{right}, #4]\n"
                     code += f"LDR R{reg_offset_src}, [R{reg_offset_src}]\n" # Charger la longueur de la string source
                     code += f"ADD R{reg_string_dest}, R{reg_string_dest}, R{reg_offset_src}\n" # Additionner les longueurs
                     code += f"STR R{reg_string_dest}, [R{reg_string_src}]\n" # Stocker la nouvelle longueur dans la string résultat
                     
+                    # Enfin, on charge en mémoire la string résultat
+                    code += f"LDR R{reg_string_src}, =STRING{num_result}INIT\n" # Charger l'adresse de la string résultat
+                    
                     self.code_res[i][1] = code
             
             # Libérer les registres utilisés
-            self.free_register(reg_string_src)
             self.free_register(reg_string_dest)
             self.free_register(reg_offset_src)
             self.free_register(reg_offset_dest)
             self.free_register(reg_temp) 
+            self.free_register(left)
+            self.free_register(right)
                     
-            return f"STRING{num_result}" # On renvoie la string résultat
+            return f"STRING {reg_string_src}" # On renvoie la string résultat
             
         else: # BLOC POUR LES INTS
             # On s'alloue un registre libre
@@ -1838,7 +1847,7 @@ class ARMGenerator:
             to_declare = False
             
                     
-        if type(reg_val) == str and "LIST" in reg_val:
+        if type(reg_val) == str:
             
             if index_list is None:
                 self.var_types[var] = reg_val
@@ -2088,16 +2097,27 @@ class ARMGenerator:
             dcd_values.append(f"0x{value:08X}")
         
         # On écrit le code
+        # On prend un nouveau numéro de chaîne
         num_string = self.string_counter
         self.string_counter += 1
+        
+        # On s'alloue un registre libre
+        reg_string = self.allocate_register()
+        
         for i, (fun, code) in enumerate(self.code_res):
             if fun == "vars":
                 code += f"STRING{num_string} DCD " + ", ".join(dcd_values) + "\n"
                 code += f"STRING{num_string}LEN DCD {len(str_val)}\n"
+                code += f"STRING{num_string}INIT DCD STRING{num_string}, STRING{num_string}LEN\n"
+                self.code_res[i][1] = code
+                
+            if fun == self.current_function:
+                # On génère le code pour charger l'adresse de la chaîne
+                code += f"LDR R{reg_string}, =STRING{num_string}INIT\n"
                 self.code_res[i][1] = code
         
         # On renvoie une valeur spéciale pour indiquer que c'est une chaîne
-        return f"STRING{num_string}"
+        return f"STRING {reg_string}"
         
 
     def visit_Integer(self, node):
