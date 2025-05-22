@@ -1826,7 +1826,7 @@ class ARMGenerator:
         reg_val = fun(node.children[1])
         
         # On récupère l'id de la variable à affecter
-        if "list_element" in node.children[0].value:           
+        if "list_element" in node.children[0].value:     
             index_list = []
             for i, child in enumerate(node.children[0].children):
                 if i == 0:
@@ -1951,34 +1951,33 @@ class ARMGenerator:
                     
                     # Dans ce cas là on modifie une valeur pas dans une liste donc facile
                     if index_list is None:
-                        code += f"ADR R{reg_var}, VAR{var}\n" # Charger l'adresse de la variable
+                        code += f"LDR R{reg_var}, =VAR{var}\n" # Charger l'adresse de la variable
                         code += f"STR R{reg_val}, [R{reg_var}]\n" # Stocker la valeur dans la variable
                         
                         
                     # Si c'est juste l'index direct d'une liste ça passe
                     elif len(index_list) == 1:
-                        code += f"ADR R{reg_var}, VAR{var}\n"
-                        if index_list[0] == 0:
-                            code += f"STR R{reg_val}, [R{reg_var}]\n"
-                        else:
-                            code += f"STR R{reg_val}, [R{reg_var}, #{index_list[-1]*4}]\n"
+                        reg_temp = self.allocate_register()
+                        code += f"LDR R{reg_var}, =VAR{var}\n"
+                        code += f"LDR R{reg_temp}, [R{reg_var}]\n" # Charger l'adresse de la liste init
+                        code += f"LDR R{reg_temp}, [R{reg_temp}]\n" # Charger l'adresse de la liste
+                        code += f"STR R{reg_val}, [R{reg_temp}, #{index_list[0]*4}]\n"
+                        self.free_register(reg_temp) # Libérer le registre temporaire
                             
                             
                     # Et là un code infernal pour gérer les listes de listes de listes de listes de listes ....
                     else:
-                        code += f"ADR R{reg_var}, VAR{var}\n" # Charger l'adresse de la variable
+                        reg_temp_list = self.allocate_register() # Registre temporaire pour stocker l'adresse de la liste
+                        code += f"LDR R{reg_var}, =VAR{var}\n" # Charger l'adresse de la variable
+                        code += f"LDR R{reg_temp_list}, [R{reg_var}]\n" # Charger l'adresse de la liste init
+                        code += f"LDR R{reg_temp_list}, [R{reg_temp_list}]\n" # Charger l'adresse de la liste
                         reg_temp = self.allocate_register() # Registre temporaire pour stocker les sous listes
                         for index in index_list[:-1]:
                             # Pour chaque niveau on récupère l'adresse de la bonne sous liste
-                            if index == 0:
-                                code += f"LDR R{reg_temp}, [R{reg_var}]\n"
-                            else:
-                                code += f"LDR R{reg_temp}, [R{reg_var}, #{index*4}]\n"
+                            code += f"LDR R{reg_temp_list}, [R{reg_temp_list}, #{index*4}]\n"
                         # On stocke la valeur au bon index
-                        if index_list[-1] == 0:
-                            code += f"STR R{reg_val}, [R{reg_temp}]\n"
-                        else:
-                            code += f"STR R{reg_val}, [R{reg_temp}, #{index_list[-1]*4}]\n"
+                        code += f"STR R{reg_val}, [R{reg_temp_list}, #{index_list[-1]*4}]\n"
+                        self.free_register(reg_temp_list) # Libérer le registre temporaire
                         self.free_register(reg_temp) # Libérer le registre temporaire
                         
                         
