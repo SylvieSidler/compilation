@@ -615,6 +615,10 @@ class ARMGenerator:
         reg_result = self.allocate_register()
 
         if (type(left) == str and type(right) == str) or (type(left) == list and type(right) == list):
+            if "LIST" in left:
+                is_list = True
+            else:
+                is_list = False
             left = int(left.split(" ")[1])
             right = int(right.split(" ")[1])
             
@@ -655,8 +659,12 @@ class ARMGenerator:
                     reg_element_left = self.allocate_register()
                     reg_element_right = self.allocate_register()
 
-                    code += f"LDR R{reg_element_left}, [R{reg_counter_left}, R{index}, LSL #2]\n"
-                    code += f"LDR R{reg_element_right}, [R{reg_counter_right}, R{index}, LSL #2]\n"
+                    if is_list:
+                        code += f"LDR R{reg_element_left}, [R{reg_counter_left}, R{index}, LSL #2]\n"
+                        code += f"LDR R{reg_element_right}, [R{reg_counter_right}, R{index}, LSL #2]\n"
+                    else:
+                        code += f"LDRB R{reg_element_left}, [R{reg_counter_left}, R{index}]\n"
+                        code += f"LDRB R{reg_element_right}, [R{reg_counter_right}, R{index}]\n"
                     code += f"CMP R{reg_element_left}, R{reg_element_right}\n"
                     code += f"BNE not_equal_{self.compare_loop_counter}\n"
                     code += f"ADD R{index}, R{index}, #1\n"
@@ -707,6 +715,10 @@ class ARMGenerator:
         reg_result = self.allocate_register()
 
         if (type(left) == str and type(right) == str) or (type(left) == list and type(right) == list):
+            if "LIST" in left:
+                is_list = True
+            else:
+                is_list = False
             left = int(left.split(" ")[1])
             right = int(right.split(" ")[1])
 
@@ -746,8 +758,12 @@ class ARMGenerator:
                     reg_element_left = self.allocate_register()
                     reg_element_right = self.allocate_register()
 
-                    code += f"LDR R{reg_element_left}, [R{reg_counter_left}, R{index}, LSL #2]\n"
-                    code += f"LDR R{reg_element_right}, [R{reg_counter_right}, R{index}, LSL #2]\n"
+                    if is_list:
+                        code += f"LDR R{reg_element_left}, [R{reg_counter_left}, R{index}, LSL #2]\n"
+                        code += f"LDR R{reg_element_right}, [R{reg_counter_right}, R{index}, LSL #2]\n"
+                    else:
+                        code += f"LDRB R{reg_element_left}, [R{reg_counter_left}, R{index}]\n"
+                        code += f"LDRB R{reg_element_right}, [R{reg_counter_right}, R{index}]\n"
                     code += f"CMP R{reg_element_left}, R{reg_element_right}\n"
                     code += f"BNE not_equal_{self.compare_loop_counter}\n"
                     code += f"ADD R{index}, R{index}, #1\n"
@@ -800,6 +816,10 @@ class ARMGenerator:
         reg_result = self.allocate_register()
 
         if (type(left) == str and type(right) == str) or (type(left) == list and type(right) == list):
+            if "LIST" in left:
+                is_list = True
+            else:
+                is_list = False
             left = int(left.split(" ")[1])
             right = int(right.split(" ")[1])
 
@@ -840,8 +860,12 @@ class ARMGenerator:
                     reg_element_left = self.allocate_register()
                     reg_element_right = self.allocate_register()
 
-                    code += f"LDR R{reg_element_left}, [R{reg_counter_left}, R{index}, LSL #2]\n"
-                    code += f"LDR R{reg_element_right}, [R{reg_counter_right}, R{index}, LSL #2]\n"
+                    if is_list:
+                        code += f"LDR R{reg_element_left}, [R{reg_counter_left}, R{index}, LSL #2]\n"
+                        code += f"LDR R{reg_element_right}, [R{reg_counter_right}, R{index}, LSL #2]\n"
+                    else:
+                        code += f"LDRB R{reg_element_left}, [R{reg_counter_left}, R{index}]\n"
+                        code += f"LDRB R{reg_element_right}, [R{reg_counter_right}, R{index}]\n"
                     code += f"CMP R{reg_element_left}, R{reg_element_right}\n"
                     code += f"BGT greater_than_{self.than_counter}\n"
                     code += f"BLT lesser_than_{self.than_counter}\n"
@@ -897,6 +921,10 @@ class ARMGenerator:
         reg_result = self.allocate_register()
 
         if (type(left) == str and type(right) == str) or (type(left) == list and type(right) == list):
+            if "LIST" in left:
+                is_list = True
+            else:
+                is_list = False
             left = int(left.split(" ")[1])
             right = int(right.split(" ")[1])
 
@@ -937,8 +965,12 @@ class ARMGenerator:
                     reg_element_left = self.allocate_register()
                     reg_element_right = self.allocate_register()
 
-                    code += f"LDR R{reg_element_left}, [R{reg_counter_left}, R{index}, LSL #2]\n"
-                    code += f"LDR R{reg_element_right}, [R{reg_counter_right}, R{index}, LSL #2]\n"
+                    if is_list:
+                        code += f"LDR R{reg_element_left}, [R{reg_counter_left}, R{index}, LSL #2]\n"
+                        code += f"LDR R{reg_element_right}, [R{reg_counter_right}, R{index}, LSL #2]\n"
+                    else:
+                        code += f"LDRB R{reg_element_left}, [R{reg_counter_left}, R{index}]\n"
+                        code += f"LDRB R{reg_element_right}, [R{reg_counter_right}, R{index}]\n"
                     code += f"CMP R{reg_element_left}, R{reg_element_right}\n"
                     code += f"BGT greater_than_{self.than_counter}\n"
                     code += f"BLT lesser_than_{self.than_counter}\n"
@@ -994,6 +1026,10 @@ class ARMGenerator:
         reg_result = self.allocate_register()
 
         if (type(left) == str and type(right) == str) or (type(left) == list and type(right) == list):
+            if "LIST" in left:
+                is_list = True
+            else:
+                is_list = False
             left = int(left.split(" ")[1])
             right = int(right.split(" ")[1])
             
@@ -1034,8 +1070,12 @@ class ARMGenerator:
                     reg_element_left = self.allocate_register()
                     reg_element_right = self.allocate_register()
 
-                    code += f"LDR R{reg_element_left}, [R{reg_counter_left}, R{index}, LSL #2]\n"
-                    code += f"LDR R{reg_element_right}, [R{reg_counter_right}, R{index}, LSL #2]\n"
+                    if is_list:
+                        code += f"LDR R{reg_element_left}, [R{reg_counter_left}, R{index}, LSL #2]\n"
+                        code += f"LDR R{reg_element_right}, [R{reg_counter_right}, R{index}, LSL #2]\n"
+                    else:
+                        code += f"LDRB R{reg_element_left}, [R{reg_counter_left}, R{index}]\n"
+                        code += f"LDRB R{reg_element_right}, [R{reg_counter_right}, R{index}]\n"
                     code += f"CMP R{reg_element_left}, R{reg_element_right}\n"
                     code += f"BGT greater_than_{self.than_counter}\n"
                     code += f"BLT lesser_than_{self.than_counter}\n"
@@ -1091,6 +1131,10 @@ class ARMGenerator:
         reg_result = self.allocate_register()
 
         if (type(left) == str and type(right) == str) or (type(left) == list and type(right) == list):
+            if "LIST" in left:
+                is_list = True
+            else:
+                is_list = False
             left = int(left.split(" ")[1])
             right = int(right.split(" ")[1])
 
@@ -1131,8 +1175,12 @@ class ARMGenerator:
                     reg_element_left = self.allocate_register()
                     reg_element_right = self.allocate_register()
 
-                    code += f"LDR R{reg_element_left}, [R{reg_counter_left}, R{index}, LSL #2]\n"
-                    code += f"LDR R{reg_element_right}, [R{reg_counter_right}, R{index}, LSL #2]\n"
+                    if is_list:
+                        code += f"LDR R{reg_element_left}, [R{reg_counter_left}, R{index}, LSL #2]\n"
+                        code += f"LDR R{reg_element_right}, [R{reg_counter_right}, R{index}, LSL #2]\n"
+                    else:
+                        code += f"LDRB R{reg_element_left}, [R{reg_counter_left}, R{index}]\n"
+                        code += f"LDRB R{reg_element_right}, [R{reg_counter_right}, R{index}]\n"
                     code += f"CMP R{reg_element_left}, R{reg_element_right}\n"
                     code += f"BGT greater_than_{self.than_counter}\n"
                     code += f"BLT lesser_than_{self.than_counter}\n"
@@ -1257,7 +1305,7 @@ class ARMGenerator:
         # recupère les registres pour chaque opérande
         leftRegister = left_fun(node.children[0])
         
-        if type(leftRegister) == str and "LIST" in leftRegister:
+        if type(leftRegister) == str:
             leftRegister = int(leftRegister.split(" ")[1])
             left_is_list = True
         else:
@@ -1280,7 +1328,7 @@ class ARMGenerator:
                 right_fun = self.node_value_to_fun(node.children[1].value)
                 rightRegister = right_fun(node.children[1])
                 
-                if type(rightRegister) == str and "LIST" in rightRegister:
+                if type(rightRegister) == str:
                     right_is_list = True
                     rightRegister = int(rightRegister.split(" ")[1])
                 else:
@@ -1317,7 +1365,7 @@ class ARMGenerator:
         left_fun = self.node_value_to_fun(node.children[0].value)
         leftRegister = left_fun(node.children[0])
         
-        if type(leftRegister) == str and "LIST" in leftRegister:
+        if type(leftRegister) == str:
             leftRegister = int(leftRegister.split(" ")[1])
             left_is_list = True
         else:
@@ -1337,7 +1385,7 @@ class ARMGenerator:
                 right_fun = self.node_value_to_fun(node.children[1].value)
                 rightRegister = right_fun(node.children[1])
                 
-                if type(rightRegister) == str and "LIST" in rightRegister:
+                if type(rightRegister) == str:
                     right_is_list = True
                     rightRegister = int(rightRegister.split(" ")[1])
                 else:
@@ -1366,7 +1414,7 @@ class ARMGenerator:
         fun = self.node_value_to_fun(node.children[0].value)
         # print(node.children[0].value)
         reg_val = fun(node.children[0])
-        if type(reg_val) == str and "LIST" in reg_val:
+        if type(reg_val) == str:
             is_list = True
             reg_val = int(reg_val.split(" ")[1])
         else:
@@ -1543,6 +1591,8 @@ class ARMGenerator:
                 for p in self.symbol_table[0].identifiants[str(func_id)].parametres:
                     if p[0]==int(num_param) and str(p[1])=="list":
                         self.var_types[int(num_param)]=str(p[1]).upper() + " PARAM"
+                    elif p[0]==int(num_param) and str(p[1])=="string":
+                        self.var_types[int(num_param)]=str(p[1]).upper() + " PARAM"
                     elif p[0]==int(num_param):
                         self.var_types[int(num_param)]=""
         # appeler les bonnes fcts pour créer le code de la fonction
@@ -1695,7 +1745,7 @@ class ARMGenerator:
             fun = self.node_value_to_fun(child.value)
             reg_val = fun(child)
             reg_temp=self.allocate_register()
-            if type(reg_val) == str and "LIST" in reg_val:
+            if type(reg_val) == str:
                 reg_val = int(reg_val.split(" ")[1])
             for j, (fun, code) in enumerate(self.code_res):
                 if fun==self.current_function:
@@ -1751,10 +1801,10 @@ class ARMGenerator:
         
         fun = self.node_value_to_fun(node.children[1].children[0].value)
         reg_val = fun(node.children[1].children[0])
-        if type(reg_val) == str and "LIST" in reg_val:
+        if type(reg_val) == str:
             reg_val = int(reg_val.split(" ")[1])
         else:
-            raise ValueError("len() only works with lists")
+            raise ValueError("len() only works with lists or strings")
         
         for i, (fun, code) in enumerate(self.code_res):
             if fun == self.current_function:
@@ -2165,7 +2215,7 @@ class ARMGenerator:
             for i, (fun, code) in enumerate(self.code_res):
                 if fun == self.current_function:
                     # Charger l'adresse de la variable
-                    code += f"ADR R{reg_val}, VAR{var}\n"
+                    code += f"LDR R{reg_val}, =VAR{var}\n"
                     # Charger la valeur de la variable dans le registre
                     code += f"LDR R{reg_val}, [R{reg_val}]\n"
                     self.code_res[i][1] = code
@@ -2181,7 +2231,7 @@ class ARMGenerator:
             reg_return = self.allocate_register()
             for i, (fun, code) in enumerate(self.code_res):
                 if fun == self.current_function:
-                    code += f"ADR R{reg_return}, VAR{var}\n"
+                    code += f"LDR R{reg_return}, =VAR{var}\n"
                     code += f"LDR R{reg_return}, [R{reg_return}]\n" # Charger l'adresse de la variable
                     self.code_res[i][1] = code
             # On renvoie une valeur spéciale pour indiquer que c'est une liste
@@ -2193,12 +2243,24 @@ class ARMGenerator:
             for i, (fun, code) in enumerate(self.code_res):
                 if fun == self.current_function:
                     # Charger l'adresse de la variable
-                    code += f"ADR R{reg_val}, VAR{var}\n"
+                    code += f"LDR R{reg_val}, =VAR{var}\n"
                     # Charger la valeur de la variable dans le registre
                     code += f"LDR R{reg_val}, [R{reg_val}]\n"
                     self.code_res[i][1] = code
             # On renvoie une valeur spéciale pour indiquer que c'est une liste
             return f"LIST {reg_val}"
+        elif self.var_types[var] == "STRING PARAM":
+            # C'est une liste ou une string
+            # Donc on renvoie une valeur spéciale pour indiquer que c'est une liste ou une string
+            # A la place on renvoie un registre où il y a l'adresse de la liste (init)
+            reg_return = self.allocate_register()
+            for i, (fun, code) in enumerate(self.code_res):
+                if fun == self.current_function:
+                    code += f"LDR R{reg_return}, =VAR{var}\n"
+                    code += f"LDR R{reg_return}, [R{reg_return}]\n" # Charger l'adresse de la variable
+                    self.code_res[i][1] = code
+            # On renvoie une valeur spéciale pour indiquer que c'est une liste
+            return f"STRING {reg_return}"
         else:
             raise NotImplementedError(f"Type de variable non géré : {self.var_types[var]}")
             
