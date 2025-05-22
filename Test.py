@@ -5,7 +5,7 @@ from arm_generator import ARMGenerator
 
 
 
-def Test(fileName, treeName="tree"):
+def Test(fileName, treeName="tree", nosemantic=False):
     # récupère le texte
     f = open(fileName, "rt")
     content = f.read()
@@ -42,10 +42,11 @@ def Test(fileName, treeName="tree"):
     # Initiate Semantic Analysis
     if hasattr(sa.abstract, 'res') and hasattr(sa.abstract, 'tds'):
         analyzer = SemanticAnalyzer(sa.abstract.res, sa.abstract.tds, sa.lexer.lexique)
-        semantic_errors = analyzer.analyze()
+        if not nosemantic:
+            semantic_errors = analyzer.analyze()
 
         # Print semantic analysis errors
-        if semantic_errors:
+        if not nosemantic and semantic_errors:
             print("\nSemantic Errors Found:")
             for error in semantic_errors:
                 print(error)
@@ -62,6 +63,7 @@ def Test(fileName, treeName="tree"):
 if __name__ == '__main__':
     # Configuration des arguments
     parser = argparse.ArgumentParser(description="Script pour lancer des tests.")
+    parser.add_argument('--nosemantic', '-ns', action='store_true', help="Ne pas faire l'analyse sémantique.")
     parser.add_argument('test', type=str, help="Nom du fichier de test à utiliser.")
 
     # Parsing des arguments
@@ -69,4 +71,4 @@ if __name__ == '__main__':
 
     # Exécution du test correspondant
     print("Démo affichage erreurs lexicales : \n")
-    Test(args.test)
+    Test(args.test, nosemantic=args.nosemantic)

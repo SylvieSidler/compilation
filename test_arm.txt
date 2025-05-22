@@ -5,7 +5,7 @@ def fibo(n,):
         return fibo(n-1,)+fibo(n-2,)
 a = 0
 for i in list(range(5,),):
-    a = a + fibo(5,)
+    a = a + fibo(i,)
 b = 2 * 3       
 c = 9 % 4       
 d = 2 != 3

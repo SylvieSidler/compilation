@@ -28,9 +28,6 @@ class ARMGenerator:
         # r14 (lr): Link register (adresse de retour)
         # r15 (pc): Program counter (compteur ordinal)
         
-        # Longueurs de listes
-        self.lists_length = {}
-        
         # Conserve le type attribué à chaque variable
         self.var_types = {x: None for x in self.lexique}
         # self.var_types = {var_name: var_type} pour chaque variable
@@ -92,6 +89,10 @@ class ARMGenerator:
         right = right_fun(node.children[1])
         
         if type(left) == str and "LIST" in left: # BLOC POUR LES LISTS
+            # On récupère les registres 
+            left = int(left.split(" ")[1])
+            right = int(right.split(" ")[1])
+            
             # On s'alloue des registres libres
             reg_list_to_copy = self.allocate_register()
             reg_list_to_copy_len = self.allocate_register()
@@ -108,83 +109,90 @@ class ARMGenerator:
             
             num_result = self.list_counter # On prend un nouveau numéro de liste
             self.list_counter += 1
-            res_length = self.lists_length[left] + self.lists_length[right] # On additionne les longueurs des deux listes
-            self.lists_length[f"LIST{num_result}"] = res_length # On met à jour la longueur de la liste résultat
             
             for i, (fun, code) in enumerate(self.code_res):   
                 if fun == "vars":
-                    code += f"LIST{num_result} DCD " + "0, "*(res_length-1) + "0\n" # Initialiser la liste résultat
-                    code += f"LIST{num_result}LEN DCD {res_length}, " + "0, "*(res_length-1) + "0\n" # Initialiser la longueur de la liste résultat
+                    code += f"LIST{num_result} DCD " + "0, "*19 + "0\n" # Initialiser la liste résultat
+                    code += f"LIST{num_result}LEN DCD 0, " + "0, "*19 + "0\n" # Initialiser la longueur de la liste résultat
+                    code += f"LIST{num_result}INIT DCD LIST{num_result}, LIST{num_result}LEN\n"
                     self.code_res[i][1] = code
                                      
                 if fun == self.current_function:
                     # ON COMMENCE PAR COPIER LE CONTENU DES DEUX LISTES
-                    code += f"ADR R{reg_list_to_copy}, {left}\n" # Charger l'adresse de la liste gauche
-                    code += f"LDR R{reg_list_to_copy_len}, ={left}LEN\n"
+                    code += f"LDR R{reg_list_to_copy}, [R{left}]\n" # Charger l'adresse de la liste gauche
+                    code += f"LDR R{reg_list_to_copy_len}, [R{left}, #4]\n"
                     code += f"LDR R{reg_list_to_copy_len}, [R{reg_list_to_copy_len}]\n" # Charger la longueur de la liste gauche
                     
-                    code += f"ADR R{reg_result}, LIST{num_result}\n" # Charger l'adresse de la liste résultat
+                    code += f"LDR R{reg_result}, =LIST{num_result}\n" # Charger l'adresse de la liste résultat
                     code += f"MOV R{reg_counter}, #0\n" # Initialiser le compteur à 0
                     
-                    code += f"COPY_{left}_{num_result}_{first_loop}\n" # Début de la boucle pour copier la liste gauche
+                    code += f"COPY_{num_result}_{first_loop}\n" # Début de la boucle pour copier la liste gauche
                     code += f"CMP R{reg_counter}, R{reg_list_to_copy_len}\n" # Comparer le compteur à la longueur de la liste gauche
-                    code += f"BEQ COPY_{right}_{num_result}_{second_loop}\n" # Si le compteur == longueur, sortir de la boucle
+                    code += f"BEQ COPY_{num_result}_{second_loop}\n" # Si le compteur == longueur, sortir de la boucle
                     code += f"LDR R{reg_temp}, [R{reg_list_to_copy}, R{reg_counter}, LSL #2]\n" # Charger la valeur de la liste gauche dans un registre temporaire
                     code += f"STR R{reg_temp}, [R{reg_result}, R{reg_counter}, LSL #2]\n" # Stocker la valeur dans la liste résultat
                     code += f"ADD R{reg_counter}, R{reg_counter}, #1\n" # Incrémenter le compteur
-                    code += f"B COPY_{left}_{num_result}_{first_loop}\n" # Retourner au début de la boucle
+                    code += f"B COPY_{num_result}_{first_loop}\n" # Retourner au début de la boucle
                     
-                    code += f"COPY_{right}_{num_result}_{second_loop}\n" # Initialisation de la boucle pour copier la liste droite
-                    code += f"ADR R{reg_list_to_copy}, {right}\n" # Charger l'adresse de la liste droite
-                    code += f"LDR R{reg_list_to_copy_len}, ={right}LEN\n"
+                    code += f"COPY_{num_result}_{second_loop}\n" # Initialisation de la boucle pour copier la liste droite
+                    code += f"LDR R{reg_list_to_copy}, [R{right}]\n" # Charger l'adresse de la liste droite
+                    code += f"LDR R{reg_list_to_copy_len}, [R{right}, #4]\n"
                     code += f"LDR R{reg_list_to_copy_len}, [R{reg_list_to_copy_len}]\n" # Charger la longueur de la liste droite
                     code += f"MOV R{reg_counter_bis}, #0\n" # Initialiser le compteur bis à 0
                     
-                    code += f"COPY_{right}_{num_result}_LOOP_{second_loop}\n" # Début de la boucle pour copier la liste droite
+                    code += f"COPY_{num_result}_LOOP_{second_loop}\n" # Début de la boucle pour copier la liste droite
                     code += f"CMP R{reg_counter_bis}, R{reg_list_to_copy_len}\n" # Comparer le compteur à la longueur de la liste droite
-                    code += f"BEQ END_COPY_{right}_{num_result}_{second_loop}\n" # Si le compteur == longueur, sortir de la boucle
+                    code += f"BEQ END_COPY_{num_result}_{second_loop}\n" # Si le compteur == longueur, sortir de la boucle
                     code += f"LDR R{reg_temp}, [R{reg_list_to_copy}, R{reg_counter_bis}, LSL #2]\n" # Charger la valeur de la liste droite dans un registre temporaire
                     code += f"STR R{reg_temp}, [R{reg_result}, R{reg_counter}, LSL #2]\n" # Stocker la valeur dans la liste résultat
                     code += f"ADD R{reg_counter}, R{reg_counter}, #1\n" # Incrémenter le compteur
                     code += f"ADD R{reg_counter_bis}, R{reg_counter_bis}, #1\n" # Incrémenter le compteur bis
-                    code += f"B COPY_{right}_{num_result}_LOOP_{second_loop}\n" # Retourner au début de la boucle
+                    code += f"B COPY_{num_result}_LOOP_{second_loop}\n" # Retourner au début de la boucle
                     
-                    code += f"END_COPY_{right}_{num_result}_{second_loop}\n" # Fin de la boucle
+                    code += f"END_COPY_{num_result}_{second_loop}\n" # Fin de la boucle
                     
                     # ENSUITE IL FAUT COPIER LES LONGUEURS DES LISTES
-                    code += f"ADR R{reg_list_to_copy}, {left}LEN\n" # Charger l'adresse de la liste gauche
-                    code += f"LDR R{reg_list_to_copy_len}, ={left}LEN\n"
-                    code += f"LDR R{reg_list_to_copy_len}, [R{reg_list_to_copy_len}]\n" # Charger la longueur de la liste gauche
+                    code += f"LDR R{reg_list_to_copy}, [R{left}, #4]\n" # Charger l'adresse de la liste gauche
+                    code += f"LDR R{reg_list_to_copy_len}, [R{reg_list_to_copy}]\n" # Charger la longueur de la liste gauche
                     code += f"ADD R{reg_list_to_copy_len}, R{reg_list_to_copy_len}, #1\n" # Incrémenter la longueur de 1
                     
-                    code += f"ADR R{reg_result}, LIST{num_result}LEN\n" # Charger l'adresse de la liste résultat
+                    code += f"LDR R{reg_result}, =LIST{num_result}LEN\n" # Charger l'adresse de la liste résultat
                     code += f"MOV R{reg_counter}, #1\n" # Initialiser le compteur à 1
                     
-                    code += f"COPY_LEN_{left}_{num_result}_{first_loop}\n" # Début de la boucle pour copier la liste gauche
+                    code += f"COPY_LEN_{num_result}_{first_loop}\n" # Début de la boucle pour copier la liste gauche
                     code += f"CMP R{reg_counter}, R{reg_list_to_copy_len}\n" # Comparer le compteur à la longueur de la liste gauche
-                    code += f"BEQ COPY_LEN_{right}_{num_result}_{second_loop}\n" # Si le compteur == longueur, sortir de la boucle
+                    code += f"BEQ COPY_LEN_{num_result}_{second_loop}\n" # Si le compteur == longueur, sortir de la boucle
                     code += f"LDR R{reg_temp}, [R{reg_list_to_copy}, R{reg_counter}, LSL #2]\n" # Charger la valeur de la liste gauche dans un registre temporaire
                     code += f"STR R{reg_temp}, [R{reg_result}, R{reg_counter}, LSL #2]\n" # Stocker la valeur dans la liste résultat
                     code += f"ADD R{reg_counter}, R{reg_counter}, #1\n" # Incrémenter le compteur
-                    code += f"B COPY_LEN_{left}_{num_result}_{first_loop}\n" # Retourner au début de la boucle
+                    code += f"B COPY_LEN_{num_result}_{first_loop}\n" # Retourner au début de la boucle
                     
-                    code += f"COPY_LEN_{right}_{num_result}_{second_loop}\n" # Initialisation de la boucle pour copier la liste droite
-                    code += f"ADR R{reg_list_to_copy}, {right}LEN\n" # Charger l'adresse de la liste droite
-                    code += f"LDR R{reg_list_to_copy_len}, ={right}LEN\n"
-                    code += f"LDR R{reg_list_to_copy_len}, [R{reg_list_to_copy_len}]\n" # Charger la longueur de la liste droite
+                    code += f"COPY_LEN_{num_result}_{second_loop}\n" # Initialisation de la boucle pour copier la liste droite
+                    code += f"LDR R{reg_list_to_copy}, [R{right}, #4]\n" # Charger l'adresse de la liste gauche
+                    code += f"LDR R{reg_list_to_copy_len}, [R{reg_list_to_copy}]\n" # Charger la longueur de la liste gauche
                     code += f"ADD R{reg_list_to_copy_len}, R{reg_list_to_copy_len}, #1\n" # Incrémenter la longueur de 1
                     code += f"MOV R{reg_counter_bis}, #1\n" # Initialiser le compteur bis à 1
                     
-                    code += f"COPY_LEN_{right}_{num_result}_LOOP_{second_loop}\n" # Début de la boucle pour copier la liste droite
+                    code += f"COPY_LEN_{num_result}_LOOP_{second_loop}\n" # Début de la boucle pour copier la liste droite
                     code += f"CMP R{reg_counter_bis}, R{reg_list_to_copy_len}\n" # Comparer le compteur à la longueur de la liste droite
-                    code += f"BEQ END_COPY_LEN_{right}_{num_result}_{second_loop}\n" # Si le compteur == longueur, sortir de la boucle
+                    code += f"BEQ END_COPY_LEN_{num_result}_{second_loop}\n" # Si le compteur == longueur, sortir de la boucle
                     code += f"LDR R{reg_temp}, [R{reg_list_to_copy}, R{reg_counter_bis}, LSL #2]\n" # Charger la valeur de la liste droite dans un registre temporaire
                     code += f"STR R{reg_temp}, [R{reg_result}, R{reg_counter}, LSL #2]\n" # Stocker la valeur dans la liste résultat
                     code += f"ADD R{reg_counter}, R{reg_counter}, #1\n" # Incrémenter le compteur
                     code += f"ADD R{reg_counter_bis}, R{reg_counter_bis}, #1\n" # Incrémenter le compteur bis
-                    code += f"B COPY_LEN_{right}_{num_result}_LOOP_{second_loop}\n" # Retourner au début de la boucle
+                    code += f"B COPY_LEN_{num_result}_LOOP_{second_loop}\n" # Retourner au début de la boucle
                     
-                    code += f"END_COPY_LEN_{right}_{num_result}_{second_loop}\n" # Fin de la boucle
+                    code += f"END_COPY_LEN_{num_result}_{second_loop}\n" # Fin de la boucle
+                    
+                    
+                    # Faut la longueur de la nouvelle liste
+                    code += f"LDR R{reg_list_to_copy}, [R{left}, #4]\n"
+                    code += f"LDR R{reg_list_to_copy}, [R{reg_list_to_copy}]\n" # Charger la longueur de la liste gauche
+                    code += f"LDR R{reg_list_to_copy_len}, [R{right}, #4]\n"
+                    code += f"LDR R{reg_list_to_copy_len}, [R{reg_list_to_copy_len}]\n" # Charger la longueur de la liste droite
+                    code += f"ADD R{reg_counter}, R{reg_list_to_copy_len}, R{reg_list_to_copy}\n" # Additionner les longueurs
+                    code += f"LDR R{reg_result}, =LIST{num_result}LEN\n" # Charger l'adresse de la liste résultat
+                    code += f"STR R{reg_counter}, [R{reg_result}]\n" # Stocker la nouvelle longueur dans la liste résultat
                     
                     
                     self.code_res[i][1] = code
@@ -194,9 +202,18 @@ class ARMGenerator:
             self.free_register(reg_list_to_copy_len)
             self.free_register(reg_result)
             self.free_register(reg_counter)
+            self.free_register(reg_counter_bis)
             self.free_register(reg_temp)
             
-            return f"LIST{num_result}" # On renvoie la liste résultat
+            # return f"LIST{num_result}" # On renvoie la liste résultat
+            
+            # On veut renvoyer un registre
+            reg_return = self.allocate_register()
+            for i, (fun, code) in enumerate(self.code_res):
+                if fun == self.current_function:
+                    code += f"LDR R{reg_return}, =LIST{num_result}INIT\n"
+                    self.code_res[i][1] = code
+            return f"LIST {reg_return}"
         
         elif type(left) == str: # BLOC POUR LES STRINGS
             # On s'alloue des registres libres
@@ -256,7 +273,7 @@ class ARMGenerator:
                     code += f"END_COPY_{right}_TO_{num_result}_{second_loop}\n" # Fin de la boucle
                     
                     # ENSUITE IL FAUT METTRE A JOUR LA LONGUEUR DE LA STRING
-                    code += f"ADR R{reg_string_src}, STRING{num_result}LEN\n" # Charger l'adresse de la string résultat
+                    code += f"LDR R{reg_string_src}, =STRING{num_result}LEN\n" # Charger l'adresse de la string résultat
                     code += f"LDR R{reg_string_dest}, ={left}LEN\n"
                     code += f"LDR R{reg_string_dest}, [R{reg_string_dest}]\n" # Charger la longueur de la string source
                     code += f"LDR R{reg_offset_src}, ={right}LEN\n"
@@ -589,26 +606,33 @@ class ARMGenerator:
         reg_result = self.allocate_register()
 
         if (type(left) == str and type(right) == str) or (type(left) == list and type(right) == list):
+            left = int(left.split(" ")[1])
+            right = int(right.split(" ")[1])
+            
             reg_length_left = self.allocate_register()
             reg_length_right = self.allocate_register()
-            left_length = self.lists_length[left] 
-            right_length = self.lists_length[right]
 
             self.compare_loop_counter += 1
 
             for i, (fun, code) in enumerate(self.code_res):
                 if fun == self.current_function:
+                    
+                    # On charge la longueur de left dans reg_length_left
+                    code += f"LDR R{reg_length_left}, [R{left}, #4]\n"
+                    code += f"LDR R{reg_length_left}, [R{reg_length_left}]\n"
+                    
+                    # On charge la longueur de right dans reg_length_right
+                    code += f"LDR R{reg_length_right}, [R{right}, #4]\n"
+                    code += f"LDR R{reg_length_right}, [R{reg_length_right}]\n"
 
-                    code += f"MOV R{reg_length_left}, #{left_length}\n"
-                    code += f"MOV R{reg_length_right}, #{right_length}\n"
                     code += f"CMP R{reg_length_left}, R{reg_length_right}\n"
                     code += f"BNE not_equal_{self.compare_loop_counter}\n"
 
                     reg_counter_left = self.allocate_register()
                     reg_counter_right = self.allocate_register()
-
-                    code += f"LDR R{reg_counter_left}, ={left}\n" #pointeur vers gauche
-                    code += f"LDR R{reg_counter_right}, ={right}\n" #pointeur vers droite
+                    
+                    code += f"LDR R{reg_counter_left}, [R{left}]\n" # pointeur vers gauche
+                    code += f"LDR R{reg_counter_right}, [R{right}]\n" # pointeur vers droite
 
                     index = self.allocate_register()
 
@@ -622,8 +646,8 @@ class ARMGenerator:
                     reg_element_left = self.allocate_register()
                     reg_element_right = self.allocate_register()
 
-                    code += f"LDRB R{reg_element_left}, [R{reg_counter_left}, R{index}]\n"
-                    code += f"LDRB R{reg_element_right}, [R{reg_counter_right}, R{index}]\n"
+                    code += f"LDR R{reg_element_left}, [R{reg_counter_left}, R{index}, LSL #2]\n"
+                    code += f"LDR R{reg_element_right}, [R{reg_counter_right}, R{index}, LSL #2]\n"
                     code += f"CMP R{reg_element_left}, R{reg_element_right}\n"
                     code += f"BNE not_equal_{self.compare_loop_counter}\n"
                     code += f"ADD R{index}, R{index}, #1\n"
@@ -647,6 +671,7 @@ class ARMGenerator:
             self.free_register(reg_counter_right)
             self.free_register(reg_element_left)
             self.free_register(reg_element_right)
+            self.free_register(index)
         
         else :
             for i, (fun, code) in enumerate(self.code_res):
@@ -656,8 +681,8 @@ class ARMGenerator:
 
                     self.code_res[i][1] = code
 
-                    self.free_register(left)
-                    self.free_register(right)
+        self.free_register(left)
+        self.free_register(right)
         
         return reg_result
 
@@ -673,6 +698,8 @@ class ARMGenerator:
         reg_result = self.allocate_register()
 
         if (type(left) == str and type(right) == str) or (type(left) == list and type(right) == list):
+            left = int(left.split(" ")[1])
+            right = int(right.split(" ")[1])
 
             self.compare_loop_counter += 1
 
@@ -680,19 +707,23 @@ class ARMGenerator:
                 if fun == self.current_function:
                     reg_length_left = self.allocate_register()
                     reg_length_right = self.allocate_register()
-                    left_length = self.lists_length[left] 
-                    right_length = self.lists_length[right]
 
-                    code += f"MOV R{reg_length_left}, #{left_length}\n"
-                    code += f"MOV R{reg_length_right}, #{right_length}\n"
+                    # On charge la longueur de left dans reg_length_left
+                    code += f"LDR R{reg_length_left}, [R{left}, #4]\n"
+                    code += f"LDR R{reg_length_left}, [R{reg_length_left}]\n"
+                    
+                    # On charge la longueur de right dans reg_length_right
+                    code += f"LDR R{reg_length_right}, [R{right}, #4]\n"
+                    code += f"LDR R{reg_length_right}, [R{reg_length_right}]\n"
+                    
                     code += f"CMP R{reg_length_left}, R{reg_length_right}\n"
                     code += f"BNE not_equal_{self.compare_loop_counter}\n"
 
                     reg_counter_left = self.allocate_register()
                     reg_counter_right = self.allocate_register()
 
-                    code += f"LDR R{reg_counter_left}, ={left}\n" #pointeur vers gauche
-                    code += f"LDR R{reg_counter_right}, ={right}\n" #pointeur vers droite
+                    code += f"LDR R{reg_counter_left}, [R{left}]\n" # pointeur vers gauche
+                    code += f"LDR R{reg_counter_right}, [R{right}]\n" # pointeur vers droite
 
                     index = self.allocate_register()
 
@@ -706,10 +737,10 @@ class ARMGenerator:
                     reg_element_left = self.allocate_register()
                     reg_element_right = self.allocate_register()
 
-                    code += f"LDRB R{reg_element_left}, [R{reg_counter_left}, R{index}]\n"
-                    code += f"LDRB R{reg_element_right}, [R{reg_counter_right}, R{index}]\n"
+                    code += f"LDR R{reg_element_left}, [R{reg_counter_left}, R{index}, LSL #2]\n"
+                    code += f"LDR R{reg_element_right}, [R{reg_counter_right}, R{index}, LSL #2]\n"
                     code += f"CMP R{reg_element_left}, R{reg_element_right}\n"
-                    code += f"BNQ not_equal_{self.compare_loop_counter}\n"
+                    code += f"BNE not_equal_{self.compare_loop_counter}\n"
                     code += f"ADD R{index}, R{index}, #1\n"
                     code += f"B compare_loop_{self.compare_loop_counter}\n"
 
@@ -733,6 +764,7 @@ class ARMGenerator:
             self.free_register(reg_counter_right)
             self.free_register(reg_element_left)
             self.free_register(reg_element_right)
+            self.free_register(index)
 
         
         else :
@@ -743,8 +775,8 @@ class ARMGenerator:
 
                     self.code_res[i][1] = code
 
-                    self.free_register(left)
-                    self.free_register(right)
+        self.free_register(left)
+        self.free_register(right)
             
         return reg_result
 
@@ -759,6 +791,8 @@ class ARMGenerator:
         reg_result = self.allocate_register()
 
         if (type(left) == str and type(right) == str) or (type(left) == list and type(right) == list):
+            left = int(left.split(" ")[1])
+            right = int(right.split(" ")[1])
 
             self.compare_loop_counter += 1
             self.than_counter += 1
@@ -767,19 +801,23 @@ class ARMGenerator:
                 if fun == self.current_function:
                     reg_length_left = self.allocate_register()
                     reg_length_right = self.allocate_register()
-                    left_length = self.lists_length[left] 
-                    right_length = self.lists_length[right]
 
-                    code += f"MOV R{reg_length_left}, #{left_length}\n"
-                    code += f"MOV R{reg_length_right}, #{right_length}\n"
+                    # On charge la longueur de left dans reg_length_left
+                    code += f"LDR R{reg_length_left}, [R{left}, #4]\n"
+                    code += f"LDR R{reg_length_left}, [R{reg_length_left}]\n"
+                    
+                    # On charge la longueur de right dans reg_length_right
+                    code += f"LDR R{reg_length_right}, [R{right}, #4]\n"
+                    code += f"LDR R{reg_length_right}, [R{reg_length_right}]\n"
+                    
                     code += f"CMP R{reg_length_left}, R{reg_length_right}\n"
                     code += f"BGT greater_than_{self.than_counter}\n"
 
                     reg_counter_left = self.allocate_register()
                     reg_counter_right = self.allocate_register()
 
-                    code += f"LDR R{reg_counter_left}, ={left}\n" #pointeur vers gauche
-                    code += f"LDR R{reg_counter_right}, ={right}\n" #pointeur vers droite
+                    code += f"LDR R{reg_counter_left}, [R{left}]\n" # pointeur vers gauche
+                    code += f"LDR R{reg_counter_right}, [R{right}]\n" # pointeur vers droite
 
                     index = self.allocate_register()
 
@@ -793,8 +831,8 @@ class ARMGenerator:
                     reg_element_left = self.allocate_register()
                     reg_element_right = self.allocate_register()
 
-                    code += f"LDRB R{reg_element_left}, [R{reg_counter_left}, R{index}]\n"
-                    code += f"LDRB R{reg_element_right}, [R{reg_counter_right}, R{index}]\n"
+                    code += f"LDR R{reg_element_left}, [R{reg_counter_left}, R{index}, LSL #2]\n"
+                    code += f"LDR R{reg_element_right}, [R{reg_counter_right}, R{index}, LSL #2]\n"
                     code += f"CMP R{reg_element_left}, R{reg_element_right}\n"
                     code += f"BGT greater_than_{self.than_counter}\n"
                     code += f"BLT lesser_than_{self.than_counter}\n"
@@ -823,6 +861,7 @@ class ARMGenerator:
             self.free_register(reg_counter_right)
             self.free_register(reg_element_left)
             self.free_register(reg_element_right)
+            self.free_register(index)
 
         
         else :
@@ -833,8 +872,8 @@ class ARMGenerator:
 
                     self.code_res[i][1] = code
 
-                    self.free_register(left)
-                    self.free_register(right)
+        self.free_register(left)
+        self.free_register(right)
             
         return reg_result
     
@@ -849,6 +888,8 @@ class ARMGenerator:
         reg_result = self.allocate_register()
 
         if (type(left) == str and type(right) == str) or (type(left) == list and type(right) == list):
+            left = int(left.split(" ")[1])
+            right = int(right.split(" ")[1])
 
             self.compare_loop_counter += 1
             self.than_counter += 1
@@ -857,20 +898,24 @@ class ARMGenerator:
                 if fun == self.current_function:
                     reg_length_left = self.allocate_register()
                     reg_length_right = self.allocate_register()
-                    left_length = self.lists_length[left] 
-                    right_length = self.lists_length[right]
 
-                    code += f"MOV R{reg_length_left}, #{left_length}\n"
-                    code += f"MOV R{reg_length_right}, #{right_length}\n"
-                    code += f"COMP R{reg_length_left}, R{reg_length_right}\n"
+                    # On charge la longueur de left dans reg_length_left
+                    code += f"LDR R{reg_length_left}, [R{left}, #4]\n"
+                    code += f"LDR R{reg_length_left}, [R{reg_length_left}]\n"
+                    
+                    # On charge la longueur de right dans reg_length_right
+                    code += f"LDR R{reg_length_right}, [R{right}, #4]\n"
+                    code += f"LDR R{reg_length_right}, [R{reg_length_right}]\n"
+                    
+                    code += f"CMP R{reg_length_left}, R{reg_length_right}\n"
                     code += f"BGT greater_than_{self.than_counter}\n"
 
                     reg_counter_left = self.allocate_register()
                     reg_counter_right = self.allocate_register()
 
-                    code += f"LDR R{reg_counter_left}, ={left}\n" #pointeur vers gauche
-                    code += f"LDR R{reg_counter_right}, ={right}\n" #pointeur vers droite
-
+                    code += f"LDR R{reg_counter_left}, [R{left}]\n" # pointeur vers gauche
+                    code += f"LDR R{reg_counter_right}, [R{right}]\n" # pointeur vers droite
+                    
                     index = self.allocate_register()
 
                     code += f"MOV R{index}, #0\n"
@@ -883,9 +928,9 @@ class ARMGenerator:
                     reg_element_left = self.allocate_register()
                     reg_element_right = self.allocate_register()
 
-                    code += f"LDRB R{reg_element_left}, [R{reg_counter_left}, R{index}]\n"
-                    code += f"LDRB R{reg_element_right}, [R{reg_counter_right}, R{index}]\n"
-                    code += f"COMP R{reg_element_left}, R{reg_element_right}\n"
+                    code += f"LDR R{reg_element_left}, [R{reg_counter_left}, R{index}, LSL #2]\n"
+                    code += f"LDR R{reg_element_right}, [R{reg_counter_right}, R{index}, LSL #2]\n"
+                    code += f"CMP R{reg_element_left}, R{reg_element_right}\n"
                     code += f"BGT greater_than_{self.than_counter}\n"
                     code += f"BLT lesser_than_{self.than_counter}\n"
                     code += f"ADD R{index}, R{index}, #1\n"
@@ -913,6 +958,7 @@ class ARMGenerator:
             self.free_register(reg_counter_right)
             self.free_register(reg_element_left)
             self.free_register(reg_element_right)
+            self.free_register(index)
 
         
         else :
@@ -923,8 +969,8 @@ class ARMGenerator:
 
                     self.code_res[i][1] = code
 
-                    self.free_register(left)
-                    self.free_register(right)
+        self.free_register(left)
+        self.free_register(right)
             
         return reg_result  
 
@@ -939,7 +985,9 @@ class ARMGenerator:
         reg_result = self.allocate_register()
 
         if (type(left) == str and type(right) == str) or (type(left) == list and type(right) == list):
-
+            left = int(left.split(" ")[1])
+            right = int(right.split(" ")[1])
+            
             self.compare_loop_counter += 1
             self.than_counter += 1
 
@@ -947,19 +995,23 @@ class ARMGenerator:
                 if fun == self.current_function:
                     reg_length_left = self.allocate_register()
                     reg_length_right = self.allocate_register()
-                    left_length = self.lists_length[left] 
-                    right_length = self.lists_length[right]
 
-                    code += f"MOV R{reg_length_left}, #{left_length}\n"
-                    code += f"MOV R{reg_length_right}, #{right_length}\n"
+                    # On charge la longueur de left dans reg_length_left
+                    code += f"LDR R{reg_length_left}, [R{left}, #4]\n"
+                    code += f"LDR R{reg_length_left}, [R{reg_length_left}]\n"
+                    
+                    # On charge la longueur de right dans reg_length_right
+                    code += f"LDR R{reg_length_right}, [R{right}, #4]\n"
+                    code += f"LDR R{reg_length_right}, [R{reg_length_right}]\n"
+                    
                     code += f"CMP R{reg_length_left}, R{reg_length_right}\n"
                     code += f"BLT lesser_than_{self.than_counter}\n"
 
                     reg_counter_left = self.allocate_register()
                     reg_counter_right = self.allocate_register()
 
-                    code += f"LDR R{reg_counter_left}, ={left}\n" #pointeur vers gauche
-                    code += f"LDR R{reg_counter_right}, ={right}\n" #pointeur vers droite
+                    code += f"LDR R{reg_counter_left}, [R{left}]\n" # pointeur vers gauche
+                    code += f"LDR R{reg_counter_right}, [R{right}]\n" # pointeur vers droite
 
                     index = self.allocate_register()
 
@@ -973,8 +1025,8 @@ class ARMGenerator:
                     reg_element_left = self.allocate_register()
                     reg_element_right = self.allocate_register()
 
-                    code += f"LDRB R{reg_element_left}, [R{reg_counter_left}, R{index}]\n"
-                    code += f"LDRB R{reg_element_right}, [R{reg_counter_right}, R{index}]\n"
+                    code += f"LDR R{reg_element_left}, [R{reg_counter_left}, R{index}, LSL #2]\n"
+                    code += f"LDR R{reg_element_right}, [R{reg_counter_right}, R{index}, LSL #2]\n"
                     code += f"CMP R{reg_element_left}, R{reg_element_right}\n"
                     code += f"BGT greater_than_{self.than_counter}\n"
                     code += f"BLT lesser_than_{self.than_counter}\n"
@@ -1003,6 +1055,7 @@ class ARMGenerator:
             self.free_register(reg_counter_right)
             self.free_register(reg_element_left)
             self.free_register(reg_element_right)
+            self.free_register(index)
 
         
         else :
@@ -1013,8 +1066,8 @@ class ARMGenerator:
 
                     self.code_res[i][1] = code
 
-                    self.free_register(left)
-                    self.free_register(right)
+        self.free_register(left)
+        self.free_register(right)
             
         return reg_result
     
@@ -1029,6 +1082,8 @@ class ARMGenerator:
         reg_result = self.allocate_register()
 
         if (type(left) == str and type(right) == str) or (type(left) == list and type(right) == list):
+            left = int(left.split(" ")[1])
+            right = int(right.split(" ")[1])
 
             self.compare_loop_counter += 1
             self.than_counter += 1
@@ -1037,19 +1092,23 @@ class ARMGenerator:
                 if fun == self.current_function:
                     reg_length_left = self.allocate_register()
                     reg_length_right = self.allocate_register()
-                    left_length = self.lists_length[left] 
-                    right_length = self.lists_length[right]
 
-                    code += f"MOV R{reg_length_left}, #{left_length}\n"
-                    code += f"MOV R{reg_length_right}, #{right_length}\n"
+                    # On charge la longueur de left dans reg_length_left
+                    code += f"LDR R{reg_length_left}, [R{left}, #4]\n"
+                    code += f"LDR R{reg_length_left}, [R{reg_length_left}]\n"
+                    
+                    # On charge la longueur de right dans reg_length_right
+                    code += f"LDR R{reg_length_right}, [R{right}, #4]\n"
+                    code += f"LDR R{reg_length_right}, [R{reg_length_right}]\n"
+                    
                     code += f"CMP R{reg_length_left}, R{reg_length_right}\n"
                     code += f"BLT lesser_than_{self.than_counter}\n"
 
                     reg_counter_left = self.allocate_register()
                     reg_counter_right = self.allocate_register()
 
-                    code += f"LDR R{reg_counter_left}, ={left}\n" #pointeur vers gauche
-                    code += f"LDR R{reg_counter_right}, ={right}\n" #pointeur vers droite
+                    code += f"LDR R{reg_counter_left}, [R{left}]\n" # pointeur vers gauche
+                    code += f"LDR R{reg_counter_right}, [R{right}]\n" # pointeur vers droite
 
                     index = self.allocate_register()
 
@@ -1063,8 +1122,8 @@ class ARMGenerator:
                     reg_element_left = self.allocate_register()
                     reg_element_right = self.allocate_register()
 
-                    code += f"LDRB R{reg_element_left}, [R{reg_counter_left}, R{index}]\n"
-                    code += f"LDRB R{reg_element_right}, [R{reg_counter_right}, R{index}]\n"
+                    code += f"LDR R{reg_element_left}, [R{reg_counter_left}, R{index}, LSL #2]\n"
+                    code += f"LDR R{reg_element_right}, [R{reg_counter_right}, R{index}, LSL #2]\n"
                     code += f"CMP R{reg_element_left}, R{reg_element_right}\n"
                     code += f"BGT greater_than_{self.than_counter}\n"
                     code += f"BLT lesser_than_{self.than_counter}\n"
@@ -1093,6 +1152,7 @@ class ARMGenerator:
             self.free_register(reg_counter_right)
             self.free_register(reg_element_left)
             self.free_register(reg_element_right)
+            self.free_register(index)
 
         
         else :
@@ -1103,8 +1163,8 @@ class ARMGenerator:
 
                     self.code_res[i][1] = code
 
-                    self.free_register(left)
-                    self.free_register(right)
+        self.free_register(left)
+        self.free_register(right)
             
         return reg_result
         
@@ -1128,62 +1188,72 @@ class ARMGenerator:
                 self.code_res[i][1] = code
         return register
     
-    def convert_to_bool(self, value_reg):
-        """**Convertit n'importe quelle valeur en booléen (0 ou 1) :**\n
-        None, False, 0, "", [] -> False\n
-        le reste -> True
-        """
-        # si c'est déjà un bool
-        if value_reg == "True":
-            return self.visit_Bool_True(None)
-        elif value_reg == "False":
-            return self.visit_Bool_False(None)
+    # N'est plus appelée dans NOT donc je pense bien qu'elle est inutile
+    # def convert_to_bool(self, value_reg):
+    #     """**Convertit n'importe quelle valeur en booléen (0 ou 1) :**\n
+    #     None, False, 0, "", [] -> False\n
+    #     le reste -> True
+    #     """
+    #     # si c'est déjà un bool
+    #     if value_reg == "True":
+    #         return self.visit_Bool_True(None)
+    #     elif value_reg == "False":
+    #         return self.visit_Bool_False(None)
 
-        # sinon on convertit 
-        if isinstance(value_reg, str):
-            # Pour les listes et strings
-            result = self.allocate_register()
-            temp = self.allocate_register()
+    #     # sinon on convertit 
+    #     if isinstance(value_reg, str):
+    #         # Pour les listes et strings
+    #         result = self.allocate_register()
+    #         temp = self.allocate_register()
 
-            for i, (fun, code) in enumerate(self.code_res):
-                if fun == self.current_function:
-                    if "LIST" in value_reg:
-                        # Vérifie si la liste est vide
-                        code += f"LDR R{temp}, ={value_reg}LEN\n"
-                        code += f"LDR R{temp}, [R{temp}]\n"
-                        code += f"CMP R{temp}, #0\n"
-                        code += f"MOVEQ R{result}, #0\n"  # Si longueur = 0, retourne False
-                        code += f"MOVNE R{result}, #1\n"  # Sinon retourne True
-                    elif "STRING" in value_reg:
-                        # Vérifie si la chaîne est vide
-                        code += f"LDR R{temp}, [{value_reg}]\n"
-                        code += f"CMP R{temp}, #0\n"
-                        code += f"MOVEQ R{result}, #0\n"  # Si premier caractère = 0, retourne False
-                        code += f"MOVNE R{result}, #1\n"  # Sinon retourne True
-                    self.code_res[i][1] = code
-            self.free_register(temp)
+    #         for i, (fun, code) in enumerate(self.code_res):
+    #             if fun == self.current_function:
+    #                 if "LIST" in value_reg:
+    #                     # Vérifie si la liste est vide
+    #                     code += f"LDR R{temp}, ={value_reg}LEN\n"
+    #                     code += f"LDR R{temp}, [R{temp}]\n"
+    #                     code += f"CMP R{temp}, #0\n"
+    #                     code += f"MOVEQ R{result}, #0\n"  # Si longueur = 0, retourne False
+    #                     code += f"MOVNE R{result}, #1\n"  # Sinon retourne True
+    #                 elif "STRING" in value_reg:
+    #                     # Vérifie si la chaîne est vide
+    #                     code += f"LDR R{temp}, [{value_reg}]\n"
+    #                     code += f"CMP R{temp}, #0\n"
+    #                     code += f"MOVEQ R{result}, #0\n"  # Si premier caractère = 0, retourne False
+    #                     code += f"MOVNE R{result}, #1\n"  # Sinon retourne True
+    #                 self.code_res[i][1] = code
+    #         self.free_register(temp)
 
-        else:
-            # Pour les entiers et autres valeurs
-            result = self.allocate_register()
-            for i, (fun, code) in enumerate(self.code_res):
-                if fun == self.current_function:
-                    code += f"CMP R{value_reg}, #0\n"
-                    code += f"MOVEQ R{result}, #0\n"  # Si valeur = 0, retourne False
-                    code += f"MOVNE R{result}, #1\n"  # Sinon retourne True
-                    self.code_res[i][1] = code
-            self.free_register(value_reg)  # On libère le registre d'entrée
-        return result
+    #     else:
+    #         # Pour les entiers et autres valeurs
+    #         result = self.allocate_register()
+    #         for i, (fun, code) in enumerate(self.code_res):
+    #             if fun == self.current_function:
+    #                 code += f"CMP R{value_reg}, #0\n"
+    #                 code += f"MOVEQ R{result}, #0\n"  # Si valeur = 0, retourne False
+    #                 code += f"MOVNE R{result}, #1\n"  # Sinon retourne True
+    #                 self.code_res[i][1] = code
+    #         self.free_register(value_reg)  # On libère le registre d'entrée
+    #     return result
 
     def visit_And(self, node) -> int :
         """Générer le code pour l'opération `l AND r` logique -> return n° registre du résultat\n
         l'opération vérifie si l'opérateur `l` correspond à False -> renvoie `l`,
         sinon renvoie `r`"""
+        # EN FAIT ON PEUT SAVOIR SI C UNE LISTE OU PAS DONC NIQUE CE COMPORTEMENT
+        
         # Évalue récursivement chaque coté de l'opération
         left_fun = self.node_value_to_fun(node.children[0].value) 
 
         # recupère les registres pour chaque opérande
         leftRegister = left_fun(node.children[0])
+        
+        if type(leftRegister) == str and "LIST" in leftRegister:
+            leftRegister = int(leftRegister.split(" ")[1])
+            left_is_list = True
+        else:
+            left_is_list = False
+        
         # left_bool = self.convert_to_bool(left)
         # print(left, left_bool)
 
@@ -1200,6 +1270,13 @@ class ARMGenerator:
                 # Sinon : on renvoie r 
                 right_fun = self.node_value_to_fun(node.children[1].value)
                 rightRegister = right_fun(node.children[1])
+                
+                if type(rightRegister) == str and "LIST" in rightRegister:
+                    right_is_list = True
+                    rightRegister = int(rightRegister.split(" ")[1])
+                else:
+                    right_is_list = False
+                
                 code += f"MOV R{result_register}, R{rightRegister}\n"
                 code += f"B end_and_{label_id}\n"
 
@@ -1225,10 +1302,17 @@ class ARMGenerator:
         """Générer le code pour l'opération `l OR r` logique
         l'opération vérifie si l'opérateur `l` correspond à False -> renvoie `l`,
         sinon renvoie `r`"""
+        # EN FAIT ON PEUT SAVOIR SI C UNE LISTE OU PAS DONC NIQUE CE COMPORTEMENT
 
         # Évalue récursivement le côté gauche
         left_fun = self.node_value_to_fun(node.children[0].value)
         leftRegister = left_fun(node.children[0])
+        
+        if type(leftRegister) == str and "LIST" in leftRegister:
+            leftRegister = int(leftRegister.split(" ")[1])
+            left_is_list = True
+        else:
+            left_is_list = False
 
         # Alloue le registre pour le résultat
         result_register = self.allocate_register()
@@ -1243,6 +1327,13 @@ class ARMGenerator:
                 # Sinon : on renvoie r
                 right_fun = self.node_value_to_fun(node.children[1].value)
                 rightRegister = right_fun(node.children[1])
+                
+                if type(rightRegister) == str and "LIST" in rightRegister:
+                    right_is_list = True
+                    rightRegister = int(rightRegister.split(" ")[1])
+                else:
+                    right_is_list = False
+                
                 new_code += f"MOV R{result_register}, R{rightRegister}\n"
                 new_code += f"B end_or_{label_id}\n"
 
@@ -1266,27 +1357,36 @@ class ARMGenerator:
         fun = self.node_value_to_fun(node.children[0].value)
         # print(node.children[0].value)
         reg_val = fun(node.children[0])
+        if type(reg_val) == str and "LIST" in reg_val:
+            is_list = True
+            reg_val = int(reg_val.split(" ")[1])
+        else:
+            is_list = False
         # print("reg val : ", reg_val)
-        bool_val = self.convert_to_bool(node.children[0].value)
+        # bool_val = self.convert_to_bool(node.children[0].value) # sert pas
 
         result_register = self.allocate_register()
 
         for i, (fun, code) in enumerate(self.code_res):
             if fun == self.current_function:
-                if isinstance(reg_val, str):  # Si c'est une adresse (VAR, LIST, etc.)
-                    # Il faut charger la valeur depuis l'adresse
-                    code += f"LDR R{result_register}, ={reg_val}\n"  # Charge l'adresse
-                    code += f"LDR R{result_register}, [R{result_register}]\n"  # Charge la valeur
+                if is_list:
+                    code += f"MOV R{result_register}, R{reg_val}\n"
+                    code += f"LDR R{result_register}, [R{result_register}, #4]\n"
+                    code += f"LDR R{result_register}, [R{result_register}]\n" # Ici on arrive au moment où on a la longueur de la liste
                 else:
-                    # Si c'est déjà une valeur dans un registre, on la copie
                     code += f"MOV R{result_register}, R{reg_val}\n"
 
                 # Inverse la valeur booléenne
-                code += f"EOR R{result_register}, R{bool_val}, #1\n"
+                # code += f"EOR R{result_register}, R{bool_val}, #1\n" # DONNE DES RESULTATS BIZARRES
+                
+                code += f"CMP R{result_register}, #0\n"
+                code += f"MOVEQ R{result_register}, #1\n"  # Si valeur = 0, retourne True
+                code += f"MOVNE R{result_register}, #0\n"  # Sinon retourne False
+                
                 self.code_res[i][1] = code
 
         # Libère les registres temporaires
-        self.free_register(bool_val)
+        # self.free_register(bool_val)
         if not isinstance(reg_val, str):  # Ne libère reg_val que si c'est un registre
             self.free_register(reg_val)
         # print("Ajout dans", self.current_function, ":", code)
@@ -1310,19 +1410,19 @@ class ARMGenerator:
 
         # Met à jour le type de la variable d'itération dans var_types   
         if "LIST" in list_reg:
+            list_reg = int(list_reg.split(" ")[1])
             # Récupère le type du premier élément de la liste
             for i, (fun, code) in enumerate(self.code_res):
                 if fun == self.current_function:
                     reg_temp = self.allocate_register()
-                    code += f"ADR R{reg_temp}, {list_reg}\n"
-                    code += f"LDR R{reg_temp}, [R{reg_temp}]\n"  # Charge le premier élément
+                    
+                    code += f"LDR R{reg_temp}, [R{list_reg}]\n" # Charger le premier élément de la liste
 
                     # Vérifie le type du premier élément
                     if isinstance(type_i, str):
                         if "List" in type_i:
-                            self.var_types[iter_var] = list_reg  # Type liste
+                            self.var_types[iter_var] = "LIST " + list_reg  # Type liste
                         elif "String" in type_i:
-                            print("yay")
                             self.var_types[iter_var] = list_reg  # Type string
                         else:
                             self.var_types[iter_var] = ""  # Type int/bool
@@ -1346,7 +1446,7 @@ class ARMGenerator:
                 code += f"MOV R{reg_counter}, #0\n"
 
                 # Charge la longueur de la liste
-                code += f"LDR R{reg_len}, ={list_reg}LEN\n"
+                code += f"LDR R{reg_len}, [R{list_reg}, #4]\n"
                 code += f"LDR R{reg_len}, [R{reg_len}]\n"
 
                 # Début de la boucle
@@ -1356,7 +1456,7 @@ class ARMGenerator:
                 code += f"BGE for_end_{loop_id}\n"
 
                 # Charge l'élément courant dans la variable d'itération
-                code += f"ADR R{reg_temp}, {list_reg}\n"  # Adresse de la liste
+                code += f"LDR R{reg_temp}, [R{list_reg}]\n"  # Adresse de la liste
                 code += f"LDR R{reg_temp}, [R{reg_temp}, R{reg_counter}, LSL #2]\n"  # Charge l'élément [compteur]
                 reg_var_addr = self.allocate_register()  # Alloue un nouveau registre pour l'adresse de la variable
                 code += f"ADR R{reg_var_addr}, VAR{iter_var}\n"  # Adresse de i
@@ -1384,6 +1484,7 @@ class ARMGenerator:
         self.free_register(reg_counter)
         self.free_register(reg_len)
         self.free_register(reg_temp)
+        self.free_register(list_reg)
         pass
 
 
@@ -1424,22 +1525,20 @@ class ARMGenerator:
         # création des paramètres comme pour les variables
         if len(node.children)==3:
             for param in node.children[1].children:
-                print("name param",param.value)
                 num_param=param.value.split(": ")[1]
                 
                 for i, (fun, code) in enumerate(self.code_res):
                     if fun=="vars":
-                        # print("var",self.var_types[num_param])
-                        print("num param", int(num_param))
-                        print("var types[num param]",self.var_types[int(num_param)],"\n")
                         if self.var_types[int(num_param)]==None:
                             self.code_res[i][1]+=f"VAR{num_param} DCD 0\n"
-                self.var_types[int(num_param)]=""
+                for p in self.symbol_table[0].identifiants[str(func_id)].parametres:
+                    if p[0]==int(num_param) and str(p[1])=="list":
+                        self.var_types[int(num_param)]=str(p[1]).upper() + " PARAM"
+                    elif p[0]==int(num_param):
+                        self.var_types[int(num_param)]=""
         # appeler les bonnes fcts pour créer le code de la fonction
         if node.children[-1].value=="bloc":
             for child in node.children[-1].children:
-                print(child.value)
-                print("var_types",self.var_types)
                 self.visit_statement(child)
         else:
             print(f"erreur : le noeud attendu était bloc mais est : {node.children[-1].value}")
@@ -1504,14 +1603,11 @@ class ARMGenerator:
             #aller chercher dans la tds le nombre de paramètres et récupérer les noms des paramètres
             parameters=self.symbol_table[0].identifiants[str(fun_id)].parametres
             nb_parameters=len(parameters)
-            print("len parameters",nb_parameters)
             param=[] #liste des id des param
             for p in parameters:
                 param.append(p[0])
-            print("parametres id ",param)
             #aller chercher dans la tds s'il y a un return ou pas
             type_retour=self.symbol_table[0].identifiants[str(fun_id)].type
-            print("type retour",type_retour)
             
             for i, (fun, code) in enumerate(self.code_res):
                 if fun==self.current_function:
@@ -1529,7 +1625,13 @@ class ARMGenerator:
                 if fun==self.current_function:
                     self.code_res[i][1]+=res
             self.unstack_Parameters(nb_parameters,param) #inutile vu qu'on empile pas vraiment ?
-            return result_registers # renvoie le registre s'il y a un résultat, None sinon
+            
+            # On retourne le registre contenant le résultat
+            # On spécifie le type de retour
+            if str(type_retour)=="list":
+                return f"LIST {result_registers}"
+            else:
+                return result_registers # renvoie le registre s'il y a un résultat, None sinon
 
 
 
@@ -1565,6 +1667,8 @@ class ARMGenerator:
         # recup la valeur de l'expr à return et donne le registre correspondant
         fun = self.node_value_to_fun(node.children[0].value)
         reg_val = fun(node.children[0])
+        if type(reg_val) == str:
+            reg_val = int(reg_val.split(" ")[1])
         for i, (fun, code) in enumerate(self.code_res):
                 if fun==self.current_function:
                     self.code_res[i][1]+=f"STR R{reg_val}, [R12,#4*14] ; met la valeur de retour à sa place\n"
@@ -1573,7 +1677,7 @@ class ARMGenerator:
         self.free_register(reg_val)
         return 
 
-    def stack_Parameters(self, node,nb_parameters,parameters): #parameters = la liste des noms des paramètres
+    def stack_Parameters(self, node, nb_parameters, parameters): #parameters = la liste des noms des paramètres
         """Empiler les paramètres de fonction"""
         # on empile pas vraiment, juste on associe les valeurs aux VAR correspondants
         for i in range(nb_parameters):
@@ -1582,17 +1686,20 @@ class ARMGenerator:
             fun = self.node_value_to_fun(child.value)
             reg_val = fun(child)
             reg_temp=self.allocate_register()
-            for i, (fun, code) in enumerate(self.code_res):
+            if type(reg_val) == str and "LIST" in reg_val:
+                reg_val = int(reg_val.split(" ")[1])
+            for j, (fun, code) in enumerate(self.code_res):
                 if fun==self.current_function:
-                    self.code_res[i][1]+=f"ADR R{reg_temp}, VAR{id_param} ; (paramètre)\n"
+                    self.code_res[j][1]+=f"ADR R{reg_temp}, VAR{id_param} ; (paramètre)\n"
                     # empile les param dans leur état avant dans la pile pour pouvoir y revenir à la fin récursif
-                    self.code_res[i][1]+=f"SUB R13, R13, #4\n" #place param
+                    self.code_res[j][1]+=f"SUB R13, R13, #4\n" #place param
                     reg_ancienne_val=self.allocate_register()
-                    self.code_res[i][1]+=f"LDR R{reg_ancienne_val}, [R{reg_temp}]\n"
-                    self.code_res[i][1]+=f"STR R{reg_ancienne_val}, [R13]\n"
+                    self.code_res[j][1]+=f"LDR R{reg_ancienne_val}, [R{reg_temp}]\n"
+                    self.code_res[j][1]+=f"STR R{reg_ancienne_val}, [R13]\n"
+                    self.free_register(reg_ancienne_val)
 
                     #met à jour avec les nouvelles valeurs
-                    self.code_res[i][1]+=f"STR R{reg_val}, [R{reg_temp}] ; (paramètre)\n"
+                    self.code_res[j][1]+=f"STR R{reg_val}, [R{reg_temp}] ; (paramètre)\n"
             
             self.free_register(reg_val)
             self.free_register(reg_temp)
@@ -1631,47 +1738,50 @@ class ARMGenerator:
 
     # ====== Victor Hugo : VARIABLES & GESTION MÉMOIRE ======
     def visit_len(self, node):
-        """Code pour la fonction len"""
-        # On récupère l'id de la variable dont on veut la longueur
-        var_id = int(node.children[1].children[0].value.split(": ")[1])
+        """Code pour la fonction len"""     
         
-        # On s'alloue un registre libre
-        reg_len = self.allocate_register()
+        fun = self.node_value_to_fun(node.children[1].children[0].value)
+        reg_val = fun(node.children[1].children[0])
+        if type(reg_val) == str and "LIST" in reg_val:
+            reg_val = int(reg_val.split(" ")[1])
+        else:
+            raise ValueError("len() only works with lists")
         
-        # On génère le code pour récupérer la longueur de la variable
         for i, (fun, code) in enumerate(self.code_res):
             if fun == self.current_function:
-                # On génère le code pour récupérer la longueur de la variable
-                code += f"LDR R{reg_len}, =VAR{var_id}LEN\n"
-                code += f"LDR R{reg_len}, [R{reg_len}]\n" # Charger la longueur de la variable
+                code += f"LDR R{reg_val}, [R{reg_val}, #4]\n"
+                code += f"LDR R{reg_val}, [R{reg_val}]\n" # Charger la longueur de la liste
                 self.code_res[i][1] = code
         
-        # On renvoie le registre contenant la longueur
-        return reg_len
+        return reg_val # On renvoie le registre contenant la longueur de la liste
     
     def visit_list_element(self, node):
         """Code pour accéder à un élément d'une liste"""
-        var_id = int(node.children[0].value.split(": ")[1])
+        # On récupère un registre avec l'adresse de la liste
+        fun = self.node_value_to_fun(node.children[0].value)
+        reg_val = fun(node.children[0])
+        
+        # On récupère toutes les indexations
         index_list = []
         for child in node.children[1:]:
             index_list.append(int(child.children[0].value.split(": ")[1]))
-        if "LIST" in self.var_types[var_id]:
-            list_name = self.var_types[var_id]
+        
+        if type(reg_val) == str and "LIST" in reg_val:
+            reg_val = int(reg_val.split(" ")[1])
             for i, (fun, code) in enumerate(self.code_res):
                 if fun == self.current_function:
-                    reg_temp = self.allocate_register()
-                    code += f"ADR R{reg_temp}, {list_name}\n"
+                    # On charge l'adresse de la liste
+                    code += f"LDR R{reg_val}, [R{reg_val}]\n"
+                    
                     for index in index_list:
-                        if index == 0:
-                            code += f"LDR R{reg_temp}, [R{reg_temp}]\n"
-                        else:
-                            code += f"LDR R{reg_temp}, [R{reg_temp}, #{index*4}]\n" # Charger l'élément de la liste
-                self.code_res[i][1] = code
-                
-            # On renvoie le registre contenant l'élément de la liste
-            return reg_temp
+                        # On charge l'élément à l'index donné
+                        code += f"LDR R{reg_val}, [R{reg_val}, #{index*4}]\n"
+                    
+                    self.code_res[i][1] = code
         else:
-            raise ValueError(f"Variable {var_id} is not a list")        
+            raise ValueError("list_element() only works with lists")
+        
+        return reg_val # On renvoie le registre contenant l'adresse de la liste   
     
     def visit_list_range(self, node):
         """Code pour el famoso list(range), putain pourquoi c'est pas range(list)"""
@@ -1681,15 +1791,24 @@ class ARMGenerator:
         num_list = self.list_counter
         self.list_counter += 1
         
+        # On s'alloue un registre libre
+        reg_return = self.allocate_register()
+        
         # On génère le code pour créer la liste
         for i, (fun, code) in enumerate(self.code_res):
             if fun == "vars":
                 # On génère le code pour créer la liste
                 code += f"LIST{num_list} DCD " + str(list(range(n)))[1:-1] + "\n" # Initialiser la liste
                 code += f"LIST{num_list}LEN DCD {n}, " + "0, "*(n-1) + "0\n" # Initialiser la longueur de la liste
+                code += f"LIST{num_list}INIT DCD LIST{num_list}, LIST{num_list}LEN\n" # Initialiser la liste
                 self.code_res[i][1] = code
-        
-        return f"LIST{num_list}" # On renvoie la liste créée
+                
+            if fun == self.current_function:
+                # On génère le code pour charger l'adresse de la liste
+                code += f"LDR R{reg_return}, =LIST{num_list}INIT\n"
+                self.code_res[i][1] = code
+                
+        return f"LIST {reg_return}" # On renvoie le registre contenant l'adresse de la liste et le numéro de la liste
     
     def visit_set(self, node):
         """Générer le code pour l'affectation de variables"""
@@ -1719,10 +1838,12 @@ class ARMGenerator:
             to_declare = False
             
                     
-        if type(reg_val) == str:
+        if type(reg_val) == str and "LIST" in reg_val:
             
             if index_list is None:
                 self.var_types[var] = reg_val
+            
+            reg_val = int(reg_val.split(" ")[1])
             
             for i, (fun, code) in enumerate(self.code_res):
                 if index_list is None :
@@ -1730,8 +1851,12 @@ class ARMGenerator:
                         # On génère le code d'affectation
                         # Pas besoin de réaffecter les valeurs de la liste
                         # On peut juste faire un alias
-                        code += f"VAR{var} EQU {reg_val}\n"
-                        code += f"VAR{var}LEN EQU {reg_val}LEN\n"
+                        code += f"VAR{var} DCD 0\n"
+                        self.code_res[i][1] = code
+                    if fun == self.current_function:
+                        # On génère le code d'affectation
+                        code += f"LDR R{reg_var}, =VAR{var}\n" # Charger l'adresse de la variable
+                        code += f"STR R{reg_val}, [R{reg_var}]\n" # Stocker la valeur dans la variable
                         self.code_res[i][1] = code
                 elif len(index_list) == 1:
                     if fun == self.current_function:
@@ -1855,7 +1980,7 @@ class ARMGenerator:
                     code += f"VAR{var} DCD 0\n"
                     self.code_res[i][1] = code
                     
-            self.free_register(reg_val)
+        self.free_register(reg_val)
         self.free_register(reg_var)
 
     def visit_List(self, node):
@@ -1866,6 +1991,8 @@ class ARMGenerator:
         
         # On alloue un registre libre pour stocker la liste
         reg_list = self.allocate_register()
+        reg_list_len = self.allocate_register()
+        reg_temp = self.allocate_register()
         
         # On garde en mémoire la valeur à mettre dans le DCD de la liste
         dcd_val = ""
@@ -1874,44 +2001,69 @@ class ARMGenerator:
         for i, child in enumerate(node.children):
             fun = self.node_value_to_fun(child.value)
             reg = fun(child)
-            if type(reg) == str:
-                # FAUT CHANGER LA VALEUR DU DCD
-                dcd_val += f"{reg}, "
-                if "LIST" in reg:
-                    dcd_len_val += f"{reg}LEN, "
-                else:
-                    dcd_len_val += f"0, "
+            if type(reg) == str and "LIST" in reg:
+                is_sublist = True
+                reg = int(reg.split(" ")[1])
             else:
-                dcd_val += f"0, "
-                dcd_len_val += f"0, "
-                for j, (fun, code) in enumerate(self.code_res):
-                    if fun == self.current_function:
-                        # On génère le code d'affectation
+                is_sublist = False
+            dcd_val += f"0, "
+            dcd_len_val += f"0, "
+            for j, (fun, code) in enumerate(self.code_res):
+                if fun == self.current_function:
+                    # On génère le code d'affectation
+                    if is_sublist:
                         if i==0:
-                            code += f"ADR R{reg_list}, LIST{num_list}\n" # Charger l'adresse de la liste
+                            code += f"LDR R{reg_list}, =LIST{num_list}\n" # Charger l'adresse de la liste
+                            code += f"LDR R{reg_list_len}, =LIST{num_list}LEN\n" # Charger la longueur de la liste
+                            code += f"LDR R{reg_temp}, [R{reg}]\n"
+                            code += f"STR R{reg_temp}, [R{reg_list}]\n"
+                            code += f"LDR R{reg_temp}, [R{reg}, #4]\n"
+                            code += f"STR R{reg_temp}, [R{reg_list_len}, #4]\n"
+                        else:
+                            code += f"LDR R{reg_temp}, [R{reg}]\n"
+                            code += f"STR R{reg_temp}, [R{reg_list}, #{i*4}]\n"
+                            code += f"LDR R{reg_temp}, [R{reg}, #4]\n"
+                            code += f"STR R{reg_temp}, [R{reg_list_len}, #{(i+1)*4}]\n"
+                    else:
+                        if i==0:
+                            code += f"LDR R{reg_list}, =LIST{num_list}\n" # Charger l'adresse de la liste
+                            code += f"LDR R{reg_list_len}, =LIST{num_list}LEN\n" # Charger la longueur de la liste
                             code += f"STR R{reg}, [R{reg_list}]\n"
                         else:
                             code += f"STR R{reg}, [R{reg_list}, #{i*4}]\n"
-                        self.code_res[j][1] = code
-                self.free_register(reg)
+                    self.code_res[j][1] = code
+            self.free_register(reg)
               
         for i, (fun, code) in enumerate(self.code_res):          
             if fun == "vars":
+                if dcd_val == "":
+                    dcd_val = "0, "
+                    dcd_len_val = "0, "
                 code += f"LIST{num_list} DCD {dcd_val[:-2]}\n"
                 code += f"LIST{num_list}LEN DCD {dcd_len_val[:-2]}\n"
                 code += f"LIST{num_list}INIT DCD LIST{num_list}, LIST{num_list}LEN\n"
-                self.lists_length[f"LIST{num_list}"] = len(node.children)
                 self.code_res[i][1] = code
         
         # On libère le registre utilisé pour la liste
         self.free_register(reg_list)
+        self.free_register(reg_list_len)
+        self.free_register(reg_temp)
         
         # On renvoie une valeur speciale pour indiquer que c'est une liste
-        return f"LIST{num_list}"
+        # return f"LIST{num_list}"
         # On peut potentiellement renvoyer la longueur si besoin
         # mais ça va faire de la merde dans les fonctions qui apppellent déjà cette fonction
         # /!\ c'est plus chiant de gérer les listes que les variables simples
         # PAS BESOIN DE FAIRE DE COPIE DE CETTE LISTE, ON PEUT JUSTE FAIRE UN ALIAS AVEC EQU
+        
+        # A la place on renvoie un registre où il y a l'adresse de la liste (init)
+        reg_return = self.allocate_register()
+        for i, (fun, code) in enumerate(self.code_res):
+            if fun == self.current_function:
+                code += f"LDR R{reg_return}, =LIST{num_list}INIT\n"
+                self.code_res[i][1] = code
+        # On renvoie une valeur spéciale pour indiquer que c'est une liste
+        return f"LIST {reg_return}"
         
         
         
@@ -2003,11 +2155,34 @@ class ARMGenerator:
             return reg_val
         elif self.var_types[var] == None:
             raise Exception(f"Variable {var} non initialisée")
-        else:
+        elif self.var_types[var] == "LIST PARAM":
             # C'est une liste ou une string
             # Donc on renvoie une valeur spéciale pour indiquer que c'est une liste ou une string
-            return self.var_types[var]
-        
+            # A la place on renvoie un registre où il y a l'adresse de la liste (init)
+            reg_return = self.allocate_register()
+            for i, (fun, code) in enumerate(self.code_res):
+                if fun == self.current_function:
+                    code += f"ADR R{reg_return}, VAR{var}\n"
+                    code += f"LDR R{reg_return}, [R{reg_return}]\n" # Charger l'adresse de la variable
+                    self.code_res[i][1] = code
+            # On renvoie une valeur spéciale pour indiquer que c'est une liste
+            return f"LIST {reg_return}"
+        elif "LIST" in self.var_types[var]:
+            # On s'alloue un registre libre
+            reg_val = self.allocate_register()
+            # On charge le contenu de VAR{var} dans un registre
+            for i, (fun, code) in enumerate(self.code_res):
+                if fun == self.current_function:
+                    # Charger l'adresse de la variable
+                    code += f"ADR R{reg_val}, VAR{var}\n"
+                    # Charger la valeur de la variable dans le registre
+                    code += f"LDR R{reg_val}, [R{reg_val}]\n"
+                    self.code_res[i][1] = code
+            # On renvoie une valeur spéciale pour indiquer que c'est une liste
+            return f"LIST {reg_val}"
+        else:
+            raise NotImplementedError(f"Type de variable non géré : {self.var_types[var]}")
+            
     # ====== FONCTIONS UTILITAIRES (PARTAGÉES) ======
     # def get_new_label(self):
     #     """Générer une nouvelle étiquette unique"""
