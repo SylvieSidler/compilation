@@ -1516,7 +1516,7 @@ class ARMGenerator:
                 code += f"LDR R{reg_temp}, [R{list_reg}]\n"  # Adresse de la liste
                 code += f"LDR R{reg_temp}, [R{reg_temp}, R{reg_counter}, LSL #2]\n"  # Charge l'élément [compteur]
                 reg_var_addr = self.allocate_register()  # Alloue un nouveau registre pour l'adresse de la variable
-                code += f"ADR R{reg_var_addr}, VAR{iter_var}\n"  # Adresse de i
+                code += f"LDR R{reg_var_addr}, =VAR{iter_var}\n"  # Adresse de i
                 code += f"STR R{reg_temp}, [R{reg_var_addr}]\n"  # Stocke l'élément dans i
                 self.free_register(reg_var_addr)
 
@@ -1749,7 +1749,7 @@ class ARMGenerator:
                 reg_val = int(reg_val.split(" ")[1])
             for j, (fun, code) in enumerate(self.code_res):
                 if fun==self.current_function:
-                    self.code_res[j][1]+=f"ADR R{reg_temp}, VAR{id_param} ; (paramètre)\n"
+                    self.code_res[j][1]+=f"LDR R{reg_temp}, =VAR{id_param} ; (paramètre)\n"
                     # empile les param dans leur état avant dans la pile pour pouvoir y revenir à la fin récursif
                     self.code_res[j][1]+=f"SUB R13, R13, #4\n" #place param
                     reg_ancienne_val=self.allocate_register()
@@ -1772,7 +1772,7 @@ class ARMGenerator:
             reg_val=self.allocate_register()
             for i, (fun, code) in enumerate(self.code_res):
                 if fun==self.current_function:
-                    self.code_res[i][1]+=f"ADR R{reg_temp}, VAR{id_param} ; (paramètre)\n"
+                    self.code_res[i][1]+=f"LDR R{reg_temp}, =VAR{id_param} ; (paramètre)\n"
                     self.code_res[i][1]+=f"LDR R{reg_val}, [R13] ; (paramètre)\n"
                     self.code_res[i][1]+=f"ADD R13, R13, #4 ; (paramètre)\n"
                     self.code_res[i][1]+=f"STR R{reg_val}, [R{reg_temp}] ; (paramètre)\n"
@@ -1920,7 +1920,7 @@ class ARMGenerator:
                 elif len(index_list) == 1:
                     if fun == self.current_function:
                         reg_temp = self.allocate_register()
-                        code += f"ADR R{reg_var}, VAR{var}\n" # Charger l'adresse de la variable
+                        code += f"LDR R{reg_var}, =VAR{var}\n" # Charger l'adresse de la variable
                         code += f"ADR R{reg_temp}, {reg_val}\n" # Charger l'adresse de la nouvelle sous liste
                         if index_list[0] == 0:
                             code += f"STR R{reg_temp}, [R{reg_var}]\n"
@@ -1932,7 +1932,7 @@ class ARMGenerator:
                     if fun == self.current_function:
                         reg_temp = self.allocate_register()
                         reg_temp_val = self.allocate_register()
-                        code += f"ADR R{reg_var}, VAR{var}\n" # Charger l'adresse de la variable
+                        code += f"LDR R{reg_var}, =VAR{var}\n" # Charger l'adresse de la variable
                         code += f"ADR R{reg_temp_val}, {reg_val}\n" # Charger l'adresse de la nouvelle sous liste
                         for index in index_list[:-1]:
                             # Pour chaque niveau on récupère l'adresse de la bonne sous liste
